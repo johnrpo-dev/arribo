@@ -10,8 +10,8 @@ Los escalamientos de nivel de agente se registran en la sección del final, con 
 | PC1 | Modelo de datos y reglas probadas contra PostgreSQL | 1a-01 (Flutter), 1a-02, 1a-03, 1a-04, 1a-16a | Cerrado el 12 de noviembre de 2026 (748 pruebas; falta compilar el APK, pendiente del NDK) |
 | PC2 | Configuración, registro de solicitud y asignación | 1a-05, 1a-06, 1a-07, 1a-08 (más la base del panel) | Cerrado el 13 de noviembre de 2026 (1097 pruebas). APK de prueba compilado; falta probarlo en el Motorola |
 | PC3 | API, app del conductor y push | 1a-09 a 1a-14 | Cerrado el 15 de noviembre de 2026 (1834 pruebas del servidor, 437 de la app). Falta la prueba en el Motorola: puntos 1 a 9c de docs/prueba-sin-senal.md y asignar desde el panel para que suene |
-| PC4 | Documentos, cobro, alertas y paneles | 1a-15, 1a-16b, 1a-17, 1a-18, 1a-19 | Pendiente |
-| PC5 | Datos ficticios, despliegue y ensayo | 1a-20, 1a-21, 1a-22 | Pendiente |
+| PC4 | Documentos, cobro, alertas y paneles | 1a-15, 1a-16b, 1a-17, 1a-18, 1a-19 | Tareas hechas; falta la revisión del dueño para cerrarlo |
+| PC5 | Datos ficticios, despliegue y ensayo | 1a-20, 1a-21, 1a-22 | En curso: 1a-20 hecha; 1a-21 preparada (falta el VPS y el dominio del dueño); 1a-22 sin empezar |
 
 Condición del PC1: pruebas contra la base (no solo en `nucleo/`) para asignación conductor–grúa sin
 traslapes, unicidad de placa y VIN, idempotencia de eventos de sincronización y que una línea de cobro
@@ -1853,3 +1853,5 @@ Ninguno todavía.
 - **Pruebas:** app 603 (22 nuevas en `test/asignaciones/estados_pantalla_test.dart`),
   `flutter analyze` sin problemas. El servidor no cambió. No se ha probado en un celular real.
 - **Rediseño completo** (etapas 1 a 4). Queda verlo en el celular.
+- **APK (22/12/2026):** `flutter build apk --release` compila con el rediseño (51,5 MB), firmado con la
+  llave de depuración: sirve para probar, no para repartir. Falta crear la llave (`crear-llave.ps1`).
