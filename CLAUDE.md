@@ -74,6 +74,7 @@ APK firmado, desde `conductor/` (la llave se crea una vez con `crear-llave.ps1`;
 
 ```
 powershell -ExecutionPolicy Bypass -File .\compilar-apk.ps1 -Servidor https://DOMINIO
+powershell -ExecutionPolicy Bypass -File .\publicar-apk.ps1 -Servidor https://DOMINIO -Ssh root@IP    # queda en https://DOMINIO/app/
 ```
 
 ## Antes de dar una tarea por terminada

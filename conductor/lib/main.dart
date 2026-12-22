@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'actualizacion.dart';
 import 'api.dart';
 import 'app.dart';
 import 'asignaciones/almacen_asignaciones.dart';
@@ -59,7 +60,13 @@ Future<void> main() async {
     RegistroPush(mensajeria: mensajeria, api: api, sesion: sesion, lista: lista).iniciar();
   }
   runApp(
-    ArriboApp(sesion: sesion, lista: lista, avisosTocados: mensajeria?.avisosTocados, tema: tema),
+    ArriboApp(
+      sesion: sesion,
+      lista: lista,
+      avisosTocados: mensajeria?.avisosTocados,
+      tema: tema,
+      version: RevisorDeVersion(api: api),
+    ),
   );
   await sesion.iniciar();
 }

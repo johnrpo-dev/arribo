@@ -325,6 +325,39 @@ h3.titulo-seccion {
   margin-bottom: 0;
 }
 
+/* Página pública de descarga de la app (/app/) */
+.descarga-pasos {
+  margin: 0;
+  padding-left: var(--e6);
+}
+.descarga-pasos li + li {
+  margin-top: var(--e2);
+}
+.descarga-qr {
+  padding-top: var(--e4);
+  border-top: 1px solid var(--borde);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.descarga-qr-codigo svg {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin: var(--e3) auto;
+}
+/* En el computador de la oficina lo primero es el código: es lo que se le muestra al conductor. */
+@media (min-width: 900px) {
+  .descarga-qr {
+    order: -1;
+    padding: 0 0 var(--e4);
+    border-top: 0;
+    border-bottom: 1px solid var(--borde);
+  }
+  .ingreso-formulario > h1 {
+    order: -2;
+  }
+}
+
 /* ---------- Botones ---------- */
 
 .boton {

@@ -116,6 +116,9 @@ STATIC_ROOT = Path(os.environ.get("ARRIBO_STATIC_ROOT", "") or BASE_DIR / "estat
 # repositorio). En el servidor es un volumen de Docker que sobrevive a cada despliegue.
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("ARRIBO_MEDIA_ROOT", "") or BASE_DIR / "media")
+# El APK de la app del conductor que ofrece /app/ (api/apk.py). En el servidor es una carpeta de la
+# máquina, fuera del repositorio, donde lo deja conductor/publicar-apk.ps1.
+ARRIBO_APP_ROOT = Path(os.environ.get("ARRIBO_APP_ROOT", "") or BASE_DIR / "app_conductor")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Producción (ARRIBO_DEBUG=0, tarea 1a-21) ---------------------------------------------------

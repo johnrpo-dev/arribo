@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'actualizacion.dart';
 import 'api.dart';
 import 'asignaciones/enlaces.dart';
 import 'asignaciones/lista_asignaciones.dart';
@@ -29,6 +30,7 @@ class ArriboApp extends StatefulWidget {
     this.reloj = DateTime.now,
     this.avisosTocados,
     this.tema,
+    this.version,
   });
 
   final Sesion sesion;
@@ -48,6 +50,10 @@ class ArriboApp extends StatefulWidget {
   /// abrir y mientras tanto sigue al teléfono.
   final PreferenciaTema? tema;
 
+  /// Quien revisa si hay una versión nueva de la app: al abrir y al volver a primer plano. null en
+  /// las pruebas que no lo usan.
+  final RevisorDeVersion? version;
+
   @override
   State<ArriboApp> createState() => _ArriboAppState();
 }
@@ -57,6 +63,7 @@ class _ArriboAppState extends State<ArriboApp> {
   late EstadoSesion _estadoAnterior = widget.sesion.estado;
   late final Camara _camara = widget.camara ?? CamaraDelSistema();
   StreamSubscription<MensajePush>? _avisos;
+  AppLifecycleListener? _ciclo;
   late final PreferenciaTema _tema;
 
   // Los dos temas se arman una vez: cambiar de modo solo elige cuál se usa.
@@ -75,12 +82,17 @@ class _ArriboAppState extends State<ArriboApp> {
     }
     widget.sesion.addListener(_alCambiarLaSesion);
     _avisos = widget.avisosTocados?.listen(_alTocarUnAviso);
+    if (widget.version case final version?) {
+      _ciclo = AppLifecycleListener(onResume: version.revisar);
+      unawaited(version.revisar());
+    }
   }
 
   @override
   void dispose() {
     widget.sesion.removeListener(_alCambiarLaSesion);
     unawaited(_avisos?.cancel());
+    _ciclo?.dispose();
     if (widget.tema == null) _tema.dispose();
     super.dispose();
   }
@@ -133,6 +145,8 @@ class _ArriboAppState extends State<ArriboApp> {
             sincronizador: widget.lista.sincronizador,
             servidor: widget.servidor,
             reloj: widget.reloj,
+            version: widget.version,
+            abrirEnlace: widget.abrirEnlace,
           ),
           EstadoSesion.activa => PantallaAsignaciones(
             lista: widget.lista,
@@ -140,6 +154,7 @@ class _ArriboAppState extends State<ArriboApp> {
             abrirEnlace: widget.abrirEnlace,
             reloj: widget.reloj,
             tema: _tema,
+            version: widget.version,
           ),
         },
       ),

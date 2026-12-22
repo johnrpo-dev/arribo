@@ -126,6 +126,19 @@ def test_el_usuario_del_servidor_es_el_que_dice_la_guia():
         RAIZ / "docs" / "despliegue.md").read_text(encoding="utf-8")
 
 
+def test_caddy_entrega_el_apk_en_la_misma_direccion_que_ofrece_la_pagina():
+    """La página enlaza a `archivo_app`; en el servidor esa ruta la atiende Caddy desde la carpeta
+    que `web` lee para saber la versión: las dos deben ser la misma del servidor."""
+    from django.urls import reverse
+
+    ruta = reverse("archivo_app", args=["x.apk"]).removesuffix("x.apk")
+    assert f"handle_path {ruta}* {{" in (DESPLIEGUE / "Caddyfile").read_text(encoding="utf-8")
+    compose = (DESPLIEGUE / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "${ARRIBO_APP:-/opt/arribo/app}:/datos/app:ro" in compose
+    assert "${ARRIBO_APP:-/opt/arribo/app}:/srv/app:ro" in compose
+    assert "ARRIBO_APP_ROOT=/datos/app" in (DESPLIEGUE / "Dockerfile").read_text(encoding="utf-8")
+
+
 def test_los_scripts_del_servidor_tienen_fin_de_linea_unix():
     for archivo in [*DESPLIEGUE.glob("*.sh"), DESPLIEGUE / "Caddyfile",
                     DESPLIEGUE / "Dockerfile"]:
@@ -143,6 +156,7 @@ def git(*argumentos):
     "conductor/android/key.properties",
     "conductor/android/app/google-services.json",
     "arribo-conductor.jks",
+    "backend/app_conductor/arribo-conductor-1.0.0-1.apk",
     "despliegue/respaldos/arribo-2026-11-18.dump",
     "cuenta-de-servicio-firebase-adminsdk-x.json",
 ])

@@ -12,7 +12,8 @@ ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     ARRIBO_DEBUG=0 \
     ARRIBO_MEDIA_ROOT=/datos/media \
-    ARRIBO_STATIC_ROOT=/datos/estaticos
+    ARRIBO_STATIC_ROOT=/datos/estaticos \
+    ARRIBO_APP_ROOT=/datos/app
 
 WORKDIR /app
 

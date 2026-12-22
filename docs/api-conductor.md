@@ -1,4 +1,4 @@
-# API de la app del conductor (contrato versión 1, revisión 1.5)
+# API de la app del conductor (contrato versión 1, revisión 1.6)
 
 Contrato entre el servidor (`backend/api/`) y la app Flutter (`conductor/`). Lo usan la sincronización
 (1a-10), las pantallas de la app (1a-11 a 1a-13) y el push (1a-14). Si el código y este documento no
@@ -18,6 +18,7 @@ Revisiones (cambios compatibles: no cambian `"version": 1` ni la ruta `/api/v1/`
 | 1.3 | 1a-08h | Cada servicio trae `regreso_de` y `espera_ida`: un regreso no avanza hasta que su ida esté entregada; si llega igual, es conflicto `ida_sin_entregar` (ver "El regreso espera a su ida") |
 | 1.4 | Número de bodega | `vehiculo` trae `numero_bodega`. El vehículo queda identificado con placa, VIN o número de bodega (al menos uno); un desvare sigue exigiendo la placa. El conductor no lo digita: solo lo ve |
 | 1.5 | Servicios iniciados | Cada resultado de evento trae `inicio_excedido`: un `en_camino` aplicado aunque el conductor ya tenía tantos servicios iniciados sin finalizar como puestos tiene la grúa (ver "Respuesta" de los eventos). La app bloquea antes ese En camino |
+| 1.6 | Página de descarga | `GET /api/v1/app/` dice qué versión de la app está publicada, para que la instalada avise si hay una más nueva (ver "Versión publicada de la app") |
 
 ## Reglas generales
 
@@ -161,6 +162,20 @@ Desde la revisión 1.2, cerrar sesión también borra el token de push de ese ce
 deja de recibir avisos. Lo mismo pasa cuando el administrador revoca el token o el conductor vuelve a
 ingresar en el mismo celular. La app, además, borra su token de Firebase al cerrar sesión (ver
 "Avisos push").
+
+## Versión publicada de la app
+
+`GET /api/v1/app/` — sin `Authorization` (si la lleva, se ignora). Desde la revisión 1.6.
+
+```json
+{"version": 1, "app": {"nombre_version": "1.0.1", "compilacion": 2}}
+```
+
+`app` es `null` si no hay ninguna publicada. `compilacion` es el número después del `+` en
+`conductor/pubspec.yaml` y es el que decide: si es mayor que el de la app instalada, la app muestra
+un aviso, en el ingreso y en la lista, que abre la página pública `https://<dominio>/app/`. Es solo un
+aviso: una app anterior sigue funcionando. La app pregunta al abrirse y al volver a primer plano, y
+tras una respuesta espera una hora. Sin señal, o si el servidor responde un error, no muestra nada.
 
 ## Asignaciones
 

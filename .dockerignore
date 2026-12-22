@@ -12,6 +12,7 @@ backend/.venv
 backend/.pytest_cache
 backend/.ruff_cache
 backend/media
+backend/app_conductor
 backend/estaticos
 backend/tests
 despliegue/respaldos

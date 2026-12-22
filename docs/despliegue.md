@@ -37,7 +37,7 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 ```
 
 ```bash
-mkdir -p /opt/arribo/secretos /opt/arribo/respaldos && chmod 700 /opt/arribo/secretos
+mkdir -p /opt/arribo/secretos /opt/arribo/respaldos /opt/arribo/app && chmod 700 /opt/arribo/secretos
 ```
 
 ```bash
@@ -117,10 +117,26 @@ Cada vez que haya que repartir la app (exige que el servidor ya responda):
 cd conductor; powershell -ExecutionPolicy Bypass -File .\compilar-apk.ps1 -Servidor https://DOMINIO
 ```
 
-Deja `conductor\build\arribo-conductor-<versión>.apk` y muestra su huella SHA-256. Para instalarlo:
-por USB con `adb install -r` (ver `conductor/README.md`) o enviando el archivo al celular y
-abriéndolo (Android pide permitir "instalar apps desconocidas" la primera vez). Si el celular tenía
-la versión de desarrollo (firmada con otra llave), hay que desinstalarla antes.
+Deja `conductor\build\arribo-conductor-<versión>.apk` y muestra su huella SHA-256. Después, publicarlo:
+
+```bash
+cd conductor; powershell -ExecutionPolicy Bypass -File .\publicar-apk.ps1 -Servidor https://DOMINIO -Ssh root@IP-DEL-VPS
+```
+
+Queda en `/opt/arribo/app` del servidor y se descarga en **`https://DOMINIO/app/`**: una página pública
+con el botón, los pasos y un código QR para mostrar en la oficina o imprimir. El enlace es siempre
+el mismo y ofrece la última versión. También se llega desde Flota y personal y desde el ingreso.
+
+**Para sacar una versión nueva:** suba la versión en `conductor/pubspec.yaml` y en
+`conductor/lib/version.dart` (por ejemplo, de `1.0.0+1` a `1.0.1+2`; el número después del `+` siempre
+sube), compile y publique. La app instalada avisa la próxima vez que se abra con señal y el
+conductor la instala encima. **Nunca hay que desinstalar la anterior:** se perderían los cambios y
+las fotos sin enviar. La excepción es un celular con la versión de desarrollo (firmada con otra
+llave): esa sí se desinstala antes, después de comprobar que no tenga nada pendiente por enviar.
+
+**Registro ante Google:** Google anunció que en 2027 extenderá a todo el mundo la exigencia de que
+quien reparte apps fuera de la tienda esté verificado. Antes de repartir la app, el dueño revisa la
+fecha para Colombia y crea la cuenta en <https://developer.android.com/developer-verification>.
 
 ## 5. Comprobar (lo que pide la tarea)
 
@@ -129,6 +145,7 @@ la versión de desarrollo (firmada con otra llave), hay que desinstalarla antes.
 3. En el celular con el APK instalado, la pantalla de ingreso dice abajo `https://DOMINIO`, y el
    conductor entra con su celular y PIN y ve su lista.
 4. Asignarle un servicio desde el panel: le llega el aviso push.
+5. `https://DOMINIO/app/` abre sin ingresar, el QR la abre en el celular y el botón descarga la app.
 
 ## Día a día
 

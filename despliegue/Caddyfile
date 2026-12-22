@@ -13,6 +13,15 @@
 		file_server
 	}
 
+	# El APK de la app del conductor (página /app/). Lo entrega Caddy desde el disco: una descarga
+	# lenta con mala señal no ocupa al servidor de Arribo y se puede reanudar.
+	handle_path /app/archivo/* {
+		root * /srv/app
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition attachment
+		file_server
+	}
+
 	handle {
 		reverse_proxy web:8000
 	}

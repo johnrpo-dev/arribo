@@ -6,12 +6,15 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../actualizacion.dart';
 import '../api.dart';
+import '../asignaciones/enlaces.dart';
 import '../cola/evento.dart';
 import '../cola/sincronizador.dart';
 import '../comunes.dart';
 import '../formato.dart';
 import '../tema.dart';
+import '../version.dart';
 import 'sesion.dart';
 
 final _seisDigitos = RegExp(r'^\d{6}$');
@@ -40,6 +43,8 @@ class PantallaIngreso extends StatefulWidget {
     this.sincronizador,
     this.servidor = servidorConfigurado,
     this.reloj = DateTime.now,
+    this.version,
+    this.abrirEnlace = abrirEnlaceExterno,
   });
 
   final Sesion sesion;
@@ -51,6 +56,10 @@ class PantallaIngreso extends StatefulWidget {
   /// Se muestra pequeño al final, para confirmar a qué servidor apunta la app.
   final String servidor;
   final DateTime Function() reloj;
+
+  /// Con él se avisa si hay una versión nueva de la app.
+  final RevisorDeVersion? version;
+  final AbrirEnlace abrirEnlace;
 
   @override
   State<PantallaIngreso> createState() => _PantallaIngresoState();
@@ -155,6 +164,8 @@ class _PantallaIngresoState extends State<PantallaIngreso> {
                         style: textos.bodyLarge?.copyWith(color: context.colores.textoSecundario),
                       ),
                       const SizedBox(height: 24),
+                      if (widget.version case final version?)
+                        AvisoDeVersion(revisor: version, abrirEnlace: widget.abrirEnlace),
                       if (aviso != null) ...[
                         Recuadro(aviso, tipo: TipoRecuadro.info),
                         const SizedBox(height: 16),
@@ -249,6 +260,11 @@ class _PantallaIngresoState extends State<PantallaIngreso> {
                       const SizedBox(height: 32),
                       Text(
                         'Servidor: ${widget.servidor}',
+                        style: textos.bodySmall?.copyWith(color: context.colores.textoSecundario),
+                        textAlign: TextAlign.center,
+                      ),
+                      Text(
+                        'Versión $versionApp',
                         style: textos.bodySmall?.copyWith(color: context.colores.textoSecundario),
                         textAlign: TextAlign.center,
                       ),

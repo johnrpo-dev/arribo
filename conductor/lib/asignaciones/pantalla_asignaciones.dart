@@ -5,11 +5,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../actualizacion.dart';
 import '../comunes.dart';
 import '../formato.dart';
 import '../ingreso/sesion.dart';
 import '../preferencia_tema.dart';
 import '../tema.dart';
+import '../version.dart';
 import '../vibracion.dart';
 import 'componentes.dart';
 import 'confirmacion.dart';
@@ -32,6 +34,7 @@ class PantallaAsignaciones extends StatefulWidget {
     required this.abrirEnlace,
     this.reloj = DateTime.now,
     this.tema,
+    this.version,
   });
 
   final ListaAsignaciones lista;
@@ -41,6 +44,9 @@ class PantallaAsignaciones extends StatefulWidget {
 
   /// El tema elegido; con él, el menú ofrece cambiarlo.
   final PreferenciaTema? tema;
+
+  /// Con él se avisa si hay una versión nueva de la app.
+  final RevisorDeVersion? version;
 
   @override
   State<PantallaAsignaciones> createState() => _PantallaAsignacionesState();
@@ -208,6 +214,7 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
               if (nombre != null) PopupMenuItem(enabled: false, child: Text(nombre)),
               if (tema != null) const PopupMenuItem(value: 'tema', child: Text('Tema')),
               const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
+              const PopupMenuItem(enabled: false, child: Text('Versión $versionApp')),
             ],
           ),
         ],
@@ -260,6 +267,8 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
         children: [
           _EstadoDeLaLista(lista: lista, ahora: ahora),
           const SizedBox(height: 12),
+          if (widget.version case final version?)
+            AvisoDeVersion(revisor: version, abrirEnlace: widget.abrirEnlace),
           if (lista.servicios.isEmpty) _ListaVacia(lista: lista),
           if (activo != null) ...[
             const _TituloDeSeccion('Ahora'),
