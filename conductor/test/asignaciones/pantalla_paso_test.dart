@@ -745,6 +745,22 @@ void main() {
       expect(enLaPantallaDelPaso(), isTrue);
     });
 
+    for (final (id, vehiculo) in [(41, 'ABC123'), (42, 'XYZ789')]) {
+      testWidgets('con dos montados en grúa de 2 puestos deja entregar primero $vehiculo', (
+        tester,
+      ) async {
+        capacidad = 2;
+        await guardar({41: 'recogido', 42: 'recogido'});
+        await abrirPaso(tester, vehiculo: vehiculo, paso: 'Entregado');
+        await tomarFotos(tester, 4);
+        await escribirNombre(tester, 'Marta Díaz');
+        await marcar(tester);
+
+        final evento = (await tabla(tester, 'eventos_pendientes')).single;
+        expect((evento['servicio_id'], evento['destino']), (id, 'entregado'));
+      });
+    }
+
     testWidgets('con capacidad 2 permite dos montados y bloquea el tercero', (tester) async {
       capacidad = 2;
       await guardar({41: 'recogido', 42: 'en_camino', 43: 'en_camino'});

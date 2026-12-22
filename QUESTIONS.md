@@ -15,6 +15,9 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   tener dos iniciados. Mensaje: "Tiene un servicio iniciado y no se ha finalizado. Debe terminarlo
   para tomar el siguiente.", con los servicios que faltan (placa, VIN o "bodega X", y su estado).
   Regla en `nucleo/capacidad.py` (`verificar_inicio`) y `nucleo/estados.py` (`en_curso`).
+- **2026-12-22. Decisión del dueño: orden de entrega.** Con grúa de un puesto no cambia nada: con un
+  servicio iniciado no se toma otro. Con dos vehículos montados en una grúa de dos puestos se puede
+  entregar cualquiera primero; "Ahora" y "Después" solo ordenan la lista de la app, no bloquean.
 - **2026-11-26. Cómo se cuenta.** Asumido: por conductor (todos sus otros servicios, en cualquier
   grúa), con la capacidad de la grúa guardada en el servicio que se inicia. Cuenta como iniciado
   En camino, Recogido y una Novedad abierta desde uno de ellos; una Novedad desde Asignado no. Solo
