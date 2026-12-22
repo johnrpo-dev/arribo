@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from django import forms
 
+from nucleo.identificacion import DocumentoInvalido, documento_visible, normalizar_documento
+
 from .models import COSTO_MENSUAL_RETENCION, MAXIMO_FOTOS, Configuracion
 
 UMBRALES = (
@@ -72,6 +74,16 @@ class FormularioConfiguracion(forms.ModelForm):
                 "max_value": "El IVA va de 0 a 100.",
             },
         }
+
+    def clean_empresa_nit(self):
+        """Sale en la orden de facturación: se revisa como el de un cliente y se guarda completo."""
+        texto = self.cleaned_data["empresa_nit"]
+        if not texto.strip():
+            return ""
+        try:
+            return documento_visible(normalizar_documento(texto))
+        except DocumentoInvalido as error:
+            raise forms.ValidationError(str(error)) from error
 
     def clean(self):
         datos = super().clean()

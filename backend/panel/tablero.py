@@ -130,6 +130,11 @@ def datos_del_tablero(ahora=None) -> dict:
         if tarjeta is None:  # conductor desactivado con servicios aún abiertos
             continue
         tarjeta.servicios = ronda.servicios
+    en_ronda = [s for t in tarjetas.values() for s in t.servicios]
+    novedades = consultas.novedades_de(en_ronda)
+    for servicio in en_ronda:
+        novedad = novedades.get(servicio.pk)
+        servicio.motivo_novedad = novedad.motivo if novedad else ""
     orden = {"lleno": 0, "ocupado": 1, "libre": 2, "bloqueado": 3}
     conductores = sorted(tarjetas.values(), key=lambda t: orden[t.situacion])
 

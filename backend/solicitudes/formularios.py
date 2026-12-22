@@ -569,6 +569,36 @@ class FormularioNoConcretada(forms.Form):
     )
 
 
+class FormularioCancelacion(forms.Form):
+    """Cancelar un servicio de la solicitud que no haya terminado, con su motivo."""
+
+    servicio = forms.TypedChoiceField(
+        label="Servicio",
+        coerce=int,
+        error_messages={
+            "required": "Elija el servicio que se cancela.",
+            "invalid_choice": "Ese servicio ya terminó o no es de esta solicitud.",
+        },
+    )
+    motivo = forms.CharField(
+        label="Motivo",
+        max_length=500,
+        error_messages={"required": "Escriba por qué se cancela."},
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def __init__(self, *args, servicios, **kwargs):
+        super().__init__(*args, **kwargs)
+        opciones = []
+        for s in servicios:
+            regreso = " · regreso" if s.regreso_de_id else ""
+            opciones.append((s.pk, f"N.º {s.pk} · {s.vehiculo}{regreso} · {s.get_estado_display()}"))
+        # Con uno solo no hay nada que elegir.
+        self.fields["servicio"].choices = (
+            opciones if len(opciones) == 1 else [("", "Elija el servicio"), *opciones]
+        )
+
+
 class SelectConDeshabilitadas(forms.Select):
     """Un select en el que algunas opciones se ven pero no se pueden elegir."""
 

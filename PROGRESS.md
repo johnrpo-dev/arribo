@@ -1906,3 +1906,21 @@ Ninguno todavía.
   abierta. 2) Otra con la misma cédula escrita con puntos: aparece el cliente. 3) Otra solo con
   teléfono: no deja guardarla abierta y ofrece el borrador. 4) Complete el borrador con la cédula:
   queda abierta con el mismo cliente.
+
+### Revisión general del panel (22/12/2026)
+
+- **Qué se revisó:** todos los campos de los formularios del panel (con datos buenos, vacíos y mal
+  escritos), los permisos de cada rol, más de 200 páginas enlazadas y el servicio completo del conductor
+  por la API, sobre la base de recorrido.
+- **Faltaba y se agregó:** resolver una novedad (seguir o pasarlo a otro conductor) y cancelar un
+  servicio con motivo, desde la solicitud. El motivo de la novedad se ve ahí y en el tablero. Las
+  reglas ya existían en `nucleo/estados.py`; no tenían pantalla.
+- **Se corrigió:** un valor de cobro con demasiadas cifras daba error 500 (ahora avisa); buscar
+  «garcia» no encontraba «García»; en Cobros no se podía buscar por cédula o NIT; el NIT de la empresa
+  se guardaba sin revisar; el número de bodega no se veía si el vehículo tenía placa; una búsqueda con
+  caracteres raros daba error 500; las tablas anchas se salían de su recuadro en pantallas medianas.
+- **CSS:** solo cambió el ancho desde el que las tablas se deslizan dentro de su recuadro.
+- **Cómo probar (4 minutos):** 1) En la app, reporte una novedad en un servicio: el motivo sale en el
+  tablero; toque Resolver. 2) «Seguir con el servicio»: vuelve al estado que tenía. 3) En otra
+  solicitud, «Cancelar un servicio» sin motivo: no deja; con motivo, queda Cancelado. 4) Si ya tenía
+  conductor, sale en Cobros, pestaña Cancelados.

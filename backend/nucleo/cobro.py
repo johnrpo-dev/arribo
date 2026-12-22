@@ -34,12 +34,18 @@ def linea_inicial(valor: Decimal | None, *, cobrable: bool = True) -> LineaCobro
     return sin_valor if valor is None else fijar_valor(sin_valor, valor)
 
 
+# Lo que cabe en la base (12 cifras, 2 de ellas decimales).
+VALOR_MAXIMO = Decimal("9999999999.99")
+
+
 def fijar_valor(linea: LineaCobro, valor: Decimal) -> LineaCobro:
     """Quien llama guarda en el historial quién, cuándo y el valor anterior."""
     if linea.estado not in (EstadoCobro.SIN_VALOR, EstadoCobro.POR_FACTURAR):
         raise CobroInvalido(f"No se cambia el valor de una línea en {linea.estado}")
     if valor <= 0:
         raise CobroInvalido("El valor debe ser mayor que cero")
+    if valor > VALOR_MAXIMO:
+        raise CobroInvalido("El valor es demasiado grande: revise los ceros")
     return replace(linea, estado=EstadoCobro.POR_FACTURAR, valor=valor)
 
 

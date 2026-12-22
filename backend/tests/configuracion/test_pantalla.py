@@ -148,3 +148,16 @@ def test_la_pantalla_no_crea_un_segundo_registro(client, admin):
     client.get(RUTA)
     client.post(RUTA, datos_validos(minimo_fotos="3"))
     assert Configuracion.objects.count() == 1
+
+
+@pytest.mark.parametrize("nit", ["901.000.222-7", "901000222", "9010002227"])
+def test_el_nit_de_la_empresa_se_guarda_con_su_digito_de_verificacion(client, admin, nit):
+    client.post(RUTA, datos_validos(empresa_nit=nit))
+    assert configuracion_vigente().empresa_nit == "901000222-7"
+
+
+@pytest.mark.parametrize("nit", ["901000222-3", "hola", "12"])
+def test_un_nit_de_la_empresa_mal_escrito_no_se_guarda(client, admin, nit):
+    respuesta = client.post(RUTA, datos_validos(empresa_nit=nit))
+    assert respuesta.context["formulario"].errors["empresa_nit"]
+    assert configuracion_vigente().empresa_nit == ""

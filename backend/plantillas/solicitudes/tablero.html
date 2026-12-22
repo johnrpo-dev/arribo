@@ -164,6 +164,7 @@
         <li><span><a href="{% url 'detalle_solicitud' servicio.solicitud_id %}" aria-label="Abrir la solicitud {{ servicio.solicitud_id }}">{{ servicio.vehiculo }}</a>{% if servicio.regreso_de_id %} <span class="etiqueta etiqueta--regreso">regreso</span>{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">espera la ida</span>{% endif %}{% endif %}</span> <span class="estado estado--{{ servicio.estado }}">{{ servicio.get_estado_display }}</span></li>
         {% endfor %}
       </ol>
+      {% for servicio in t.servicios %}{% if servicio.estado == "novedad" %}<p class="aviso-corto">{{ servicio.vehiculo }}: {{ servicio.motivo_novedad|default:"novedad sin motivo escrito" }}. <a href="{% url 'detalle_solicitud' servicio.solicitud_id %}#t-novedades">Resolver</a></p>{% endif %}{% endfor %}
       {% endif %}
     </li>
     {% endfor %}
