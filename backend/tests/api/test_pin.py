@@ -1,14 +1,14 @@
 """El PIN del conductor: 6 dígitos, guardado solo con el hash de Django, fijado desde el admin."""
 import pytest
 from django.conf import global_settings
-from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.db import IntegrityError, transaction
 
 import config.settings as ajustes_del_proyecto
 from flota.models import Conductor
 from nucleo.ingreso import PinInvalido
 
-from .conftest import OTRO_PIN, PIN
+from .conftest import OTRO_PIN, PIN, ingresar
 
 pytestmark = pytest.mark.django_db
 
@@ -47,6 +47,23 @@ def test_fijar_un_pin_que_no_es_de_seis_digitos_falla_y_no_cambia_el_hash(ana, p
         ana.fijar_pin(pin)
 
     assert ana.pin_hash == antes
+
+
+@pytest.mark.parametrize("pin", ["123456", "000000"])
+def test_fijar_un_pin_facil_falla_y_no_cambia_el_hash(ana, pin):
+    ana.fijar_pin(PIN)
+    antes = ana.pin_hash
+
+    with pytest.raises(PinInvalido, match="fácil"):
+        ana.fijar_pin(pin)
+
+    assert ana.pin_hash == antes
+
+
+def test_quien_ya_tenia_un_pin_facil_sigue_ingresando(api, ana_app):
+    Conductor.objects.filter(pk=ana_app.pk).update(pin_hash=make_password("123456"))
+
+    assert ingresar(api, pin="123456").status_code == 200
 
 
 def test_sin_pin_fijado_ningun_pin_es_correcto(ana):

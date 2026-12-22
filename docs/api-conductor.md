@@ -63,7 +63,8 @@ Autenticación → Usuarios (sin contraseña: no entra al panel), y en Flota →
 usuario y se escribe el PIN en "Nuevo PIN de la app".
 
 **PIN:** exactamente 6 dígitos (0–9). Se guarda solo con hash (el de Django). No se puede ver: si el
-conductor lo olvida, se fija uno nuevo en el admin.
+conductor lo olvida, se le pone uno nuevo en Flota y personal. Al ponerlo se rechazan los fáciles
+(dígitos iguales o seguidos: 000000, 123456, 654321); al ingresar solo se revisa el formato.
 
 **Límite de intentos:** 5 PIN equivocados dentro de 15 minutos bloquean ese celular 15 minutos. Durante
 el bloqueo no se revisa el PIN (ni el correcto entra) y la respuesta es 429. Pasa igual con un celular

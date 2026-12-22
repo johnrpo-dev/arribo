@@ -255,6 +255,22 @@ def test_cambiar_pin_invalido_muestra_el_error_y_no_cambia(client, administrador
     assert ana_app.verificar_pin(PIN)
 
 
+def test_cambiar_pin_por_uno_facil_avisa_y_no_cambia(client, administrador, ana_app):
+    datos = {"pin-pin": "123456", "pin-pin_confirmacion": "123456"}
+    respuesta = client.post(url(ana_app, "pin/"), datos)
+
+    ana_app.refresh_from_db()
+    assert "muy fácil de adivinar" in respuesta.content.decode()
+    assert ana_app.verificar_pin(PIN)
+
+
+def test_crear_conductor_con_pin_facil_no_lo_crea(client, administrador):
+    respuesta = client.post(URL_NUEVO, datos_nuevo(pin="000000", pin_confirmacion="000000"))
+
+    assert "muy fácil de adivinar" in respuesta.content.decode()
+    assert not Conductor.objects.filter(nombre="Carlos").exists()
+
+
 # --- Grúa ------------------------------------------------------------------------------------------
 
 

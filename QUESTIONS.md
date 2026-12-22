@@ -9,9 +9,9 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
 
 ### Revisión general del panel (22/12/2026)
 
-- **2026-12-22. ¿Se rechazan los PIN fáciles?** Hoy se acepta cualquiera de 6 dígitos, también
-  `123456`. Los intentos fallidos se bloquean, pero un PIN así se adivina al primero. Propuesta:
-  rechazar secuencias (123456, 654321) y dígitos iguales (000000) al crear o cambiar el PIN.
+- **2026-12-22. ¿Se rechazan los PIN fáciles?** RESPONDIDA el 22/12/2026: sí. Al crear o cambiar el
+  PIN no se aceptan dígitos iguales (000000) ni seguidos (123456, 654321). Quien ya tuviera uno así
+  sigue entrando hasta que se lo cambien.
 - **2026-12-22. ¿La oficina puede marcar En camino, Recogido o Entregado por el conductor?** (Se quedó
   sin celular, por ejemplo.) La operación existe (`cambiar_estado`), pero no tiene botón. Falta decidir
   si se permite y si exige motivo o fotos.

@@ -19,6 +19,8 @@ from datetime import datetime, timedelta
 
 LARGO_PIN = 6
 _PIN_VALIDO = re.compile(rf"[0-9]{{{LARGO_PIN}}}")
+# En orden, como en el teclado: después del 9 sigue el 0 (567890).
+_EN_ORDEN = "0123456789" * 2
 
 MAXIMO_FALLOS = 5
 VENTANA_FALLOS = timedelta(minutes=15)
@@ -33,6 +35,17 @@ def validar_pin(pin) -> None:
     """Exactamente 6 dígitos del 0 al 9 (sin espacios, letras ni dígitos de otros alfabetos)."""
     if not isinstance(pin, str) or not _PIN_VALIDO.fullmatch(pin):
         raise PinInvalido(f"El PIN tiene exactamente {LARGO_PIN} dígitos, del 0 al 9.")
+
+
+def validar_pin_nuevo(pin) -> None:
+    """Al crear o cambiar el PIN: además del formato, que no sea de los primeros que alguien
+    probaría (todos los dígitos iguales, o seguidos hacia arriba o hacia abajo). Al ingresar se usa
+    `validar_pin`: quien ya tenía uno así sigue entrando hasta que se lo cambien."""
+    validar_pin(pin)
+    if len(set(pin)) == 1 or pin in _EN_ORDEN or pin[::-1] in _EN_ORDEN:
+        raise PinInvalido(
+            "Ese PIN es muy fácil de adivinar. No use dígitos iguales (000000) ni seguidos (123456)."
+        )
 
 
 @dataclass(frozen=True)

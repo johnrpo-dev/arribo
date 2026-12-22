@@ -37,6 +37,7 @@ from documentos.operaciones import registrar_documento
 from flota.models import AsignacionConductorGrua, Conductor, Grua
 from flota.operaciones import crear_conductor
 from nucleo.estados import Estado
+from nucleo.ingreso import PinInvalido, validar_pin_nuevo
 from nucleo.tipos import TipoServicio
 from solicitudes import operaciones
 from solicitudes.models import (
@@ -106,6 +107,17 @@ def _verificar_que_no_choca(placas: list[str]) -> None:
         )
 
 
+def _pin_al_azar() -> str:
+    """Un PIN que nadie conoce; si sale uno de los fáciles, otro."""
+    while True:
+        pin = f"{secrets.randbelow(10**6):06d}"
+        try:
+            validar_pin_nuevo(pin)
+        except PinInvalido:
+            continue
+        return pin
+
+
 class _Cargador:
     """Arma la demo paso a paso. Las horas son relativas a `ahora` para que las alertas por umbral
     (sin asignar, Recogido sin Entregado, documento por vencer) se cumplan al cargar."""
@@ -127,7 +139,7 @@ class _Cargador:
         self.conductores = []
         for (nombre, celular), grua in zip(CONDUCTORES, self.gruas, strict=True):
             # PIN al azar y no se muestra: para probar la app, el dueño le pone uno desde Flota.
-            pin = f"{secrets.randbelow(10**6):06d}"
+            pin = _pin_al_azar()
             conductor = crear_conductor(nombre=nombre + MARCA, celular=celular, pin=pin, grua=grua)
             Conductor.objects.filter(pk=conductor.pk).update(es_demo=True)
             conductor.refresh_from_db()
