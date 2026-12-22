@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
 from nucleo.identificacion import TelefonoInvalido, normalizar_telefono
-from nucleo.ingreso import LARGO_PIN, PinInvalido, validar_pin
+from nucleo.ingreso import LARGO_PIN, PinInvalido, validar_pin_nuevo
 from panel.roles import ADMINISTRADOR, FACTURACION, LOGISTICA, NOMBRES_DE_ROL
 
 from .models import Conductor, Grua
@@ -34,7 +34,7 @@ class _ConPin(forms.Form):
     pin = _campo_secreto(
         "PIN de la app",
         numerico=True,
-        ayuda=f"{LARGO_PIN} dígitos. El conductor entra a la app con su celular y este PIN. "
+        ayuda=f"{LARGO_PIN} dígitos, ni iguales ni seguidos. El conductor entra a la app con su celular y este PIN. "
         "No se puede volver a ver: si lo olvida, se le pone uno nuevo.",
     )
     pin_confirmacion = _campo_secreto("Repita el PIN", numerico=True)
@@ -42,7 +42,7 @@ class _ConPin(forms.Form):
     def clean_pin(self):
         pin = self.cleaned_data["pin"]
         try:
-            validar_pin(pin)
+            validar_pin_nuevo(pin)
         except PinInvalido as error:
             raise forms.ValidationError(str(error)) from error
         return pin

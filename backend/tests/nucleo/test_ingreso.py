@@ -15,6 +15,7 @@ from nucleo.ingreso import (
     registrar_fallo,
     segundos_de_bloqueo,
     validar_pin,
+    validar_pin_nuevo,
 )
 
 T0 = datetime(2026, 11, 13, 8, 0, tzinfo=ZoneInfo("America/Bogota"))
@@ -46,6 +47,22 @@ def test_el_pin_tiene_seis_digitos(pin):
 def test_el_pin_rechaza_lo_que_no_son_seis_digitos(pin):
     with pytest.raises(PinInvalido, match="6 dígitos"):
         validar_pin(pin)
+    with pytest.raises(PinInvalido, match="6 dígitos"):
+        validar_pin_nuevo(pin)
+
+
+@pytest.mark.parametrize(
+    "pin", ["000000", "777777", "123456", "012345", "456789", "567890", "654321", "987654", "098765"]
+)
+def test_un_pin_nuevo_no_puede_ser_facil(pin):
+    with pytest.raises(PinInvalido, match="fácil"):
+        validar_pin_nuevo(pin)
+    validar_pin(pin)  # al ingresar solo se mira el formato
+
+
+@pytest.mark.parametrize("pin", ["482913", "135790", "123457", "112233", "000001"])
+def test_un_pin_nuevo_que_no_es_facil_se_acepta(pin):
+    validar_pin_nuevo(pin)
 
 
 # --- Intentos ------------------------------------------------------------------------------------

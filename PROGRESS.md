@@ -1924,3 +1924,10 @@ Ninguno todavía.
   tablero; toque Resolver. 2) «Seguir con el servicio»: vuelve al estado que tenía. 3) En otra
   solicitud, «Cancelar un servicio» sin motivo: no deja; con motivo, queda Cancelado. 4) Si ya tenía
   conductor, sale en Cobros, pestaña Cancelados.
+
+### PIN fáciles (22/12/2026)
+
+- Al crear un conductor o cambiarle el PIN se rechazan los dígitos iguales (000000) y los seguidos
+  (123456, 654321). La regla está en `nucleo/ingreso.py` (`validar_pin_nuevo`).
+- Los PIN que ya existían siguen sirviendo. Se guardan cifrados: no se puede ver cuáles son fáciles.
+- **Cómo probar (1 minuto):** Flota y personal → un conductor → Cambiar PIN → 123456: no lo deja.

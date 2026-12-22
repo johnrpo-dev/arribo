@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 
 from nucleo.identificacion import TelefonoInvalido, normalizar_placa, normalizar_telefono
-from nucleo.ingreso import validar_pin
+from nucleo.ingreso import validar_pin_nuevo
 
 ES_DEMO_AYUDA = "Dato ficticio de demostración; el comando de borrado de la demo lo quita."
 
@@ -128,8 +128,9 @@ class Conductor(models.Model):
         return bool(self.pin_hash)
 
     def fijar_pin(self, pin: str) -> None:
-        """Guarda en el objeto el hash del PIN (6 dígitos; si no, PinInvalido). No guarda la fila."""
-        validar_pin(pin)
+        """Guarda en el objeto el hash del PIN (6 dígitos y no fácil; si no, PinInvalido). No guarda la
+        fila."""
+        validar_pin_nuevo(pin)
         self.pin_hash = make_password(pin)
 
     def verificar_pin(self, pin: str) -> bool:

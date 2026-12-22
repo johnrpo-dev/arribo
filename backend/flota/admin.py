@@ -6,7 +6,7 @@ El admin es solo de consulta (`panel/admin_consulta.py`): conductores, PIN y gr√
 from django import forms
 from django.contrib import admin
 
-from nucleo.ingreso import LARGO_PIN, PinInvalido, validar_pin
+from nucleo.ingreso import LARGO_PIN, PinInvalido, validar_pin_nuevo
 
 from .models import AsignacionConductorGrua, Conductor, Grua
 
@@ -43,7 +43,7 @@ class ConductorForm(forms.ModelForm):
         pin = self.cleaned_data["nuevo_pin"]
         if pin:
             try:
-                validar_pin(pin)
+                validar_pin_nuevo(pin)
             except PinInvalido as error:
                 raise forms.ValidationError(str(error)) from error
         return pin
