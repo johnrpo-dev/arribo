@@ -547,6 +547,21 @@ def test_grua_de_dos_puestos_admite_dos_iniciados_pero_no_un_tercero(
     assert tercero.eventos.count() == 0
 
 
+@pytest.mark.parametrize("primero_en_bajar", [0, 1], ids=["el_primero", "el_segundo"])
+def test_con_dos_montados_en_grua_de_dos_puestos_se_entrega_cualquiera_primero(
+    crear_servicio, beto, grua2, usuario, primero_en_bajar
+):
+    montados = [crear_servicio(E.RECOGIDO, conductor=beto) for _ in range(2)]
+    assert grua2.capacidad == 2
+    entregado, otro = montados[primero_en_bajar], montados[1 - primero_en_bajar]
+
+    operaciones.cambiar_estado(entregado, E.ENTREGADO, actor=usuario)
+    otro.refresh_from_db()
+    assert (entregado.estado, otro.estado) == (E.ENTREGADO, E.RECOGIDO)
+    operaciones.cambiar_estado(otro, E.ENTREGADO, actor=usuario)
+    assert otro.estado == E.ENTREGADO
+
+
 def test_los_servicios_iniciados_de_otro_conductor_no_cuentan(crear_servicio, beto, usuario):
     crear_servicio(E.EN_CAMINO, conductor=beto)
     crear_servicio(E.RECOGIDO, conductor=beto)

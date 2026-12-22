@@ -1855,3 +1855,12 @@ Ninguno todavía.
 - **Rediseño completo** (etapas 1 a 4). Queda verlo en el celular.
 - **APK (22/12/2026):** `flutter build apk --release` compila con el rediseño (51,5 MB), firmado con la
   llave de depuración: sirve para probar, no para repartir. Falta crear la llave (`crear-llave.ps1`).
+
+### Orden de entrega (22/12/2026) · Confirmado por el dueño en el celular
+
+- El dueño probó la app nueva en el Motorola con la grúa PDR530 (2 puestos) y dos vehículos montados:
+  entregó primero el de "Después" y luego el de "Ahora". Las dos entregas llegaron al servidor.
+- Confirmó la regla: con 1 puesto no se toma otro servicio hasta entregar el iniciado; con 2, no
+  importa cuál de los dos se entregue primero. El código ya lo hacía; se agregaron pruebas para que
+  no cambie (`test_operaciones.py` y `pantalla_paso_test.dart`).
+- **Falta ver en el celular:** el aviso con grúa de 1 puesto y el modo sin señal.
