@@ -13,8 +13,10 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Func, Q, Value
+from django.db.models.lookups import IContains
 
+from nucleo.busqueda import CON_TILDE, SIN_TILDE, quitar_tildes
 from nucleo.identificacion import (
     PATRON_DOCUMENTO,
     DocumentoInvalido,
@@ -333,6 +335,13 @@ def clientes_con_telefono(texto):
     except TelefonoInvalido:
         return Cliente.objects.none()
     return Cliente.objects.filter(activo=True, telefonos__numero=numero)
+
+
+def nombre_contiene(texto: str, campo: str = "nombre"):
+    """Condición para buscar por parte del nombre sin distinguir tildes ni mayúsculas: "garcia"
+    encuentra "García"."""
+    sin_tildes = Func(F(campo), Value(CON_TILDE), Value(SIN_TILDE), function="TRANSLATE")
+    return IContains(sin_tildes, quitar_tildes(texto))
 
 
 def clientes_sin_documento():

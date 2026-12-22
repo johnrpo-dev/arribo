@@ -12,7 +12,13 @@ from clientes.models import cliente_con_documento
 from configuracion.models import MomentoPlacaVin, configuracion_vigente
 from configuracion.operaciones import puede_ver_valores
 from nucleo.cobro import formato_pesos
-from nucleo.estados import REASIGNABLE_DESDE, Estado, TransicionInvalida
+from nucleo.estados import (
+    REASIGNABLE_DESDE,
+    TERMINALES,
+    Estado,
+    Resolucion,
+    TransicionInvalida,
+)
 from nucleo.identificacion import (
     MIN_DIGITOS_DOCUMENTO,
     DocumentoInvalido,
@@ -32,6 +38,7 @@ from .formularios import (
     CAMPOS_BUSQUEDA,
     CLIENTE_NUEVO,
     FormularioAsignacion,
+    FormularioCancelacion,
     FormularioNoConcretada,
     FormularioSolicitud,
     FormularioVehiculos,
@@ -222,7 +229,7 @@ def buscar_cliente(request):
     )
 
 
-def detalle(request, pk, formulario_cierre=None):
+def detalle(request, pk, formulario_cierre=None, formulario_cancelacion=None):
     """Datos de la solicitud, estado derivado y servicios. Un borrador se completa desde aquí; una
     solicitud que nunca se asignó se puede cerrar como no concretada; en una abierta se asigna y
     se reasigna cada servicio y se ordena la ronda de sus conductores."""
@@ -251,7 +258,33 @@ def detalle(request, pk, formulario_cierre=None):
     }
     if solicitud.estado_registro == EstadoRegistro.ABIERTA:
         contexto.update(_contexto_asignacion(servicios))
+        contexto["novedades"] = _novedades(servicios)
+        cancelables = _cancelables(servicios)
+        if cancelables:
+            contexto["formulario_cancelacion"] = formulario_cancelacion or FormularioCancelacion(
+                servicios=cancelables
+            )
     return render(request, "solicitudes/detalle.html", contexto)
+
+
+def _novedades(servicios) -> list[dict]:
+    """Los servicios con novedad abierta, con lo que reportó el conductor y si se puede pasar a
+    otro (no, si el vehículo ya está montado)."""
+    eventos = consultas.novedades_de(servicios)
+    return [
+        {
+            "servicio": s,
+            "evento": eventos.get(s.pk),
+            "montado": s.estado_previo == Estado.RECOGIDO,
+            "previo": Estado(s.estado_previo).name.replace("_", " ").capitalize(),
+        }
+        for s in servicios
+        if s.estado == Estado.NOVEDAD
+    ]
+
+
+def _cancelables(servicios) -> list[Servicio]:
+    return [s for s in servicios if Estado(s.estado) not in TERMINALES]
 
 
 def _anotar_cobro(usuario, servicios) -> bool:
@@ -388,6 +421,68 @@ def mover_en_ronda(request, pk, servicio_pk):
         messages.error(request, f"No se movió el servicio N.º {servicio.pk}: {texto}")
     else:
         messages.success(request, f"Ronda de {servicio.conductor} actualizada.")
+    return redirect("detalle_solicitud", pk=pk)
+
+
+RESOLUCIONES_CON_BOTON = {
+    Resolucion.REANUDAR.value: "Novedad resuelta: el servicio N.º {} sigue con {}.",
+    Resolucion.REASIGNAR.value: "El servicio N.º {} quedó por asignar: elija el nuevo conductor.",
+}
+
+
+@require_POST
+def resolver_novedad(request, pk, servicio_pk):
+    """Sale de una novedad: el servicio sigue donde iba o vuelve a quedar por asignar. Cancelarlo
+    pide motivo y va por `cancelar_servicio`."""
+    servicio = get_object_or_404(Servicio, pk=servicio_pk, solicitud_id=pk)
+    resolucion = request.POST.get("resolucion", "")
+    if resolucion not in RESOLUCIONES_CON_BOTON:
+        messages.error(request, "Elija cómo se resuelve la novedad.")
+        return redirect("detalle_solicitud", pk=pk)
+    try:
+        operaciones.resolver_novedad(servicio, resolucion, actor=request.user)
+    except TransicionInvalida as error:
+        messages.error(request, f"No se resolvió la novedad del servicio N.º {servicio_pk}: {error}.")
+    else:
+        texto = RESOLUCIONES_CON_BOTON[resolucion]
+        messages.success(request, texto.format(servicio.pk, servicio.conductor))
+    return redirect("detalle_solicitud", pk=pk)
+
+
+@require_POST
+def cancelar_servicio(request, pk):
+    """Cancela un servicio de la solicitud, con motivo. Los errores vuelven al detalle."""
+    solicitud = get_object_or_404(Solicitud, pk=pk)
+    if solicitud.estado_registro != EstadoRegistro.ABIERTA:
+        messages.error(request, "Solo se cancelan servicios de una solicitud abierta.")
+        return redirect("detalle_solicitud", pk=pk)
+    servicios = solicitud.servicios.select_related("vehiculo").order_by("pk")
+    formulario = FormularioCancelacion(request.POST, servicios=_cancelables(servicios))
+    if not formulario.is_valid():
+        return detalle(request, pk, formulario_cancelacion=formulario)
+    servicio = next(s for s in servicios if s.pk == formulario.cleaned_data["servicio"])
+    try:
+        operaciones.cambiar_estado(
+            servicio,
+            Estado.CANCELADO,
+            actor=request.user,
+            motivo=formulario.cleaned_data["motivo"],
+        )
+    except TransicionInvalida:
+        messages.error(
+            request, f"No se canceló el servicio N.º {servicio.pk}: ya había terminado."
+        )
+        return redirect("detalle_solicitud", pk=pk)
+    messages.success(request, f"Servicio N.º {servicio.pk} cancelado.")
+    regreso = next(
+        (s for s in servicios if s.regreso_de_id == servicio.pk and Estado(s.estado) not in TERMINALES),
+        None,
+    )
+    if regreso is not None:
+        messages.warning(
+            request,
+            f"Su regreso (N.º {regreso.pk}) sigue abierto. Si tampoco va, cancélelo también.",
+        )
     return redirect("detalle_solicitud", pk=pk)
 
 

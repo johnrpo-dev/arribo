@@ -18,7 +18,9 @@ from itertools import groupby
 from django.db.models import Case, Exists, F, OuterRef, Prefetch, Q, When
 from django.utils import timezone
 
-from clientes.models import TelefonoCliente
+from clientes.models import Cliente, TelefonoCliente, nombre_contiene
+from flota.models import Conductor
+from nucleo.busqueda import limpiar_busqueda
 from nucleo.estados import TERMINALES, Estado
 from nucleo.identificacion import (
     DocumentoInvalido,
@@ -30,7 +32,14 @@ from nucleo.identificacion import (
 )
 from nucleo.registro import describir_faltantes
 
-from .models import VALORES_EN_RONDA, EstadoRegistro, Servicio, Solicitud
+from .models import (
+    VALORES_EN_RONDA,
+    EstadoRegistro,
+    EventoEstado,
+    ResultadoEvento,
+    Servicio,
+    Solicitud,
+)
 from .registro import faltantes_de
 
 POR_PAGINA = 25
@@ -120,10 +129,11 @@ def buscar(solicitudes, texto: str):
     VIN o referencia externa de alguno de sus vehículos, nombre del conductor o placa de la grúa
     que lo atiende, número de factura de su cobro, o fecha (registrada, programada o de regreso,
     en hora de Colombia)."""
-    texto = (texto or "").strip()
+    texto = limpiar_busqueda(texto)
     if not texto:
         return solicitudes
-    condicion = Q(solicitante__nombre__icontains=texto) | Q(pagador__nombre__icontains=texto)
+    por_nombre = Cliente.objects.filter(nombre_contiene(texto)).values("pk")
+    condicion = Q(solicitante_id__in=por_nombre) | Q(pagador_id__in=por_nombre)
 
     dia = leer_fecha(texto, timezone.localdate())
     if dia is not None:
@@ -132,7 +142,7 @@ def buscar(solicitudes, texto: str):
         )
 
     numero = texto.lstrip("#").strip()
-    if numero.isdigit():
+    if numero.isdecimal():
         condicion |= Q(pk=int(numero))
 
     digitos = re.sub(r"\D", "", texto)
@@ -153,7 +163,7 @@ def buscar(solicitudes, texto: str):
 
     de_servicios = (
         Q(referencia_externa__icontains=texto)
-        | Q(conductor__nombre__icontains=texto)
+        | Q(conductor_id__in=Conductor.objects.filter(nombre_contiene(texto)).values("pk"))
         # La línea de cobro es de la app `cobros`: se busca por la relación inversa, sin importarla.
         | Q(lineas_cobro__numero_factura__iexact=texto)
     )
@@ -207,6 +217,19 @@ def filas(solicitudes) -> list[Fila]:
                 conductores.setdefault(servicio.conductor_id, servicio.conductor.nombre)
         resultado.append(Fila(solicitud, list(vehiculos.values()), list(conductores.values())))
     return resultado
+
+
+def novedades_de(servicios) -> dict[int, EventoEstado]:
+    """El evento que abrió la novedad de cada servicio que la tiene abierta: quién, cuándo y por qué."""
+    abiertas = [s.pk for s in servicios if s.estado == Estado.NOVEDAD]
+    if not abiertas:
+        return {}
+    eventos = EventoEstado.objects.filter(
+        servicio__in=abiertas,
+        destino=Estado.NOVEDAD.value,
+        resultado=ResultadoEvento.APLICADO,
+    ).select_related("conductor", "actor")
+    return {e.servicio_id: e for e in eventos.order_by("hora_sincronizacion", "pk")}
 
 
 # --- Tablero -------------------------------------------------------------------------------------

@@ -66,7 +66,7 @@
         {% for servicio in servicios %}
         <tr{% if servicio.regreso_de_id %} class="fila--regreso"{% endif %}>
           <td class="cifra">{{ servicio.pk }}</td>
-          <td>{{ servicio.vehiculo }}{% if servicio.vehiculo.color %} {{ servicio.vehiculo.color }}{% endif %}</td>
+          <td>{{ servicio.vehiculo }}{% if servicio.vehiculo.color %} {{ servicio.vehiculo.color }}{% endif %}{% if servicio.vehiculo.numero_bodega %}{% if servicio.vehiculo.placa or servicio.vehiculo.vin %} · bodega {{ servicio.vehiculo.numero_bodega }}{% endif %}{% endif %}</td>
           <td>{% if servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }} (destino a origen)</span>{% if solicitud.fecha_regreso %} <time datetime="{{ solicitud.fecha_regreso|date:'c' }}">{{ solicitud.fecha_regreso|date:"d/m/Y H:i" }}</time>{% endif %}{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">Espera la ida</span>{% endif %}{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %}</td>
           <td>{{ servicio.referencia_externa|default:"—" }}</td>
           <td>{% if servicio.conductor %}{{ servicio.conductor }}{% if servicio.grua %} ({{ servicio.grua.placa }}){% endif %}{% else %}<span class="texto-secundario">Sin asignar</span>{% endif %}</td>
@@ -82,6 +82,24 @@
   <div class="vacio"><p>Sin vehículos todavía.</p></div>
   {% endif %}
 </section>
+
+{% if novedades %}
+<section class="bloque" aria-labelledby="t-novedades">
+  <h2 class="titulo-seccion" id="t-novedades">Novedades por resolver</h2>
+  {% for n in novedades %}
+  <div class="aviso aviso--advertencia">
+    <p><strong>N.º {{ n.servicio.pk }} · {{ n.servicio.vehiculo }}: {{ n.evento.motivo|default:"sin motivo escrito" }}</strong></p>
+    <p>La reportó {{ n.evento.conductor|default:n.servicio.conductor }}{% if n.evento %}{% with hora=n.evento.hora_dispositivo|default:n.evento.hora_sincronizacion %} el <time datetime="{{ hora|date:'c' }}">{{ hora|date:"d/m/Y H:i" }}</time>{% endwith %}{% endif %}. El servicio está detenido en {{ n.previo }} hasta que se resuelva.{% if n.montado %} El vehículo está montado en la grúa: se reanuda o se cancela.{% endif %}</p>
+    <form method="post" action="{% url 'resolver_novedad' solicitud.pk n.servicio.pk %}" class="acciones">
+      {% csrf_token %}
+      <button type="submit" name="resolucion" value="reanudar" class="boton boton--principal">Seguir con el servicio</button>
+      {% if not n.montado %}<button type="submit" name="resolucion" value="reasignar" class="boton boton--secundario">Pasarlo a otro conductor</button>{% endif %}
+      <a class="boton boton--secundario" href="#t-cancelar">Cancelarlo</a>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
 
 {% if servicios %}
 <section class="bloque" aria-labelledby="t-fotos">
@@ -225,6 +243,21 @@
   <a class="boton boton--secundario" href="{% url 'nueva_solicitud' %}">Registrar otra solicitud</a>
   <a class="boton boton--secundario" href="{% url 'solicitudes' %}">Ver todas las solicitudes</a>
 </div>
+
+{% if formulario_cancelacion %}
+<section class="bloque" aria-labelledby="t-cancelar">
+  <h2 class="titulo-seccion" id="t-cancelar">Cancelar un servicio</h2>
+  <form method="post" action="{% url 'cancelar_servicio' solicitud.pk %}#t-cancelar" class="formulario" novalidate>
+    {% csrf_token %}
+    <p class="ayuda">Para un servicio que ya no se va a hacer. No se puede deshacer. Si la grúa alcanzó a salir y se cobra, se marca en Cobros, pestaña Cancelados.</p>
+    {% include "parciales/campo.html" with campo=formulario_cancelacion.servicio %}
+    {% include "parciales/campo.html" with campo=formulario_cancelacion.motivo %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--peligro">Cancelar el servicio</button>
+    </div>
+  </form>
+</section>
+{% endif %}
 
 {% if puede_cerrar %}
 <section class="bloque" aria-labelledby="t-cierre">

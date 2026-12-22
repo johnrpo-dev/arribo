@@ -9,9 +9,16 @@ from dataclasses import dataclass
 
 from django.db.models import Count, Exists, OuterRef, Q
 
+from clientes.models import Cliente, nombre_contiene
+from nucleo.busqueda import limpiar_busqueda
 from nucleo.cobro import EstadoCobro, formato_pesos
 from nucleo.estados import Estado
-from nucleo.identificacion import normalizar_numero_bodega, normalizar_placa
+from nucleo.identificacion import (
+    DocumentoInvalido,
+    normalizar_documento,
+    normalizar_numero_bodega,
+    normalizar_placa,
+)
 from solicitudes.models import EventoEstado, Servicio
 
 from .models import LineaCobro
@@ -53,13 +60,18 @@ def lineas(filtro: str = FILTRO_POR_DEFECTO, texto: str = ""):
 
 
 def buscar(consulta, texto: str):
-    """Por pagador, placa, VIN o número de bodega, número de servicio o de solicitud y número de factura."""
-    texto = (texto or "").strip()
+    """Por nombre, cédula o NIT del pagador, placa, VIN o número de bodega, número de servicio o de solicitud y número de factura."""
+    texto = limpiar_busqueda(texto)
     if not texto:
         return consulta
-    condicion = Q(pagador__nombre__icontains=texto) | Q(numero_factura__icontains=texto)
+    por_nombre = Cliente.objects.filter(nombre_contiene(texto)).values("pk")
+    condicion = Q(pagador_id__in=por_nombre) | Q(numero_factura__icontains=texto)
+    try:
+        condicion |= Q(pagador__documento__contains=normalizar_documento(texto))
+    except DocumentoInvalido:
+        pass  # no es una cédula ni un NIT
     numero = texto.lstrip("#").strip()
-    if numero.isdigit():
+    if numero.isdecimal():
         condicion |= Q(servicio_id=int(numero)) | Q(servicio__solicitud_id=int(numero))
     alfanumerico = normalizar_placa(texto)
     if len(alfanumerico) >= MINIMO_PARCIAL:

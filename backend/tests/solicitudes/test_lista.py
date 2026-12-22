@@ -262,3 +262,34 @@ def test_la_lista_no_hace_una_consulta_por_solicitud(
 def test_facturacion_no_entra_a_la_lista(client, crear_usuario):
     client.force_login(crear_usuario("facturacion"))
     assert client.get(RUTA).status_code == 403
+
+
+@pytest.mark.parametrize("texto", ["garcia", "GARCÍA", "Garcia Muñoz", "garcia munoz"])
+def test_buscar_por_nombre_no_distingue_tildes(cliente, ana, crear_servicio, texto):
+    cliente.nombre = "Taller García Muñoz"
+    cliente.save()
+    servicio = crear_servicio(Estado.ASIGNADO)
+    assert [s.pk for s in consultas.lista("todas", texto)] == [servicio.solicitud_id]
+
+
+def test_buscar_por_conductor_no_distingue_tildes(ana, crear_servicio):
+    ana.nombre = "Lucía"
+    ana.save()
+    servicio = crear_servicio(Estado.ASIGNADO)
+    assert [s.pk for s in consultas.lista("todas", "lucia")] == [servicio.solicitud_id]
+
+
+@pytest.mark.parametrize("texto", ["\x00", "a\x00b", "²", "#²", "9" * 40])
+def test_una_busqueda_rara_no_da_error(solicitud, texto):
+    list(consultas.lista("todas", texto))
+
+
+def test_el_detalle_muestra_el_numero_de_bodega_aunque_haya_placa(
+    client, crear_usuario, crear_servicio, nuevo_vehiculo
+):
+    client.force_login(crear_usuario("logistica"))
+    vehiculo = nuevo_vehiculo(placa="BBB123", numero_bodega="77-A")
+    servicio = crear_servicio(vehiculo=vehiculo)
+    html = client.get(f"/solicitudes/{servicio.solicitud_id}/").content.decode()
+    assert "BBB123" in html
+    assert "bodega 77-A" in html

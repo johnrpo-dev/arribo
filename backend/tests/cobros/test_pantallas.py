@@ -327,3 +327,21 @@ def test_la_tarifa_no_se_propone_a_quien_no_ve_valores(client, facturacion, line
     html = html_de(client, url(linea))
     assert "Tarifa vigente" not in html
     assert "180.000" not in html
+
+
+def test_un_valor_demasiado_grande_avisa_y_no_se_guarda(client, facturacion, linea):
+    respuesta = client.post(url(linea, "valor"), {"valor": "9" * 25}, follow=True)
+    assert "demasiado grande" in respuesta.content.decode()
+    linea.refresh_from_db()
+    assert linea.valor is None
+
+
+@pytest.mark.parametrize("texto", ["900.123.456-8", "900123456", "autos del vallé"])
+def test_buscar_cobros_por_nit_o_nombre_del_pagador(client, facturacion, linea, texto):
+    respuesta = client.get("/cobros/", {"filtro": "todas", "q": texto})
+    assert url(linea) in respuesta.content.decode()
+
+
+@pytest.mark.parametrize("texto", ["\x00", "²"])
+def test_una_busqueda_rara_en_cobros_no_da_error(client, facturacion, texto):
+    assert client.get("/cobros/", {"q": texto}).status_code == 200

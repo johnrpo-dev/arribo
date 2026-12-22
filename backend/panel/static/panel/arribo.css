@@ -1185,14 +1185,19 @@ a.tarjeta-titulo:hover {
   }
 
   /* La tabla se desplaza dentro de su caja; la página no. */
+  .tabla tbody th {
+    width: auto;
+  }
+}
+
+/* Con menos ancho que este, una tabla de muchas columnas no cabe junto al menú: se desliza dentro
+   de su recuadro (y su encabezado deja de quedar fijo, que con eso no funciona). */
+@media (max-width: 1240px) {
   .tabla-contenedor {
     overflow-x: auto;
   }
   .tabla th {
     position: static;
-  }
-  .tabla tbody th {
-    width: auto;
   }
 }
 
