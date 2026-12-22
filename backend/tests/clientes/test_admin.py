@@ -59,3 +59,15 @@ def test_buscar_en_el_admin_por_telefono_digitado_de_cualquier_forma(admin_clien
     contenido = respuesta.content.decode()
     assert "Autos del Valle" in contenido
     assert "Zuleta Restrepo" not in contenido
+
+
+@pytest.mark.parametrize("busqueda", ["900.123.456-8", "900123456"])
+def test_buscar_en_el_admin_por_nit_digitado_de_cualquier_forma(admin_client, busqueda):
+    Cliente.objects.create(
+        nombre="Autos del Valle", tipo=TipoCliente.CONCESIONARIO, documento="900123456"
+    )
+    Cliente.objects.create(nombre="Zuleta Restrepo", tipo=TipoCliente.PARTICULAR)
+
+    contenido = admin_client.get("/admin/clientes/cliente/", {"q": busqueda}).content.decode()
+    assert "Autos del Valle" in contenido
+    assert "Zuleta Restrepo" not in contenido

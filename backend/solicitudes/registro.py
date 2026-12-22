@@ -35,7 +35,7 @@ from nucleo.tipos import TipoServicio
 from . import operaciones
 from .models import EstadoRegistro, EventoEstado, Servicio, Solicitud, Vehiculo
 
-# Filas del historial reciente que se muestran al encontrar al cliente por su teléfono.
+# Filas del historial reciente que se muestran al encontrar al cliente.
 FILAS_HISTORIAL = 5
 MOTIVO_QUITADO = "Se quitó el vehículo al completar el borrador."
 
@@ -45,6 +45,7 @@ class ClienteNuevo:
     nombre: str
     tipo: str
     telefono: str  # ya normalizado
+    documento: str = ""  # cédula o NIT, ya normalizado; vacío si no la dio
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,10 @@ class DatosRegistro:
     solicitante: Cliente | None = None
     cliente_nuevo: ClienteNuevo | None = None
     pagador: Cliente | None = None  # None = paga el solicitante
+    # Lo digitado para un cliente ya guardado: se le agrega si no lo tenía.
+    documento: str = ""
+    telefono: str = ""
+    documento_pagador: str = ""
     origen: str = ""
     destino: str = ""
     contacto_origen: DatosContacto | None = None
@@ -97,6 +102,10 @@ class VehiculoEnConflicto(ValueError):
     def __init__(self, campo, mensaje):
         super().__init__(mensaje)
         self.campo = campo
+
+
+class DocumentoEnConflicto(ValueError):
+    """El cliente elegido ya tiene otra cédula o NIT."""
 
 
 class SolicitudNoEditable(ValueError):
@@ -141,9 +150,9 @@ def servicios_de_ida(solicitud: Solicitud):
 def faltantes_de(solicitud: Solicitud) -> list[Faltante]:
     """Lo que le falta a una solicitud guardada para quedar abierta.
 
-    Lee los servicios con `servicios.all()` y el pagador por su relación, así que aprovecha lo
-    precargado (`prefetch_related("servicios")`, `select_related("pagador")`): el tablero lo pide
-    para varios borradores sin una consulta por cada uno.
+    Lee los servicios con `servicios.all()` y los clientes por su relación, así que aprovecha lo
+    precargado (`prefetch_related("servicios")`, `select_related("solicitante", "pagador")`): el
+    tablero lo pide para varios borradores sin una consulta por cada uno.
     """
     idas = [
         s
@@ -160,6 +169,9 @@ def faltantes_de(solicitud: Solicitud) -> list[Faltante]:
         paga_aseguradora=solicitud.pagador_id is not None
         and solicitud.pagador.tipo == TipoCliente.ASEGURADORA,
         vehiculos_sin_referencia=sum(1 for s in idas if not s.referencia_externa),
+        solicitante_con_documento=bool(solicitud.solicitante_id and solicitud.solicitante.documento),
+        pagador_con_documento=solicitud.pagador_id in (None, solicitud.solicitante_id)
+        or bool(solicitud.pagador.documento),
     )
 
 
@@ -174,6 +186,8 @@ def faltantes_de_datos(datos: DatosRegistro) -> list[Faltante]:
         tipo_pagador = datos.solicitante.tipo
     else:
         tipo_pagador = datos.cliente_nuevo.tipo if datos.cliente_nuevo else None
+    solicitante = datos.solicitante or datos.cliente_nuevo
+    paga_otro = datos.pagador is not None and datos.pagador != datos.solicitante
     return faltantes_para_abrir(
         tiene_solicitante=datos.solicitante is not None or datos.cliente_nuevo is not None,
         tipo=datos.tipo,
@@ -183,6 +197,9 @@ def faltantes_de_datos(datos: DatosRegistro) -> list[Faltante]:
         tiene_regreso=datos.tiene_regreso,
         paga_aseguradora=tipo_pagador == TipoCliente.ASEGURADORA,
         vehiculos_sin_referencia=sum(1 for v in idas if not v.referencia_externa),
+        solicitante_con_documento=bool(solicitante and (solicitante.documento or datos.documento)),
+        pagador_con_documento=not paga_otro
+        or bool(datos.pagador.documento or datos.documento_pagador),
     )
 
 
@@ -243,7 +260,7 @@ def registrar_solicitud(
     servicio de un borrador no se puede asignar (`operaciones.asignar` lo impide).
     """
     with transaction.atomic():
-        solicitante = datos.solicitante or _crear_cliente(datos.cliente_nuevo)
+        solicitante = _solicitante(datos)
         solicitud = Solicitud(creada_por=usuario, estado_registro=EstadoRegistro.BORRADOR)
         _cargar(solicitud, datos, solicitante)
         solicitud.save()
@@ -264,9 +281,11 @@ def completar_borrador(
         bloqueada = Solicitud.objects.select_for_update().get(pk=solicitud.pk)
         if bloqueada.estado_registro != EstadoRegistro.BORRADOR:
             raise SolicitudNoEditable("Solo un borrador se completa; esta solicitud ya no lo es.")
-        solicitante = datos.solicitante or _crear_cliente(datos.cliente_nuevo)
+        anterior = bloqueada.solicitante
+        solicitante = _solicitante(datos)
         _cargar(bloqueada, datos, solicitante)
         bloqueada.save()
+        _desactivar_provisional(anterior)
         _guardar_vehiculos(bloqueada, datos.vehiculos, usuario=usuario)
         faltantes = _abrir_si_completa(bloqueada, abrir)
     return bloqueada, faltantes
@@ -276,7 +295,11 @@ def _cargar(solicitud: Solicitud, datos: DatosRegistro, solicitante: Cliente) ->
     """Pasa lo digitado a la solicitud (sin guardar). El regreso solo se guarda en un evento."""
     es_evento = datos.tipo == TipoServicio.EVENTO
     solicitud.solicitante = solicitante
-    solicitud.pagador = datos.pagador or solicitante
+    solicitud.pagador = (
+        _completar_cliente(datos.pagador, documento=datos.documento_pagador)
+        if datos.pagador is not None and datos.pagador != solicitante
+        else solicitante
+    )
     solicitud.tipo = datos.tipo
     solicitud.origen = datos.origen.strip()
     solicitud.destino = datos.destino.strip()
@@ -388,10 +411,45 @@ def _verificar_cierre(solicitud: Solicitud, *, motivo: str) -> None:
 # --- Apoyo -------------------------------------------------------------------------------------
 
 
+def _solicitante(datos: DatosRegistro) -> Cliente:
+    if datos.solicitante is None:
+        return _crear_cliente(datos.cliente_nuevo)
+    return _completar_cliente(
+        datos.solicitante, documento=datos.documento, telefono=datos.telefono
+    )
+
+
 def _crear_cliente(nuevo: ClienteNuevo) -> Cliente:
-    cliente = Cliente.objects.create(nombre=nuevo.nombre.strip(), tipo=nuevo.tipo)
+    cliente = Cliente.objects.create(
+        nombre=nuevo.nombre.strip(), tipo=nuevo.tipo, documento=nuevo.documento
+    )
     TelefonoCliente.objects.create(cliente=cliente, numero=nuevo.telefono)
     return cliente
+
+
+def _completar_cliente(cliente: Cliente, *, documento: str = "", telefono: str = "") -> Cliente:
+    """Le agrega a un cliente guardado la cédula o NIT que no tenía y un teléfono nuevo. Nunca
+    cambia una cédula o NIT que ya tenía (DocumentoEnConflicto)."""
+    if documento and documento != cliente.documento:
+        cliente = Cliente.objects.select_for_update().get(pk=cliente.pk)
+        if cliente.documento and cliente.documento != documento:
+            raise DocumentoEnConflicto(
+                f"{cliente} ya tiene otra cédula o NIT: {cliente.documento_visible}."
+            )
+        cliente.documento = documento
+        cliente.save(update_fields=["documento"])
+    if telefono:
+        TelefonoCliente.objects.get_or_create(cliente=cliente, numero=telefono)
+    return cliente
+
+
+def _desactivar_provisional(cliente: Cliente) -> None:
+    """Un borrador sin cédula o NIT guarda un cliente provisional. Si al completarlo resulta ser uno
+    ya registrado, el provisional queda sin solicitudes: se desactiva para que no se ofrezca más."""
+    if cliente.documento or Cliente.objects.filter(pk=cliente.pk).exclude(documento="").exists():
+        return
+    if not Solicitud.objects.filter(Q(solicitante=cliente) | Q(pagador=cliente)).exists():
+        Cliente.objects.filter(pk=cliente.pk).update(activo=False)
 
 
 def _contacto(datos: DatosContacto | None) -> Contacto | None:

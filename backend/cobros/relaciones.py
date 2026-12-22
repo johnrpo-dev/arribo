@@ -184,7 +184,7 @@ def datos_para_exportar(relacion) -> DatosRelacion:
     return DatosRelacion(
         numero=relacion.pk,
         pagador=relacion.pagador.nombre,
-        documento_pagador=relacion.pagador.documento,
+        documento_pagador=relacion.pagador.documento_visible,
         desde=relacion.desde,
         hasta=relacion.hasta,
         numero_factura=relacion.numero_factura,

@@ -44,7 +44,7 @@ manda sobre lo que hizo físicamente. Un evento que ya no encaja se guarda y abr
 
 | Entidad | Contenido y restricciones |
 |---|---|
-| Cliente | Tipo (particular, concesionario, aseguradora/asistencia), teléfonos únicos, modalidad de cobro, firma obligatoria |
+| Cliente | Tipo (particular, concesionario, aseguradora/asistencia), cédula o NIT única (lo identifica), teléfonos (ayudan a encontrarlo; pueden repetirse entre clientes), modalidad de cobro, firma obligatoria |
 | Tarifa | Cliente o convenio, tipo de servicio, valor propuesto |
 | Contacto | Nombre y teléfono; en origen o destino de un servicio |
 | Solicitud | Solicitante, tipo, origen y destino en texto con pin opcional, fecha, respuesta de regreso, motivo de no concretada |

@@ -58,6 +58,7 @@ GRUAS = (("DEMO01", 1, "Grúa de planchón (demo)"), ("DEMO02", 2, "Grúa doble 
 CONDUCTORES = (("Carlos Ríos", "3009990001"), ("Diana Mejía", "3009990002"),
                ("Esteban Ruiz", "3009990003"))
 TELEFONOS_CLIENTES = ("6049990001", "3009990101", "3009990102")
+DOCUMENTOS_CLIENTES = ("900000001", "900000002", "1000000003")
 VALOR_TARIFA = Decimal(180000)
 
 
@@ -97,8 +98,8 @@ def _verificar_que_no_choca(placas: list[str]) -> None:
         celular__in=celulares).values_list("celular", flat=True)]
     choques += [f"el vehículo {p}" for p in Vehiculo.objects.filter(placa__in=placas).values_list(
         "placa", flat=True)]
-    choques += [f"el teléfono {t}" for t in TelefonoCliente.objects.filter(
-        numero__in=TELEFONOS_CLIENTES).values_list("numero", flat=True)]
+    choques += [f"la cédula o NIT {d}" for d in Cliente.objects.filter(
+        documento__in=DOCUMENTOS_CLIENTES).values_list("documento", flat=True)]
     if choques:
         raise DemoEnConflicto(
             "La demo usa datos que ya existen y no son de la demo: " + "; ".join(choques) + "."
@@ -135,7 +136,7 @@ class _Cargador:
     def clientes(self):
         self.concesionario = Cliente.objects.create(
             nombre="Concesionario Los Andes" + MARCA, tipo=TipoCliente.CONCESIONARIO,
-            documento="900000001", es_demo=True,
+            documento=DOCUMENTOS_CLIENTES[0], es_demo=True,
         )
         Tarifa.objects.create(
             cliente=self.concesionario, tipo_servicio=TipoServicio.TRASLADO.value,
@@ -143,10 +144,11 @@ class _Cargador:
         )
         self.aseguradora = Cliente.objects.create(
             nombre="Asistencia Vial Andina" + MARCA, tipo=TipoCliente.ASEGURADORA,
-            documento="900000002", es_demo=True,
+            documento=DOCUMENTOS_CLIENTES[1], es_demo=True,
         )
         self.particular = Cliente.objects.create(
-            nombre="Laura Gómez" + MARCA, tipo=TipoCliente.PARTICULAR, es_demo=True
+            nombre="Laura Gómez" + MARCA, tipo=TipoCliente.PARTICULAR,
+            documento=DOCUMENTOS_CLIENTES[2], es_demo=True,
         )
         for cliente, numero in zip(
             (self.concesionario, self.aseguradora, self.particular), TELEFONOS_CLIENTES, strict=True

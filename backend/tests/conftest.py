@@ -50,7 +50,9 @@ def conductor_con_grua(nombre, celular, grua):
 
 @pytest.fixture
 def cliente():
-    return Cliente.objects.create(nombre="Autos del Valle", tipo=TipoCliente.CONCESIONARIO)
+    return Cliente.objects.create(
+        nombre="Autos del Valle", tipo=TipoCliente.CONCESIONARIO, documento="900123456"
+    )
 
 
 @pytest.fixture

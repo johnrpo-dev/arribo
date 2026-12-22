@@ -1,4 +1,4 @@
-"""Registro de solicitud desde el panel: acceso, búsqueda por teléfono, cliente nuevo, borrador o
+"""Registro de solicitud desde el panel: acceso, búsqueda por cédula o NIT, cliente nuevo, borrador o
 abierta, pagador, contactos, vehículo, hora programada y que un error a mitad no deje nada.
 """
 from datetime import UTC, datetime
@@ -22,6 +22,7 @@ BUSCAR = "/solicitudes/nueva/cliente/"
 def datos(**cambios):
     """Lo que manda el formulario para un traslado completo de un cliente ya registrado."""
     base = {
+        "documento": "900.123.456-8",
         "telefono": "300 123 4567",
         "tipo": "traslado",
         "origen": "Calle 10 # 43-20, El Poblado",
@@ -107,21 +108,62 @@ def test_sin_sesion_lleva_al_ingreso(client, ruta):
     assert respuesta["Location"].startswith("/ingresar/?next=")
 
 
-def test_el_foco_inicial_esta_en_el_telefono(client, logistica):
+def test_el_foco_inicial_esta_en_la_cedula_o_nit(client, logistica):
     html = client.get(RUTA).content.decode()
-    primer_campo = html.index('name="telefono"')
+    primer_campo = html.index('name="documento"')
     assert "autofocus" in html[html.rindex("<input", 0, primer_campo):html.index(">", primer_campo)]
-    assert html.index('name="telefono"') < html.index('name="tipo"') < html.index('name="origen"')
+    assert primer_campo < html.index('name="telefono"') < html.index('name="tipo"') < html.index('name="origen"')
 
 
-# --- Búsqueda por teléfono ---------------------------------------------------------------------
+# --- Búsqueda ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("digitado", ["3001234567", "300 123 4567", "+57 300 123 4567", "300-123-4567"])
-def test_buscar_por_telefono_encuentra_con_cualquier_formato(client, logistica, con_telefono, digitado):
-    html = client.get(BUSCAR, {"telefono": digitado, "para": "solicitante"}).content.decode()
-    assert "Autos del Valle" in html
+@pytest.mark.parametrize("digitado", ["900123456", "900.123.456", "900.123.456-8", "9001234568"])
+def test_buscar_por_nit_encuentra_con_cualquier_formato(client, logistica, con_telefono, digitado):
+    html = client.get(BUSCAR, {"documento": digitado, "para": "solicitante"}).content.decode()
+    assert "<strong>Autos del Valle</strong>" in html
+    assert "900123456-8" in html
     assert "nuevo_nombre" not in html
+
+
+@pytest.mark.parametrize("digitado", ["3001234567", "+57 300 123 4567", "300-123-4567"])
+def test_buscar_por_telefono_ofrece_los_clientes_pero_no_elige_ninguno(
+    client, logistica, con_telefono, digitado
+):
+    otro = Cliente.objects.create(nombre="Ana Pérez", tipo=TipoCliente.PARTICULAR)
+    TelefonoCliente.objects.create(cliente=otro, numero="3001234567")
+    html = client.get(BUSCAR, {"telefono": digitado}).content.decode()
+    assert f'name="cliente" value="{con_telefono.pk}"> Autos del Valle · 900123456-8' in html
+    assert f'name="cliente" value="{otro.pk}"> Ana Pérez · sin cédula o NIT' in html
+    assert "Es un cliente nuevo" in html
+    assert " checked" not in html
+
+
+def test_la_cedula_manda_sobre_el_telefono_de_otro_cliente(client, logistica, con_telefono):
+    ana = Cliente.objects.create(
+        nombre="Ana Pérez", tipo=TipoCliente.PARTICULAR, documento="1037612345"
+    )
+    html = client.get(BUSCAR, {"documento": "1037612345", "telefono": "3001234567"}).content.decode()
+    assert "<strong>Ana Pérez</strong>" in html
+    assert "Autos del Valle" not in html
+    client.post(RUTA, datos(documento="1.037.612.345"))
+    assert Solicitud.objects.get().solicitante == ana
+    assert ana.telefonos.get().numero == "3001234567"  # queda también en Ana
+
+
+def test_buscar_conserva_lo_ya_digitado_del_cliente_nuevo(client, logistica):
+    html = client.get(
+        BUSCAR,
+        {"documento": "1037612345", "telefono": "3105550000", "nuevo_nombre": "Pedro",
+         "nuevo_tipo": "particular"},
+    ).content.decode()
+    assert 'value="Pedro"' in html
+    assert '<option value="particular" selected>' in html
+
+
+def test_buscar_un_nit_con_digito_errado_lo_dice(client, logistica, con_telefono):
+    html = client.get(BUSCAR, {"documento": "900.123.456-7"}).content.decode()
+    assert "El dígito de verificación de 900123456 es 8, no 7." in html
 
 
 def test_buscar_muestra_el_historial_reciente_del_cliente(client, logistica, con_telefono):
@@ -129,7 +171,7 @@ def test_buscar_muestra_el_historial_reciente_del_cliente(client, logistica, con
 
     for numero in range(7):
         crear_solicitud(con_telefono, origen=f"Origen {numero}")
-    html = client.get(BUSCAR, {"telefono": "3001234567"}).content.decode()
+    html = client.get(BUSCAR, {"documento": "900123456"}).content.decode()
     assert "Últimas solicitudes" in html
     assert html.count("<tr>") - 1 == registro.FILAS_HISTORIAL  # una fila es el encabezado
     assert "Origen 6" in html  # la más reciente
@@ -143,13 +185,21 @@ def test_buscar_un_telefono_desconocido_ofrece_crear_el_cliente(client, logistic
     assert 'name="nuevo_tipo"' in html
 
 
-def test_buscar_un_telefono_incompleto_no_muestra_nada(client, logistica):
-    html = client.get(BUSCAR, {"telefono": "300"}).content.decode()
+def test_buscar_una_cedula_desconocida_ofrece_crear_el_cliente(client, logistica, con_telefono):
+    html = client.get(BUSCAR, {"documento": "1037612345", "telefono": "3001234567"}).content.decode()
+    assert "No hay ningún cliente con esa cédula o NIT" in html
+    assert 'name="nuevo_nombre"' in html
+    assert "Autos del Valle" not in html  # ya tiene otro NIT: no puede ser él
+
+
+@pytest.mark.parametrize("digitado", [{"telefono": "300"}, {"documento": "900"}])
+def test_buscar_un_dato_incompleto_no_muestra_nada(client, logistica, digitado):
+    html = client.get(BUSCAR, digitado).content.decode()
     assert html.strip() == ""
 
 
 def test_buscar_pagador_muestra_quien_paga(client, logistica, con_telefono):
-    html = client.get(BUSCAR, {"pagador_telefono": "+57 3001234567", "para": "pagador"})
+    html = client.get(BUSCAR, {"pagador_documento": "900.123.456-8", "para": "pagador"})
     assert "Paga <strong>Autos del Valle</strong>" in html.content.decode()
 
 
@@ -262,7 +312,9 @@ def test_faltantes_de_datos_aplica_la_misma_regla_que_lo_guardado(con_telefono):
     assert registro.faltantes_de_datos(sin_nada) == [
         Faltante.SOLICITANTE, Faltante.ORIGEN, Faltante.DESTINO, Faltante.VEHICULO
     ]
-    aseguradora = Cliente.objects.create(nombre="Seguros", tipo=TipoCliente.ASEGURADORA)
+    aseguradora = Cliente.objects.create(
+        nombre="Seguros", tipo=TipoCliente.ASEGURADORA, documento="890903938"
+    )
     paga_aseguradora = DatosRegistro(
         tipo="traslado", solicitante=cliente, pagador=aseguradora, origen="A", destino="B",
         vehiculos=(vehiculo,),
@@ -293,8 +345,11 @@ def test_sin_tipo_no_se_guarda_y_el_error_queda_junto_al_campo(client, logistica
     assert Solicitud.objects.count() == 0
 
 
-def test_sin_telefono_no_se_guarda(client, logistica):
-    respuesta = client.post(RUTA, datos(telefono=""))
+@pytest.mark.parametrize("documento", ["", "1037612345"])
+def test_un_cliente_nuevo_sin_telefono_no_se_guarda(client, logistica, documento):
+    respuesta = client.post(
+        RUTA, datos(documento=documento, telefono="", nuevo_nombre="Ana", nuevo_tipo="particular")
+    )
     assert "Escriba el teléfono de quien llama." in respuesta.content.decode()
     assert Solicitud.objects.count() == 0
 
@@ -305,10 +360,16 @@ def test_sin_telefono_no_se_guarda(client, logistica):
 def test_crear_cliente_nuevo_desde_el_formulario(client, logistica):
     client.post(
         RUTA,
-        datos(telefono="+57 310 555 0000", nuevo_nombre="Pedro Pérez", nuevo_tipo="particular"),
+        datos(
+            documento="1.037.612.345",
+            telefono="+57 310 555 0000",
+            nuevo_nombre="Pedro Pérez",
+            nuevo_tipo="particular",
+        ),
     )
     cliente = Cliente.objects.get()
     assert (cliente.nombre, cliente.tipo) == ("Pedro Pérez", TipoCliente.PARTICULAR)
+    assert cliente.documento == "1037612345"
     assert cliente.telefonos.get().numero == "3105550000"
     solicitud = Solicitud.objects.get()
     assert solicitud.solicitante == cliente
@@ -316,7 +377,7 @@ def test_crear_cliente_nuevo_desde_el_formulario(client, logistica):
 
 
 def test_cliente_nuevo_sin_nombre_ni_tipo_marca_los_dos_campos(client, logistica):
-    respuesta = client.post(RUTA, datos(telefono="310 555 0000"))
+    respuesta = client.post(RUTA, datos(documento="1037612345", telefono="310 555 0000"))
     html = respuesta.content.decode()
     assert "Escriba el nombre del cliente nuevo." in html
     assert "Elija el tipo de cliente." in html
@@ -337,7 +398,13 @@ def test_un_error_a_mitad_no_deja_cliente_ni_solicitud(client, logistica, monkey
     client.raise_request_exception = True
     with pytest.raises(RuntimeError):
         client.post(
-            RUTA, datos(telefono="310 555 0000", nuevo_nombre="Pedro", nuevo_tipo="particular")
+            RUTA,
+            datos(
+                documento="1037612345",
+                telefono="310 555 0000",
+                nuevo_nombre="Pedro",
+                nuevo_tipo="particular",
+            ),
         )
     assert Cliente.objects.count() == 0
     assert TelefonoCliente.objects.count() == 0
@@ -375,19 +442,157 @@ def test_el_pagador_por_defecto_es_el_solicitante(client, logistica, con_telefon
     assert solicitud.pagador == solicitud.solicitante == con_telefono
 
 
-def test_el_pagador_puede_ser_otro_cliente_buscado_por_telefono(client, logistica, con_telefono):
-    aseguradora = Cliente.objects.create(nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA)
-    TelefonoCliente.objects.create(cliente=aseguradora, numero="6045551234")
-    client.post(RUTA, datos(pagador_telefono="604 555 1234"))
+def test_el_pagador_puede_ser_otro_cliente_buscado_por_nit(client, logistica, con_telefono):
+    aseguradora = Cliente.objects.create(
+        nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA, documento="890903938"
+    )
+    client.post(RUTA, datos(pagador_documento="890.903.938-8"))
     solicitud = Solicitud.objects.get()
     assert solicitud.solicitante == con_telefono
     assert solicitud.pagador == aseguradora
 
 
 def test_pagador_desconocido_no_se_guarda(client, logistica, con_telefono):
-    respuesta = client.post(RUTA, datos(pagador_telefono="604 555 9999"))
-    assert "No hay ningún cliente con ese teléfono." in respuesta.content.decode()
+    respuesta = client.post(RUTA, datos(pagador_documento="800197268"))
+    assert "No hay ningún cliente con esa cédula o NIT." in respuesta.content.decode()
     assert Solicitud.objects.count() == 0
+
+
+def test_un_cliente_nuevo_que_repite_su_cedula_como_pagador_paga_el_mismo(client, logistica):
+    client.post(
+        RUTA,
+        datos(documento="1037612345", pagador_documento="1.037.612.345", nuevo_nombre="Pedro",
+              nuevo_tipo="particular"),
+    )
+    solicitud = Solicitud.objects.get()
+    assert solicitud.pagador == solicitud.solicitante
+
+
+# --- Cédula o NIT del cliente (decisión del dueño, 22/12/2026) -----------------------------------
+
+
+NUEVO = {"documento": "", "telefono": "3105550000", "nuevo_nombre": "Pedro", "nuevo_tipo": "particular"}
+
+
+def test_guardar_sin_cedula_no_guarda_y_lo_dice_junto_al_campo(client, logistica):
+    html = client.post(RUTA, datos(**NUEVO, accion="guardar")).content.decode()
+    assert not Solicitud.objects.exists()
+    assert "No se guardó todavía: falta la cédula o NIT del cliente." in html
+    assert 'name="accion" value="borrador"' in html
+    assert 'value="Pedro"' in html
+
+
+def test_sin_cedula_queda_en_borrador_y_no_se_puede_asignar(client, logistica, ana):
+    from solicitudes import operaciones
+
+    respuesta = client.post(RUTA, datos(**NUEVO), follow=True)
+    solicitud = Solicitud.objects.get()
+    assert solicitud.estado_registro == EstadoRegistro.BORRADOR
+    assert "la cédula o NIT del cliente" in respuesta.content.decode()
+    with pytest.raises(operaciones.SolicitudNoAsignable):
+        operaciones.asignar(solicitud.servicios.get(), ana, actor=logistica)
+    client.post(f"/solicitudes/{solicitud.pk}/abrir/")
+    solicitud.refresh_from_db()
+    assert solicitud.estado_registro == EstadoRegistro.BORRADOR
+
+
+def completar(client, solicitud, **cambios):
+    servicio = solicitud.servicios.get()
+    respuesta = client.post(
+        f"/solicitudes/{solicitud.pk}/completar/", datos(servicio=str(servicio.pk), **cambios)
+    )
+    solicitud.refresh_from_db()
+    return respuesta
+
+
+def test_al_completar_el_borrador_la_cedula_queda_en_el_mismo_cliente(client, logistica):
+    client.post(RUTA, datos(**NUEVO))
+    solicitud, cliente = Solicitud.objects.get(), Cliente.objects.get()
+    html = client.get(f"/solicitudes/{solicitud.pk}/completar/").content.decode()
+    assert f'name="cliente" value="{cliente.pk}" checked' in html
+    completar(client, solicitud, documento="1037612345", telefono="3105550000", cliente=str(cliente.pk))
+    assert solicitud.estado_registro == EstadoRegistro.ABIERTA
+    assert Cliente.objects.get().documento == "1037612345"
+
+
+def test_si_la_cedula_del_borrador_es_de_un_cliente_guardado_se_usa_ese(
+    client, logistica, con_telefono
+):
+    client.post(RUTA, datos(**NUEVO))
+    solicitud = Solicitud.objects.get()
+    provisional = solicitud.solicitante
+    completar(client, solicitud, telefono="3105550000", cliente=str(provisional.pk))
+    assert solicitud.solicitante == solicitud.pagador == con_telefono
+    provisional.refresh_from_db()
+    assert provisional.activo is False  # no se borra, pero ya no se ofrece
+    assert provisional.documento == ""
+
+
+def test_un_cliente_guardado_sin_cedula_la_recibe_al_volver_a_llamar(client, logistica):
+    viejo = Cliente.objects.create(nombre="Taller Uno", tipo=TipoCliente.PARTICULAR)
+    TelefonoCliente.objects.create(cliente=viejo, numero="3001234567")
+    respuesta = client.post(RUTA, datos(documento="1037612345"))
+    assert "Elija si es uno de estos clientes o uno nuevo." in respuesta.content.decode()
+    assert not Solicitud.objects.exists()
+    client.post(RUTA, datos(documento="1037612345", cliente=str(viejo.pk)))
+    viejo.refresh_from_db()
+    assert viejo.documento == "1037612345"
+    assert Solicitud.objects.get().solicitante == viejo
+
+
+def test_elegir_por_telefono_un_cliente_con_nit_abre_la_solicitud(client, logistica, con_telefono):
+    client.post(RUTA, datos(documento="", cliente=str(con_telefono.pk)))
+    solicitud = Solicitud.objects.get()
+    assert solicitud.solicitante == con_telefono
+    assert solicitud.estado_registro == EstadoRegistro.ABIERTA
+
+
+def test_con_telefono_conocido_se_puede_registrar_un_cliente_nuevo(client, logistica, con_telefono):
+    client.post(
+        RUTA,
+        datos(documento="", cliente="nuevo", nuevo_nombre="Ana", nuevo_tipo="particular"),
+    )
+    assert Solicitud.objects.get().solicitante.nombre == "Ana"
+    assert Cliente.objects.count() == 2
+
+
+def test_no_se_puede_elegir_un_cliente_que_no_esta_entre_los_ofrecidos(client, logistica, con_telefono):
+    ajeno = Cliente.objects.create(nombre="Ajeno", tipo=TipoCliente.PARTICULAR)
+    client.post(RUTA, datos(documento="", cliente=str(ajeno.pk)))
+    assert not Solicitud.objects.exists()
+
+
+def test_el_pagador_guardado_sin_nit_lo_recibe_al_elegirlo(client, logistica, con_telefono):
+    seguros = Cliente.objects.create(nombre="Asistencia Uno", tipo=TipoCliente.CONCESIONARIO)
+    html = client.get(BUSCAR, {"pagador_documento": "890903938", "para": "pagador"}).content.decode()
+    assert f'name="pagador_cliente" value="{seguros.pk}"' in html
+    client.post(RUTA, datos(pagador_documento="890903938-8", pagador_cliente=str(seguros.pk)))
+    seguros.refresh_from_db()
+    assert seguros.documento == "890903938"
+    assert Solicitud.objects.get().pagador == seguros
+
+
+def test_quien_llama_no_se_ofrece_como_otro_pagador_al_completar_su_borrador(client, logistica):
+    """Si se ofreciera, el NIT de quien paga podía quedar en la persona que llamó."""
+    seguros = Cliente.objects.create(nombre="Asistencia Uno", tipo=TipoCliente.CONCESIONARIO)
+    client.post(RUTA, datos(**NUEVO))
+    solicitud = Solicitud.objects.get()
+    buscar = {"pagador_documento": "890903938", "para": "pagador", "borrador": str(solicitud.pk)}
+    html = client.get(BUSCAR, buscar).content.decode()
+    assert "Asistencia Uno" in html
+    assert "Pedro" not in html
+    assert " checked" not in html
+    solicitud.pagador = seguros
+    solicitud.save()
+    html = client.get(BUSCAR, buscar).content.decode()
+    assert f'name="pagador_cliente" value="{seguros.pk}" checked' in html
+
+
+def test_nunca_se_cambia_la_cedula_que_un_cliente_ya_tenia(con_telefono):
+    with pytest.raises(registro.DocumentoEnConflicto, match="ya tiene otra cédula o NIT"):
+        registro._completar_cliente(con_telefono, documento="1037612345")
+    con_telefono.refresh_from_db()
+    assert con_telefono.documento == "900123456"
 
 
 # --- Contactos ---------------------------------------------------------------------------------

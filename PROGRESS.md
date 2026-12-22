@@ -1886,3 +1886,23 @@ Ninguno todavía.
 - **Cómo probar (2 minutos):** abra `http://127.0.0.1:8000/app/`. Sin APK dice "Todavía no hay una
   versión publicada". Copie un APK en `backend/app_conductor/` con el nombre
   `arribo-conductor-1.0.1-2.apk` y recargue: aparecen el botón y la versión 1.0.1.
+
+### Cambio de regla (22/12/2026) · El cliente se identifica por cédula o NIT, no por teléfono
+
+- **Qué cambió:** en Nueva solicitud lo primero es la cédula o NIT; al escribirla aparece el cliente.
+  La base no deja guardar dos clientes con el mismo número, escrito con o sin puntos o dígito de
+  verificación. Si se escribe un dígito de verificación que no corresponde, avisa.
+- **Sin cédula o NIT** (de quien pide o de quien paga) la solicitud queda en borrador y no se asigna.
+- **El teléfono** ya no elige al cliente: muestra los que lo tienen y se confirma a mano. Puede estar
+  en varios clientes.
+- **Quien paga** también se busca por cédula o NIT. A un cliente guardado sin ella se le pone ahí
+  mismo, eligiéndolo de la lista.
+- La búsqueda de solicitudes encuentra por cédula o NIT; el detalle, la orden y el archivo de cobro lo
+  muestran (los NIT de empresa, con su dígito de verificación).
+- **Técnico:** regla en `nucleo/identificacion.py` (`normalizar_documento`) y `nucleo/registro.py`;
+  migraciones `clientes.0003` (deja solo el número; lo ilegible o repetido pasa a las notas) y `0004`
+  (restricciones). La API de la app no cambia.
+- **Cómo probar (4 minutos):** 1) Nueva solicitud con una cédula nueva: pide nombre y tipo, y queda
+  abierta. 2) Otra con la misma cédula escrita con puntos: aparece el cliente. 3) Otra solo con
+  teléfono: no deja guardarla abierta y ofrece el borrador. 4) Complete el borrador con la cédula:
+  queda abierta con el mismo cliente.

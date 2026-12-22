@@ -1,7 +1,10 @@
 """Registro de una solicitud: qué le falta para dejar de ser borrador, cuándo lleva servicios de
 regreso y cuándo se puede cerrar como no concretada.
 
-Obligatorios (supuesto anunciado al dueño en QUESTIONS.md, pregunta de la 1a-04): solicitante,
+El cliente se identifica por su cédula o NIT (decisión del dueño, 22/12/2026): si quien pide o quien
+paga no la tiene, la solicitud queda en borrador.
+
+Otros obligatorios (supuesto anunciado al dueño en QUESTIONS.md, pregunta de la 1a-04): solicitante,
 tipo de servicio, origen y al menos un vehículo; el destino es obligatorio en traslado y evento, y
 opcional en desvare. Si paga una aseguradora, cada vehículo lleva su referencia externa (el número
 de caso). Un evento además debe responder si tiene regreso (la base lo exige a toda solicitud
@@ -19,12 +22,14 @@ from nucleo.tipos import TipoServicio
 
 class Faltante(StrEnum):
     SOLICITANTE = "solicitante"
+    DOCUMENTO = "documento"
     TIPO = "tipo"
     ORIGEN = "origen"
     DESTINO = "destino"
     VEHICULO = "vehiculo"
     REFERENCIA_EXTERNA = "referencia_externa"
     RESPUESTA_REGRESO = "respuesta_regreso"
+    DOCUMENTO_PAGADOR = "documento_pagador"
 
     @property
     def etiqueta(self) -> str:
@@ -33,12 +38,14 @@ class Faltante(StrEnum):
 
 _ETIQUETAS = {
     Faltante.SOLICITANTE: "el solicitante",
+    Faltante.DOCUMENTO: "la cédula o NIT del cliente",
     Faltante.TIPO: "el tipo de servicio",
     Faltante.ORIGEN: "el origen",
     Faltante.DESTINO: "el destino",
     Faltante.VEHICULO: "al menos un vehículo",
     Faltante.REFERENCIA_EXTERNA: "la referencia externa de la aseguradora en cada vehículo",
     Faltante.RESPUESTA_REGRESO: "la respuesta de si el evento tiene regreso",
+    Faltante.DOCUMENTO_PAGADOR: "la cédula o NIT de quien paga",
 }
 
 
@@ -59,15 +66,19 @@ def faltantes_para_abrir(
     tiene_regreso: bool | None = None,
     paga_aseguradora: bool = False,
     vehiculos_sin_referencia: int = 0,
+    solicitante_con_documento: bool,
+    pagador_con_documento: bool = True,
 ) -> list[Faltante]:
     """Lo que falta, en el orden del formulario. Lista vacía = la solicitud puede quedar abierta.
 
     `vehiculos_sin_referencia`: cuántos de los vehículos no tienen referencia externa; solo
-    cuenta si paga una aseguradora.
+    cuenta si paga una aseguradora. `pagador_con_documento`: solo importa si paga otro cliente.
     """
     faltan = []
     if not tiene_solicitante:
         faltan.append(Faltante.SOLICITANTE)
+    elif not solicitante_con_documento:
+        faltan.append(Faltante.DOCUMENTO)
     if not tipo:
         faltan.append(Faltante.TIPO)
     if not (origen or "").strip():
@@ -80,6 +91,8 @@ def faltantes_para_abrir(
         faltan.append(Faltante.REFERENCIA_EXTERNA)
     if tipo and TipoServicio(tipo) == TipoServicio.EVENTO and tiene_regreso is None:
         faltan.append(Faltante.RESPUESTA_REGRESO)
+    if not pagador_con_documento:
+        faltan.append(Faltante.DOCUMENTO_PAGADOR)
     return faltan
 
 

@@ -1,8 +1,10 @@
-{% if busqueda.telefono_completo %}
-{% if busqueda.para == "solicitante" %}
+{% if busqueda.visible %}
+{% if busqueda.error %}
+{% if not formulario.documento.errors and not formulario.pagador_documento.errors %}<p class="campo-error">{{ busqueda.error }}</p>{% endif %}
+{% elif busqueda.para == "solicitante" %}
 {% if busqueda.cliente %}
 <div class="formulario">
-  <p><strong>{{ busqueda.cliente.nombre }}</strong> <span class="texto-secundario">· {{ busqueda.cliente.get_tipo_display }}</span></p>
+  <p><strong>{{ busqueda.cliente.nombre }}</strong> <span class="texto-secundario">· {{ busqueda.cliente.get_tipo_display }} · {{ busqueda.cliente.documento_visible }}</span></p>
   {% if busqueda.historial %}
   <p class="ayuda" id="t-historial">Últimas solicitudes</p>
   <div class="tabla-contenedor">
@@ -37,7 +39,19 @@
 </div>
 {% else %}
 <div class="formulario">
-  <p class="ayuda">No hay ningún cliente con ese teléfono. Se crea al guardar con estos datos:</p>
+  {% if busqueda.candidatos %}
+  <fieldset class="grupo-opciones{% if formulario.cliente.errors %} campo--error{% endif %}">
+    <legend>{% if busqueda.sin_documento %}Con ese teléfono hay clientes guardados. ¿Quién llama?{% else %}Nadie tiene esa cédula o NIT. ¿Es de un cliente guardado sin ella?{% endif %}</legend>
+    {% for c in busqueda.candidatos %}
+    <label class="opcion"><input type="radio" name="cliente" value="{{ c.pk }}"{% if busqueda.elegido == c.pk|stringformat:"d" %} checked{% endif %}> {{ c.nombre }} · {{ c.documento_visible|default:"sin cédula o NIT" }}</label>
+    {% endfor %}
+    <label class="opcion"><input type="radio" name="cliente" value="{{ busqueda.nuevo }}"{% if busqueda.elegido == busqueda.nuevo %} checked{% endif %}> Es un cliente nuevo</label>
+    {% for error in formulario.cliente.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
+  </fieldset>
+  <p class="ayuda">Solo si es un cliente nuevo:</p>
+  {% else %}
+  <p class="ayuda">{% if busqueda.sin_documento %}No hay ningún cliente con ese teléfono.{% else %}No hay ningún cliente con esa cédula o NIT.{% endif %} Se crea al guardar con estos datos:</p>
+  {% endif %}
   <div class="fila-campos">
     {% include "parciales/campo.html" with campo=formulario.nuevo_nombre %}
     {% include "parciales/campo.html" with campo=formulario.nuevo_tipo %}
@@ -45,8 +59,16 @@
 </div>
 {% endif %}
 {% elif busqueda.cliente %}
-<p>Paga <strong>{{ busqueda.cliente.nombre }}</strong> <span class="texto-secundario">· {{ busqueda.cliente.get_tipo_display }}</span></p>
-{% elif not formulario.pagador_telefono.errors %}
-<p class="campo-error">No hay ningún cliente con ese teléfono.</p>
+<p>Paga <strong>{{ busqueda.cliente.nombre }}</strong> <span class="texto-secundario">· {{ busqueda.cliente.get_tipo_display }} · {{ busqueda.cliente.documento_visible }}</span></p>
+{% else %}
+{% if not formulario.pagador_documento.errors %}<p class="campo-error">No hay ningún cliente con esa cédula o NIT.</p>{% endif %}
+{% if busqueda.candidatos %}
+<fieldset class="grupo-opciones">
+  <legend>Si es de uno de estos clientes que aún no la tienen, elíjalo y se le guarda:</legend>
+  {% for c in busqueda.candidatos %}
+  <label class="opcion"><input type="radio" name="pagador_cliente" value="{{ c.pk }}"{% if busqueda.elegido == c.pk|stringformat:"d" %} checked{% endif %}> {{ c.nombre }} · {{ c.get_tipo_display }}</label>
+  {% endfor %}
+</fieldset>
+{% endif %}
 {% endif %}
 {% endif %}

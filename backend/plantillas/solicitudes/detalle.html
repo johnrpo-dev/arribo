@@ -30,8 +30,8 @@
       <tr><th scope="row">Motivo de no concretada</th><td>{{ solicitud.get_motivo_no_concretada_display }}{% if solicitud.detalle_no_concretada %}. {{ solicitud.detalle_no_concretada }}{% endif %}</td></tr>
       {% endif %}
       <tr><th scope="row">Tipo de servicio</th><td>{{ solicitud.get_tipo_display }}</td></tr>
-      <tr><th scope="row">Solicitante</th><td>{{ solicitud.solicitante }}</td></tr>
-      <tr><th scope="row">Pagador</th><td>{{ solicitud.pagador }}</td></tr>
+      <tr><th scope="row">Solicitante</th><td>{{ solicitud.solicitante }}{% if solicitud.solicitante.documento %} · {{ solicitud.solicitante.documento_visible }}{% endif %}</td></tr>
+      <tr><th scope="row">Pagador</th><td>{{ solicitud.pagador }}{% if solicitud.pagador.documento %} · {{ solicitud.pagador.documento_visible }}{% endif %}</td></tr>
       <tr><th scope="row">Origen</th><td>{{ solicitud.origen|default:"—" }}</td></tr>
       <tr><th scope="row">Contacto en el origen</th><td>{{ solicitud.contacto_origen|default:"—" }}</td></tr>
       <tr><th scope="row">Destino</th><td>{{ solicitud.destino|default:"—" }}</td></tr>

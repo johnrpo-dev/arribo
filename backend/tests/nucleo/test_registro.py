@@ -17,6 +17,7 @@ from nucleo.tipos import TipoServicio
 def completa(**cambios):
     datos = {
         "tiene_solicitante": True,
+        "solicitante_con_documento": True,
         "tipo": TipoServicio.TRASLADO,
         "origen": "Calle 10 # 43-20",
         "destino": "Carrera 70 # 1-50",
@@ -88,7 +89,8 @@ def test_el_regreso_no_se_pide_fuera_de_eventos():
 
 def test_los_faltantes_salen_en_el_orden_del_formulario():
     assert faltantes_para_abrir(
-        tiene_solicitante=False, tipo=None, origen="", destino="", vehiculos=0
+        tiene_solicitante=False, tipo=None, origen="", destino="", vehiculos=0,
+        solicitante_con_documento=False,
     ) == [
         Faltante.SOLICITANTE,
         Faltante.TIPO,
@@ -197,3 +199,12 @@ def test_un_servicio_cancelado_que_nunca_se_asigno_no_impide_cerrar():
 def test_una_solicitud_ya_no_concretada_no_se_vuelve_a_cerrar():
     with pytest.raises(CierreNoPermitido, match="ya"):
         cierre(ya_no_concretada=True)
+
+
+def test_sin_cedula_o_nit_del_cliente_no_se_puede_abrir():
+    assert completa(solicitante_con_documento=False) == [Faltante.DOCUMENTO]
+    assert describir_faltantes([Faltante.DOCUMENTO]) == "la cédula o NIT del cliente"
+
+
+def test_sin_cedula_o_nit_de_quien_paga_no_se_puede_abrir():
+    assert completa(pagador_con_documento=False) == [Faltante.DOCUMENTO_PAGADOR]
