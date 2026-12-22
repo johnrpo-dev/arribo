@@ -1864,3 +1864,25 @@ Ninguno todavía.
   importa cuál de los dos se entregue primero. El código ya lo hacía; se agregaron pruebas para que
   no cambie (`test_operaciones.py` y `pantalla_paso_test.dart`).
 - **Falta ver en el celular:** el aviso con grúa de 1 puesto y el modo sin señal.
+
+### Página de descarga de la app (22/12/2026) · Lista; se publica cuando haya servidor
+
+- **Qué hay:** `/app/` es una página pública con el botón para descargar el APK, los pasos para
+  instalarlo y un código QR con su propia dirección (en el computador sale primero, para mostrarlo en
+  la oficina). El enlace no cambia y siempre ofrece la última versión. Se llega también desde el
+  ingreso del panel y desde Flota y personal.
+- **Aviso de versión nueva:** la app pregunta al servidor qué versión está publicada
+  (`GET /api/v1/app/`, contrato 1.6) y, si es más nueva, muestra "Hay una versión nueva de la app" con el
+  botón Descargar, en el ingreso y en la lista. Solo avisa, no bloquea. La versión instalada se ve abajo
+  en el ingreso y en el menú de la lista.
+- **Publicar:** `conductor/publicar-apk.ps1` copia al servidor el APK de `compilar-apk.ps1` y no
+  deja publicar una versión que no sea mayor que la publicada. Guía en `docs/despliegue.md`, sección 4.
+- **Decidido:** el APK no va al repositorio ni a la base: es un archivo en `/opt/arribo/app` y la
+  versión sale de su nombre (`nucleo/version_app.py`). En el servidor lo entrega Caddy, para que varias
+  descargas lentas no ocupen el panel. Dependencia nueva: `segno` (dibuja el QR; Python puro).
+- **Probado:** la página y la descarga completa en el navegador, y el QR leído desde la pantalla.
+  **Sin probar:** la entrega con Caddy y `publicar-apk.ps1` contra un servidor real (se probó con
+  copia y servidor simulados), porque todavía no hay VPS; y el aviso en el celular.
+- **Cómo probar (2 minutos):** abra `http://127.0.0.1:8000/app/`. Sin APK dice "Todavía no hay una
+  versión publicada". Copie un APK en `backend/app_conductor/` con el nombre
+  `arribo-conductor-1.0.1-2.apk` y recargue: aparecen el botón y la versión 1.0.1.

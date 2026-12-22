@@ -7,6 +7,16 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
 
 ## Abiertas
 
+### Versiones de la app (22/12/2026)
+
+- **2026-12-22. ¿Una versión vieja de la app debe dejar de funcionar?** Asumido: no. La app avisa que
+  hay una nueva y ofrece descargarla, pero sigue funcionando, para no dejar a un conductor sin
+  trabajar en carretera. Si el dueño quiere obligar a actualizar, falta definir desde qué versión y
+  qué pasa con los cambios sin enviar.
+- **2026-12-22. Registro ante Google (lo hace el dueño).** Google anunció que en 2027 extenderá a
+  todo el mundo la verificación de quien reparte apps fuera de la tienda. Falta confirmar la fecha
+  para Colombia y crear la cuenta antes de repartir la app (`docs/despliegue.md`, sección 4).
+
 ### Servicios iniciados sin finalizar (26/11/2026)
 
 - **2026-11-26. Decisión del dueño.** Un conductor puede tener varios servicios asignados, pero los

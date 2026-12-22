@@ -21,6 +21,8 @@ x-servidor: &servidor
     - estaticos:/datos/estaticos
     # La cuenta de servicio de Firebase vive en el servidor, fuera del repositorio.
     - ${ARRIBO_SECRETOS:-/opt/arribo/secretos}:/run/secretos:ro
+    # El APK de la app del conductor: aquí se lee la versión publicada; lo entrega Caddy.
+    - ${ARRIBO_APP:-/opt/arribo/app}:/datos/app:ro
   depends_on:
     db:
       condition: service_healthy
@@ -97,6 +99,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - estaticos:/srv/estaticos:ro
+      - ${ARRIBO_APP:-/opt/arribo/app}:/srv/app:ro
       - caddy_datos:/data
       - caddy_config:/config
     depends_on:

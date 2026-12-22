@@ -3,7 +3,7 @@ from django.urls import path
 from django.utils.module_loading import import_string
 
 from configuracion import views as vistas_configuracion
-from panel import views
+from panel import descarga, views
 from panel.roles import ADMINISTRADOR, requiere_rol
 from panel.secciones import SECCIONES
 
@@ -22,6 +22,9 @@ urlpatterns = [
     # LogoutView de Django 5 solo acepta POST: un enlace o una precarga no cierran la sesión.
     path("salir/", LogoutView.as_view(), name="salir"),
     path("estilos/", views.estilos, name="estilos"),
+    # Públicas: el conductor las abre en su celular antes de tener la app.
+    path("app/", descarga.descargar_app, name="descargar_app"),
+    path("app/archivo/<str:nombre>", descarga.archivo_app, name="archivo_app"),
     path(
         "alertas/<int:pk>/resolver/",
         views.resolver_alerta_desde_tablero,

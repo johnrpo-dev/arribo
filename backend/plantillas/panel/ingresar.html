@@ -21,7 +21,7 @@
     {% endfor %}
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="boton boton--principal boton--ancho">Ingresar</button>
-    <p class="ayuda">Los conductores usan la app del celular, no este panel.</p>
+    <p class="ayuda">Los conductores usan la app del celular, no este panel. <a href="{% url 'descargar_app' %}">Descargar la app</a></p>
   </form>
 </main>
 {% endblock %}

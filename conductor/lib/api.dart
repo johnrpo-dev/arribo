@@ -154,6 +154,15 @@ class Ingreso {
   final Conductor conductor;
 }
 
+/// La versión de la app que está publicada para descargar (`GET /app/`).
+class AppPublicada {
+  const AppPublicada({required this.nombre, required this.compilacion});
+
+  /// Por ejemplo, `1.0.1`.
+  final String nombre;
+  final int compilacion;
+}
+
 sealed class RespuestaAsignaciones {
   const RespuestaAsignaciones();
 }
@@ -346,6 +355,20 @@ class ClienteApi {
     );
     if (respuesta.statusCode == 204 || respuesta.statusCode == 401) return;
     throw _error(respuesta, conToken: true);
+  }
+
+  /// `GET /app/`: la versión publicada, o null si no hay ninguna. No lleva token.
+  Future<AppPublicada?> appPublicada() async {
+    final respuesta = await _enviar(() => _http.get(_ruta('app/'), headers: _cabeceras()));
+    if (respuesta.statusCode != 200) throw _error(respuesta, conToken: false);
+    return _leer(respuesta, (json) {
+      final app = json['app'];
+      if (app == null) return null;
+      if (app case {'nombre_version': final String nombre, 'compilacion': final int compilacion}) {
+        return AppPublicada(nombre: nombre, compilacion: compilacion);
+      }
+      throw FormatException('Versión publicada inesperada: $json');
+    });
   }
 
   /// `PUT /push/` (1a-14): registra el token de push de este celular en su sesión. 204 sin cuerpo.

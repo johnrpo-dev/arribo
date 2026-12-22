@@ -16,6 +16,7 @@ from solicitudes import evidencias
 from solicitudes.operaciones import marcar_vistos
 
 from . import errores, ingreso, notificaciones, sincronizacion
+from .apk import apk_publicado
 from .asignaciones import asignaciones_de
 from .contrato import VERSION
 from .evidencias import FotoEnMultipart, FotoSerializer
@@ -56,6 +57,19 @@ class Salir(APIView):
     def post(self, request):
         ingreso.cerrar_sesion(request.auth)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AppPublicada(APIView):
+    """GET: la versión de la app que está publicada para descargar, o null. No pide token: la app
+    también avisa en la pantalla de ingreso, y la página de descarga es pública."""
+
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    def get(self, request):
+        apk = apk_publicado()
+        app = apk and {"nombre_version": apk.version, "compilacion": apk.compilacion}
+        return Response({"version": VERSION, "app": app}, headers={"Cache-Control": "no-cache"})
 
 
 class Push(APIView):

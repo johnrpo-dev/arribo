@@ -8,11 +8,14 @@ enum TipoRecuadro { error, aviso, info }
 
 /// Un mensaje en un recuadro con borde, legible al sol. Se anuncia a TalkBack al aparecer.
 class Recuadro extends StatelessWidget {
-  const Recuadro(this.texto, {super.key, this.tipo = TipoRecuadro.info, this.icono});
+  const Recuadro(this.texto, {super.key, this.tipo = TipoRecuadro.info, this.icono, this.accion});
 
   final String texto;
   final TipoRecuadro tipo;
   final IconData? icono;
+
+  /// Un botón debajo del texto, si el mensaje pide hacer algo.
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +40,15 @@ class Recuadro extends StatelessWidget {
             Icon(icono ?? iconoPorDefecto, color: color),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                texto,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colores.texto),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    texto,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colores.texto),
+                  ),
+                  if (accion case final accion?) ...[const SizedBox(height: 12), accion],
+                ],
               ),
             ),
           ],
