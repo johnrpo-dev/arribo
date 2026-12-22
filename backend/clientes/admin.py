@@ -5,7 +5,14 @@ from django.forms.models import BaseInlineFormSet
 
 from flota.admin import SinBorrarAdmin
 
-from .models import Cliente, Contacto, Tarifa, TelefonoCliente, buscar_cliente_por_telefono
+from .models import (
+    Cliente,
+    Contacto,
+    Tarifa,
+    TelefonoCliente,
+    cliente_con_documento,
+    clientes_con_telefono,
+)
 
 
 class SinBorrarInline:
@@ -69,11 +76,13 @@ class ClienteAdmin(SinBorrarAdmin):
     inlines = (TelefonoClienteInline, TarifaInline)
 
     def get_search_results(self, request, queryset, search_term):
-        # Buscar "+57 300 123 4567" o "300-123-4567" también encuentra al dueño del teléfono.
+        # Un teléfono o un NIT escrito con puntos, guiones o +57 también encuentra al cliente.
         resultados, hay_duplicados = super().get_search_results(request, queryset, search_term)
-        cliente = buscar_cliente_por_telefono(search_term)
-        if cliente is not None:
-            resultados = resultados | queryset.filter(pk=cliente.pk)
+        encontrados = {c.pk for c in clientes_con_telefono(search_term)}
+        if (cliente := cliente_con_documento(search_term)) is not None:
+            encontrados.add(cliente.pk)
+        if encontrados:
+            resultados = resultados | queryset.filter(pk__in=encontrados)
             hay_duplicados = True
         return resultados, hay_duplicados
 

@@ -43,7 +43,9 @@ def logistica(client, crear_usuario):
 
 @pytest.fixture
 def aseguradora():
-    cliente = Cliente.objects.create(nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA)
+    cliente = Cliente.objects.create(
+        nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA, documento="890903938"
+    )
     TelefonoCliente.objects.create(cliente=cliente, numero="6045551234")
     return cliente
 
@@ -386,7 +388,7 @@ def test_el_formulario_nuevo_trae_una_fila_y_el_boton_de_agregar(client, logisti
 def test_si_paga_una_aseguradora_sin_referencia_queda_en_borrador(
     client, logistica, con_telefono, aseguradora
 ):
-    respuesta = client.post(RUTA, datos(pagador_telefono="604 555 1234"), follow=True)
+    respuesta = client.post(RUTA, datos(pagador_documento="890.903.938-8"), follow=True)
     solicitud = Solicitud.objects.get()
     assert solicitud.estado_registro == EstadoRegistro.BORRADOR
     assert "la referencia externa de la aseguradora en cada vehículo" in respuesta.content.decode()
@@ -400,7 +402,7 @@ def test_si_paga_una_aseguradora_con_referencia_en_cada_vehiculo_queda_abierta(
         con_vehiculos(
             vehiculo("ABC123", referencia_externa=" SIN-2026-001 "),
             vehiculo("XYZ789", referencia_externa="SIN-2026-002"),
-            pagador_telefono="604 555 1234",
+            pagador_documento="890.903.938-8",
         ),
     )
     solicitud = Solicitud.objects.get()
@@ -419,14 +421,14 @@ def test_si_a_un_vehiculo_le_falta_la_referencia_queda_en_borrador(
         con_vehiculos(
             vehiculo("ABC123", referencia_externa="SIN-1"),
             vehiculo("XYZ789"),
-            pagador_telefono="604 555 1234",
+            pagador_documento="890.903.938-8",
         ),
     )
     assert Solicitud.objects.get().estado_registro == EstadoRegistro.BORRADOR
 
 
 def test_si_la_aseguradora_es_quien_llama_tambien_exige_referencia(client, logistica, aseguradora):
-    client.post(RUTA, datos(telefono="604 555 1234"))
+    client.post(RUTA, datos(documento="890903938", telefono="604 555 1234"))
     assert Solicitud.objects.get().estado_registro == EstadoRegistro.BORRADOR
 
 
@@ -438,14 +440,14 @@ def test_si_no_paga_una_aseguradora_la_referencia_es_opcional(client, logistica,
 def test_completar_la_referencia_abre_el_borrador_de_aseguradora(
     client, logistica, con_telefono, aseguradora
 ):
-    client.post(RUTA, datos(pagador_telefono="604 555 1234"))
+    client.post(RUTA, datos(pagador_documento="890.903.938-8"))
     solicitud = Solicitud.objects.get()
     servicio = solicitud.servicios.get()
     html = client.get(ruta(solicitud, "completar/")).content.decode()
-    assert 'value="6045551234"' in html  # el pagador se conserva al completar
+    assert 'value="890903938-8"' in html  # el pagador se conserva al completar
     client.post(
         ruta(solicitud, "completar/"),
-        datos(pagador_telefono="6045551234", servicio=str(servicio.pk), referencia_externa="C-9"),
+        datos(pagador_documento="890903938", servicio=str(servicio.pk), referencia_externa="C-9"),
     )
     solicitud.refresh_from_db()
     assert solicitud.estado_registro == EstadoRegistro.ABIERTA
@@ -770,21 +772,23 @@ def test_un_evento_abierto_sin_respuesta_de_regreso_se_puede_cerrar(cliente):
 
 
 @pytest.fixture
-def borrador_con_pagador_sin_telefono(con_telefono):
-    """Borrador cuyo pagador (creado en el admin) no tiene teléfono registrado."""
-    pagador = Cliente.objects.create(nombre="Flota Sin Teléfono", tipo=TipoCliente.CONCESIONARIO)
+def borrador_con_otro_pagador(con_telefono):
+    """Borrador que paga un cliente distinto de quien llama."""
+    pagador = Cliente.objects.create(
+        nombre="Flota Norte", tipo=TipoCliente.CONCESIONARIO, documento="800197268"
+    )
     solicitud = crear_solicitud(
         con_telefono, destino="", pagador=pagador, estado_registro=EstadoRegistro.BORRADOR
     )
     return solicitud, pagador
 
 
-def test_completar_conserva_el_pagador_sin_telefono(
-    client, logistica, borrador_con_pagador_sin_telefono
+def test_completar_conserva_el_otro_pagador(
+    client, logistica, borrador_con_otro_pagador
 ):
-    solicitud, pagador = borrador_con_pagador_sin_telefono
+    solicitud, pagador = borrador_con_otro_pagador
     html = client.get(ruta(solicitud, "completar/")).content.decode()
-    assert "Paga hoy <strong>Flota Sin Teléfono</strong>" in html
+    assert "Paga hoy <strong>Flota Norte</strong>" in html
     assert f'name="pagador_actual" value="{pagador.pk}"' in html
     client.post(ruta(solicitud, "completar/"), datos(pagador_actual=str(pagador.pk)))
     solicitud.refresh_from_db()
@@ -793,19 +797,19 @@ def test_completar_conserva_el_pagador_sin_telefono(
 
 
 def test_completar_conserva_el_pagador_aunque_falte_el_campo_oculto(
-    client, logistica, borrador_con_pagador_sin_telefono
+    client, logistica, borrador_con_otro_pagador
 ):
     # El pagador nunca cambia por ausencia de un dato.
-    solicitud, pagador = borrador_con_pagador_sin_telefono
+    solicitud, pagador = borrador_con_otro_pagador
     client.post(ruta(solicitud, "completar/"), datos())
     solicitud.refresh_from_db()
     assert solicitud.pagador == pagador
 
 
 def test_completar_cambia_al_solicitante_solo_si_se_marca(
-    client, logistica, borrador_con_pagador_sin_telefono
+    client, logistica, borrador_con_otro_pagador
 ):
-    solicitud, pagador = borrador_con_pagador_sin_telefono
+    solicitud, pagador = borrador_con_otro_pagador
     client.post(
         ruta(solicitud, "completar/"),
         datos(pagador_actual=str(pagador.pk), paga_solicitante="on"),
@@ -814,22 +818,52 @@ def test_completar_cambia_al_solicitante_solo_si_se_marca(
     assert solicitud.pagador == solicitud.solicitante
 
 
-def test_completar_cambia_el_pagador_si_se_busca_otro_telefono(
-    client, logistica, borrador_con_pagador_sin_telefono, aseguradora
+def test_completar_cambia_el_pagador_si_se_busca_otro_nit(
+    client, logistica, borrador_con_otro_pagador, aseguradora
 ):
-    solicitud, pagador = borrador_con_pagador_sin_telefono
+    solicitud, pagador = borrador_con_otro_pagador
     client.post(
         ruta(solicitud, "completar/"),
-        datos(pagador_actual=str(pagador.pk), pagador_telefono="604 555 1234"),
+        datos(pagador_actual=str(pagador.pk), pagador_documento="890.903.938-8"),
     )
     solicitud.refresh_from_db()
     assert solicitud.pagador == aseguradora
 
 
-def test_un_pagador_actual_que_no_coincide_no_guarda(
-    client, logistica, borrador_con_pagador_sin_telefono, aseguradora
+def test_marcar_que_paga_quien_llama_vale_aunque_el_nit_del_pagador_siga_escrito(
+    client, logistica, borrador_con_otro_pagador
 ):
-    solicitud, pagador = borrador_con_pagador_sin_telefono
+    solicitud, pagador = borrador_con_otro_pagador
+    client.post(
+        ruta(solicitud, "completar/"),
+        datos(pagador_actual=str(pagador.pk), pagador_documento="800197268-4", paga_solicitante="on"),
+    )
+    solicitud.refresh_from_db()
+    assert solicitud.pagador == solicitud.solicitante
+
+
+def test_un_borrador_con_pagador_sin_nit_no_se_abre_hasta_escribirlo(
+    client, logistica, borrador_con_otro_pagador
+):
+    solicitud, pagador = borrador_con_otro_pagador
+    Cliente.objects.filter(pk=pagador.pk).update(documento="")
+    client.post(ruta(solicitud, "completar/"), datos(pagador_actual=str(pagador.pk)))
+    solicitud.refresh_from_db()
+    assert registro.faltantes_de(solicitud) == [Faltante.DOCUMENTO_PAGADOR]
+    client.post(
+        ruta(solicitud, "completar/"),
+        datos(pagador_actual=str(pagador.pk), pagador_documento="800197268",
+              pagador_cliente=str(pagador.pk), servicio=str(solicitud.servicios.get().pk)),
+    )
+    solicitud.refresh_from_db()
+    pagador.refresh_from_db()
+    assert (solicitud.estado_registro, pagador.documento) == (EstadoRegistro.ABIERTA, "800197268")
+
+
+def test_un_pagador_actual_que_no_coincide_no_guarda(
+    client, logistica, borrador_con_otro_pagador, aseguradora
+):
+    solicitud, pagador = borrador_con_otro_pagador
     respuesta = client.post(ruta(solicitud, "completar/"), datos(pagador_actual=str(aseguradora.pk)))
     assert "El pagador de esta solicitud cambió mientras tanto" in respuesta.content.decode()
     solicitud.refresh_from_db()

@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from django.db import IntegrityError, transaction
 
+from clientes.models import Cliente
 from cobros import facturacion, operaciones
 from cobros.models import RelacionCobro
 from configuracion.models import configuracion_vigente
@@ -196,16 +197,17 @@ def test_solo_se_factura_lo_que_esta_por_facturar(por_facturar, facturador):
 def test_la_relacion_avisa_que_le_falta_al_pagador_y_los_guarda_en_el_cliente(
     client, por_facturar, cliente, facturador
 ):
+    Cliente.objects.filter(pk=cliente.pk).update(documento="")  # guardado antes de exigirla
     por_facturar()
     relacion = armar(cliente, facturador)
     html = client.get(relacion_url(relacion)).content.decode()
-    assert "le falta: NIT o documento, dirección, ciudad" in html
+    assert "le falta: cédula o NIT, dirección, ciudad" in html
 
     respuesta = client.post(
         relacion_url(relacion, "pagador"),
         {
             "razon_social": "Concesionario Los Andes S.A.S.",
-            "documento": "900555111-2",
+            "documento": "900.555.111-6",
             "direccion": "Cra 50 # 10-20",
             "ciudad": "Medellín",
             "correo_facturacion": "facturas@losandes.example",
@@ -214,7 +216,7 @@ def test_la_relacion_avisa_que_le_falta_al_pagador_y_los_guarda_en_el_cliente(
 
     assert respuesta.status_code == 302
     cliente.refresh_from_db()
-    assert cliente.documento == "900555111-2"
+    assert (cliente.documento, cliente.documento_visible) == ("900555111", "900555111-6")
     assert cliente.nombre_para_facturar == "Concesionario Los Andes S.A.S."
     assert "le falta" not in client.get(relacion_url(relacion)).content.decode()
 
@@ -230,7 +232,7 @@ def test_un_correo_mal_escrito_no_se_guarda(client, por_facturar, cliente, factu
 
 def test_la_orden_trae_empresa_pagador_servicios_y_totales(client, por_facturar, cliente, facturador):
     configurar(empresa_nombre="Grúas del Valle S.A.S.", empresa_nit="901000222-3")
-    cliente.documento = "900555111-2"
+    cliente.documento = "900555111-6"
     cliente.direccion = "Cra 50 # 10-20"
     cliente.ciudad = "Medellín"
     cliente.save()
@@ -243,7 +245,7 @@ def test_la_orden_trae_empresa_pagador_servicios_y_totales(client, por_facturar,
     assert "No es una factura" in html
     assert "Grúas del Valle S.A.S." in html
     assert "NIT 901000222-3" in html
-    assert "900555111-2" in html
+    assert "900555111-6" in html
     assert "Cra 50 # 10-20, Medellín" in html
     assert f"N.º {linea.servicio_id}" in html
     assert "SIN-889" in html

@@ -1,4 +1,4 @@
-"""Normalización de placas, VIN y teléfonos, y la regla de identificación del vehículo.
+"""Normalización de placas, VIN, teléfonos y cédula o NIT, y la regla de identificación del vehículo.
 
 La misma placa o el mismo número se escriben de muchas formas. Se normaliza antes de guardar y
 antes de buscar, para que "abc-123" encuentre "ABC123" y "+57 300 123 4567" encuentre "3001234567".
@@ -9,6 +9,10 @@ Número de bodega (pedido del dueño, 24/11/2026): un vehículo también se iden
 que tiene en la bodega (de un concesionario, por ejemplo). Cuenta igual que la placa o el VIN para
 tenerlo identificado; un desvare sigue exigiendo la placa. No es único: cada bodega numera a su
 manera. Lo escribe la oficina; en la app el conductor lo ve, pero al recoger solo digita placa o VIN.
+
+Cédula o NIT (pedido del dueño, 22/12/2026): es lo que identifica a un cliente, no su teléfono. Se
+guarda el número solo, sin puntos ni dígito de verificación, para que "900.123.456-8", "900123456-8"
+y "900123456" sean el mismo cliente.
 
 Placa o VIN digitados al recoger (1a-13b): si el vehículo llega sin identificación, el conductor
 la digita en la app y viaja en el evento de Recogido. `validar_identificacion_al_recoger` cuenta
@@ -50,6 +54,10 @@ class TelefonoInvalido(ValueError):
     """El texto no se puede leer como un teléfono."""
 
 
+class DocumentoInvalido(ValueError):
+    """El texto no se puede leer como una cédula o un NIT."""
+
+
 class PlacaInvalida(ValueError):
     """La placa no tiene de 1 a 10 letras o dígitos."""
 
@@ -86,6 +94,62 @@ def normalizar_telefono(texto: str | None) -> str:
             f"dígitos; se leyeron {len(digitos)} en {texto!r}."
         )
     return digitos
+
+
+MIN_DIGITOS_DOCUMENTO = 5
+MAX_DIGITOS_DOCUMENTO = 10
+# Para la restricción de la base: cómo queda guardado.
+PATRON_DOCUMENTO = rf"^[1-9][0-9]{{{MIN_DIGITOS_DOCUMENTO - 1},{MAX_DIGITOS_DOCUMENTO - 1}}}$"
+LARGO_NIT = 9
+_DOCUMENTO = re.compile(r"([0-9]+)(?:-([0-9]?))?")
+_SEPARADORES_DOCUMENTO = re.compile(r"[\s.,]")
+_PESOS_NIT = (3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71)
+
+
+def digito_verificacion(numero: str) -> str:
+    """El dígito de verificación que la DIAN le calcula a un NIT (módulo 11)."""
+    suma = sum(int(d) * peso for d, peso in zip(reversed(numero), _PESOS_NIT, strict=False))
+    resto = suma % 11
+    return str(resto if resto < 2 else 11 - resto)
+
+
+def _es_nit(numero: str) -> bool:
+    """Los NIT de empresa tienen 9 dígitos y empiezan por 8 o 9; ninguna cédula es así."""
+    return len(numero) == LARGO_NIT and numero[0] in "89"
+
+
+def normalizar_documento(texto: str | None) -> str:
+    """Cédula o NIT como se guarda: solo el número. "900.123.456-8" da "900123456".
+
+    El dígito de verificación se comprueba si viene (después del guion, o pegado a un NIT de 9
+    dígitos) y se quita. Lanza DocumentoInvalido si no se puede leer o si ese dígito no corresponde,
+    que casi siempre es un número mal digitado.
+    """
+    leido = _DOCUMENTO.fullmatch(_SEPARADORES_DOCUMENTO.sub("", texto or ""))
+    if leido is None:
+        raise DocumentoInvalido(
+            "Escriba la cédula o el NIT solo con números; el dígito de verificación va después "
+            "del guion."
+        )
+    numero, verificacion = leido[1].lstrip("0"), leido[2] or ""
+    if not verificacion and len(numero) == LARGO_NIT + 1 and _es_nit(numero[:LARGO_NIT]):
+        numero, verificacion = numero[:LARGO_NIT], numero[LARGO_NIT]
+    if not MIN_DIGITOS_DOCUMENTO <= len(numero) <= MAX_DIGITOS_DOCUMENTO:
+        raise DocumentoInvalido(
+            f"La cédula o el NIT debe tener entre {MIN_DIGITOS_DOCUMENTO} y "
+            f"{MAX_DIGITOS_DOCUMENTO} dígitos; se leyeron {len(numero)}."
+        )
+    if verificacion and verificacion != digito_verificacion(numero):
+        raise DocumentoInvalido(
+            f"El dígito de verificación de {numero} es {digito_verificacion(numero)}, no "
+            f"{verificacion}. Revise el número."
+        )
+    return numero
+
+
+def documento_visible(numero: str) -> str:
+    """Para pantallas y facturas: un NIT de empresa lleva su dígito de verificación."""
+    return f"{numero}-{digito_verificacion(numero)}" if numero and _es_nit(numero) else numero
 
 
 def normalizar_vin(texto: str | None) -> str:

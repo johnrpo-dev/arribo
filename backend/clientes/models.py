@@ -1,5 +1,9 @@
 """Clientes: quién pide y quién paga, sus teléfonos, las personas en origen o destino y sus tarifas.
 
+Un cliente se identifica por su cédula o NIT (decisión del dueño, 22/12/2026): no hay dos con el
+mismo número. El teléfono solo ayuda a encontrarlo y puede ser de varios clientes. El documento queda
+vacío mientras no se sabe (sus solicitudes quedan en borrador) y en clientes anteriores a la regla.
+
 Nada se borra: un cliente se desactiva y una tarifa deja de estar vigente. Las reglas viven en la
 base de datos (restricciones); `clean()` las repite solo para que el admin muestre un mensaje en
 español en vez de un error de base. Los teléfonos se guardan normalizados con
@@ -11,7 +15,14 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
-from nucleo.identificacion import TelefonoInvalido, normalizar_telefono
+from nucleo.identificacion import (
+    PATRON_DOCUMENTO,
+    DocumentoInvalido,
+    TelefonoInvalido,
+    documento_visible,
+    normalizar_documento,
+    normalizar_telefono,
+)
 from nucleo.tipos import TipoServicio
 
 SOLO_DIGITOS = r"^[0-9]+$"
@@ -47,7 +58,13 @@ class Cliente(models.Model):
 
     nombre = models.CharField("nombre", max_length=200)
     tipo = models.CharField("tipo", max_length=20, choices=Tipo.choices)
-    documento = models.CharField("documento o NIT", max_length=30, blank=True)
+    # Solo el número, sin dígito de verificación; el campo admite el texto tal como se digita.
+    documento = models.CharField(
+        "cédula o NIT",
+        max_length=30,
+        blank=True,
+        help_text="Con o sin puntos; el dígito de verificación, después del guion.",
+    )
     modalidad_cobro = models.CharField(
         "modalidad de cobro",
         max_length=20,
@@ -86,10 +103,49 @@ class Cliente(models.Model):
                 name="cliente_modalidad_cobro_valida",
                 violation_error_message="Modalidad de cobro desconocida.",
             ),
+            models.CheckConstraint(
+                condition=Q(documento="") | Q(documento__regex=PATRON_DOCUMENTO),
+                name="cliente_documento_solo_numero",
+                violation_error_message="La cédula o el NIT va solo con números.",
+            ),
+            models.UniqueConstraint(
+                fields=("documento",),
+                condition=~Q(documento=""),
+                name="cliente_documento_unico",
+                violation_error_message="Ya hay un cliente con esa cédula o NIT.",
+            ),
         )
 
     def __str__(self):
         return self.nombre
+
+    def clean(self):
+        guardado = Cliente.objects.filter(pk=self.pk).values_list("documento", flat=True).first()
+        if not (self.documento or "").strip():
+            if guardado:
+                raise ValidationError(
+                    {"documento": "La cédula o NIT no se quita; si está mal, corríjala."}
+                )
+            self.documento = ""
+            return
+        try:
+            self.documento = normalizar_documento(self.documento)
+        except DocumentoInvalido as error:
+            raise ValidationError({"documento": str(error)}) from error
+        otro = Cliente.objects.exclude(pk=self.pk).filter(documento=self.documento).first()
+        if otro is not None:
+            raise ValidationError(
+                {"documento": f"La cédula o NIT {otro.documento_visible} ya es de {otro}."}
+            )
+
+    def save(self, *args, **kwargs):
+        if self.documento:
+            self.documento = normalizar_documento(self.documento)
+        super().save(*args, **kwargs)
+
+    @property
+    def documento_visible(self) -> str:
+        return documento_visible(self.documento)
 
     @property
     def nombre_para_facturar(self) -> str:
@@ -99,7 +155,7 @@ class Cliente(models.Model):
         """Lo que el facturador necesita y el cliente aún no tiene."""
         faltan = []
         if not self.documento.strip():
-            faltan.append("NIT o documento")
+            faltan.append("cédula o NIT")
         if not self.direccion.strip():
             faltan.append("dirección")
         if not self.ciudad.strip():
@@ -108,7 +164,8 @@ class Cliente(models.Model):
 
 
 class TelefonoCliente(models.Model):
-    """Un teléfono pertenece a un solo cliente: es la llave del registro rápido de llamadas."""
+    """Un teléfono de un cliente. Ayuda a encontrarlo, no lo identifica: la misma persona puede
+    llamar por dos empresas, así que el número puede estar en varios clientes."""
 
     cliente = models.ForeignKey(
         Cliente, verbose_name="cliente", on_delete=models.PROTECT, related_name="telefonos"
@@ -116,7 +173,7 @@ class TelefonoCliente(models.Model):
     numero = models.CharField(
         "número",
         max_length=LARGO_TELEFONO_DIGITADO,
-        unique=True,
+        db_index=True,
         help_text="Se guarda solo con dígitos, sin +57.",
     )
     etiqueta = models.CharField(
@@ -133,6 +190,11 @@ class TelefonoCliente(models.Model):
                 name="telefono_cliente_solo_digitos",
                 violation_error_message="El teléfono va solo con dígitos.",
             ),
+            models.UniqueConstraint(
+                fields=("cliente", "numero"),
+                name="telefono_unico_por_cliente",
+                violation_error_message="Ese teléfono ya está en el cliente.",
+            ),
         )
 
     def __str__(self):
@@ -140,16 +202,6 @@ class TelefonoCliente(models.Model):
 
     def clean(self):
         _normalizar_campo_telefono(self, "numero")
-        otro = (
-            TelefonoCliente.objects.exclude(pk=self.pk)
-            .filter(numero=self.numero)
-            .select_related("cliente")
-            .first()
-        )
-        if otro is not None:
-            raise ValidationError(
-                {"numero": f"El teléfono {self.numero} ya pertenece al cliente {otro.cliente}."}
-            )
 
     def save(self, *args, **kwargs):
         self.numero = normalizar_telefono(self.numero)
@@ -262,17 +314,30 @@ class Tarifa(models.Model):
             raise ValidationError(errores)
 
 
-def buscar_cliente_por_telefono(texto) -> Cliente | None:
-    """Cliente dueño del teléfono, digitado como sea ("+57 300…", "300-…"), o None.
+def cliente_con_documento(texto) -> Cliente | None:
+    """El cliente de esa cédula o NIT, digitada como sea ("900.123.456-8", "900123456"), o None.
 
-    Un texto que no es un teléfono válido no es un error aquí: simplemente no hay cliente.
+    Un texto que no es un documento válido no es un error aquí: simplemente no hay cliente.
     """
+    try:
+        documento = normalizar_documento(texto)
+    except DocumentoInvalido:
+        return None
+    return Cliente.objects.filter(documento=documento).first()
+
+
+def clientes_con_telefono(texto):
+    """Clientes activos con ese teléfono, digitado como sea. Pueden ser varios, o ninguno."""
     try:
         numero = normalizar_telefono(texto)
     except TelefonoInvalido:
-        return None
-    telefono = TelefonoCliente.objects.select_related("cliente").filter(numero=numero).first()
-    return telefono.cliente if telefono else None
+        return Cliente.objects.none()
+    return Cliente.objects.filter(activo=True, telefonos__numero=numero)
+
+
+def clientes_sin_documento():
+    """Clientes activos a los que todavía no se les ha escrito la cédula o NIT."""
+    return Cliente.objects.filter(activo=True, documento="")
 
 
 def tarifa_propuesta(cliente, tipo_servicio) -> Decimal | None:

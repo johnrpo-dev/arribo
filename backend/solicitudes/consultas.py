@@ -21,7 +21,9 @@ from django.utils import timezone
 from clientes.models import TelefonoCliente
 from nucleo.estados import TERMINALES, Estado
 from nucleo.identificacion import (
+    DocumentoInvalido,
     TelefonoInvalido,
+    normalizar_documento,
     normalizar_numero_bodega,
     normalizar_placa,
     normalizar_telefono,
@@ -141,6 +143,13 @@ def buscar(solicitudes, texto: str):
             pass
         clientes = TelefonoCliente.objects.filter(numero__contains=digitos).values("cliente_id")
         condicion |= Q(solicitante_id__in=clientes) | Q(pagador_id__in=clientes)
+        if not re.search(r"[^\W\d_]", texto):  # con letras es una placa o un caso, no una cédula
+            try:
+                documento = normalizar_documento(texto)  # quita puntos y dígito de verificación
+            except DocumentoInvalido:
+                documento = digitos
+            condicion |= Q(solicitante__documento__contains=documento)
+            condicion |= Q(pagador__documento__contains=documento)
 
     de_servicios = (
         Q(referencia_externa__icontains=texto)

@@ -1,6 +1,5 @@
 """Formularios de la sección Cobros. Solo validan lo que se digita; las reglas del cobro las
 aplican `cobros/operaciones.py` y `nucleo/cobro.py`."""
-from typing import ClassVar
 
 from django import forms
 
@@ -91,7 +90,6 @@ class FormularioDatosFacturacion(forms.ModelForm):
     class Meta:
         model = Cliente
         fields = ("razon_social", "documento", "direccion", "ciudad", "correo_facturacion")
-        labels: ClassVar[dict] = {"documento": "NIT o documento"}
 
 
 class FormularioAnulacion(forms.Form):

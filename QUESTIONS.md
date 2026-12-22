@@ -7,6 +7,20 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
 
 ## Abiertas
 
+### Cédula o NIT del cliente (22/12/2026)
+
+- **2026-12-22. Decisión del dueño.** Los clientes se guardan por cédula o NIT, no por teléfono. Si
+  un cliente nuevo no la da en la llamada, la solicitud queda en borrador y no se asigna hasta
+  escribirla. Un NIT es un solo cliente, con varios teléfonos, aunque tenga varias sedes.
+- **2026-12-22. El teléfono.** Asumido: sigue siendo obligatorio en un cliente nuevo (para devolver
+  la llamada) y ayuda a encontrar al que no da la cédula, pero no elige solo: muestra los clientes
+  con ese número y quien atiende confirma. Dos clientes pueden tener el mismo teléfono.
+- **2026-12-22. Qué se acepta.** Asumido: de 5 a 10 dígitos, con o sin puntos. El dígito de
+  verificación es opcional y, si se escribe, se comprueba. No se aceptan pasaportes ni documentos con
+  letras; si hay clientes extranjeros sin cédula, falta definir cómo se guardan.
+- **2026-12-22. Clientes de antes.** Los guardados sin cédula o NIT se conservan; se les pide la
+  próxima vez que llamen o paguen. Lo que ya está abierto o en curso no se interrumpe.
+
 ### Versiones de la app (22/12/2026)
 
 - **2026-12-22. ¿Una versión vieja de la app debe dejar de funcionar?** Asumido: no. La app avisa que
@@ -198,7 +212,8 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   dice "Tarifa: cliente o convenio". Asumido: cada tarifa es de un cliente y el convenio es solo su
   descripción; una tarifa común a varios clientes se repite en cada uno. Si un convenio agrupa clientes,
   se crea un modelo Convenio y `tarifa_propuesta` lo consulta cuando el cliente no tiene tarifa propia.
-- **2026-11-12, 1a-03. ¿El documento o NIT del cliente debe ser único?** Asumido: no (es opcional y
+- **2026-11-12, 1a-03. ¿El documento o NIT del cliente debe ser único?** **Respondida el
+  2026-12-22: sí** (ver "Cédula o NIT del cliente"). Lo que se había asumido: no (es opcional y
   puede repetirse, por ejemplo sedes de un mismo concesionario registradas como clientes distintos).
   Si debe ser único, se normaliza (solo dígitos, sin dígito de verificación o con él) y se agrega la
   restricción en la base.

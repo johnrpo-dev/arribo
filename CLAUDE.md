@@ -155,6 +155,10 @@ no reimplementan la regla. Si una regla cambia, se cambia en `nucleo/` con su pr
 - Los eventos son de solo agregar: no se editan ni se borran.
 
 **Otras reglas fijas**
+- Un cliente se identifica por su cédula o NIT, única (se guarda solo el número, sin dígito de
+  verificación); el teléfono solo propone candidatos y los confirma quien atiende. Sin cédula o NIT
+  de quien pide y de quien paga, la solicitud queda en borrador. Un NIT es un solo cliente, aunque
+  tenga varias sedes.
 - Nada se borra: se cancela con motivo. Historial de cambios por registro.
 - Placa, VIN o número de bodega, al menos uno; desvare exige placa. VIN: 17 caracteres alfanuméricos sin
   I, O, Q; sin dígito verificador. El número de bodega no es único y lo escribe la oficina.

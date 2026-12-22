@@ -8,14 +8,17 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from clientes.models import buscar_cliente_por_telefono
+from clientes.models import cliente_con_documento
 from configuracion.models import MomentoPlacaVin, configuracion_vigente
 from configuracion.operaciones import puede_ver_valores
 from nucleo.cobro import formato_pesos
 from nucleo.estados import REASIGNABLE_DESDE, Estado, TransicionInvalida
 from nucleo.identificacion import (
+    MIN_DIGITOS_DOCUMENTO,
+    DocumentoInvalido,
     IdentificacionIncompleta,
     TelefonoInvalido,
+    normalizar_documento,
     normalizar_telefono,
 )
 from nucleo.registro import CierreNoPermitido, Faltante, describir_faltantes
@@ -26,10 +29,14 @@ from panel.secciones import SECCIONES
 from . import consultas, fotos, operaciones
 from .disponibilidad import disponibilidad_de_conductores
 from .formularios import (
+    CAMPOS_BUSQUEDA,
+    CLIENTE_NUEVO,
     FormularioAsignacion,
     FormularioNoConcretada,
     FormularioSolicitud,
     FormularioVehiculos,
+    candidatos_a_pagador,
+    candidatos_a_solicitante,
     fila_vehiculo,
     inicial_de,
     inicial_vehiculos,
@@ -37,6 +44,7 @@ from .formularios import (
 from .models import VALORES_EN_RONDA, EstadoRegistro, Evidencia, Servicio, Solicitud
 from .operaciones import SolicitudNoAsignable
 from .registro import (
+    DocumentoEnConflicto,
     SolicitudNoEditable,
     abrir_borrador,
     cerrar_no_concretada,
@@ -52,7 +60,6 @@ from .registro import (
 
 ROLES_COBROS = next(s for s in SECCIONES if s.clave == "cobros").roles
 
-BUSQUEDAS = (("solicitante", "telefono"), ("pagador", "pagador_telefono"))
 CAMPO_CONFIRMACION = "duplicados_confirmados"
 
 
@@ -136,14 +143,17 @@ def _formulario(request, solicitud):
         "momento_placa_vin": _momento_placa_vin(),
         "faltan": getattr(formulario, "faltan", ""),
     }
-    for para, campo in BUSQUEDAS:
-        contexto[para] = _busqueda(formulario[campo].value(), para)
+    for para, campos in CAMPOS_BUSQUEDA.items():
+        valores = {campo: formulario[campo].value() or "" for campo in campos}
+        contexto[para] = _busqueda(valores, para, solicitud)
     return render(request, "solicitudes/nueva.html", contexto)
 
 
 ACCION_BORRADOR = "borrador"
 CAMPO_DE_FALTANTE = {
     Faltante.SOLICITANTE: "telefono",
+    Faltante.DOCUMENTO: "documento",
+    Faltante.DOCUMENTO_PAGADOR: "pagador_documento",
     Faltante.TIPO: "tipo",
     Faltante.ORIGEN: "origen",
     Faltante.DESTINO: "destino",
@@ -169,11 +179,11 @@ def _guardar(request, formulario, solicitud, datos):
             guardada, faltantes = registrar_solicitud(datos, usuario=request.user)
         else:
             guardada, faltantes = completar_borrador(solicitud, datos, usuario=request.user)
-    except SolicitudNoEditable as error:
+    except (SolicitudNoEditable, DocumentoEnConflicto) as error:
         formulario.add_error(None, f"No se guardó: {error}")
         return None
     except IntegrityError:
-        # Otra persona guardó el mismo teléfono o vehículo mientras tanto; no quedó nada.
+        # Otra persona guardó la misma cédula o NIT, o el mismo vehículo, mientras tanto; no quedó nada.
         formulario.add_error(
             None, "No se guardó: otra persona registró el mismo dato al tiempo. Intente de nuevo."
         )
@@ -196,16 +206,18 @@ def fila_nueva_vehiculo(request):
 
 
 def buscar_cliente(request):
-    """Fragmento HTMX: el cliente del teléfono digitado, con su historial reciente o, si no
-    existe y es quien llama, los campos para crearlo ahí mismo."""
+    """Fragmento HTMX: el cliente de la cédula o NIT digitada, con su historial reciente; si no
+    existe y es quien llama, los que tienen ese teléfono para elegir y los campos para crearlo."""
     para = "pagador" if request.GET.get("para") == "pagador" else "solicitante"
-    campo = dict(BUSQUEDAS)[para]
+    valores = {campo: request.GET.get(campo, "") for campo in CAMPOS_BUSQUEDA[para]}
+    borrador = request.GET.get("borrador", "")
+    solicitud = _con_relaciones().filter(pk=borrador).first() if borrador.isdecimal() else None
     return render(
         request,
         "solicitudes/parcial_cliente.html",
         {
-            "formulario": FormularioSolicitud(),
-            "busqueda": _busqueda(request.GET.get(campo, ""), para),
+            "formulario": FormularioSolicitud(initial=valores),
+            "busqueda": _busqueda(valores, para, solicitud),
         },
     )
 
@@ -433,18 +445,49 @@ def _momento_placa_vin() -> str:
     return "al asignar" if momento == MomentoPlacaVin.AL_ASIGNAR else "al recoger"
 
 
-def _busqueda(texto, para) -> dict:
-    """Resultado de buscar un cliente por teléfono, para el fragmento."""
-    resultado = {"para": para, "telefono_completo": False, "cliente": None, "historial": []}
-    try:
-        normalizar_telefono(texto)
-    except TelefonoInvalido:
+def _busqueda(valores, para, solicitud=None) -> dict:
+    """Resultado de buscar un cliente, para el fragmento. Manda la cédula o NIT; el teléfono solo
+    trae candidatos, que se eligen a mano. Mientras el dato esté a medias no se muestra nada."""
+    es_pagador = para == "pagador"
+    texto = valores["pagador_documento" if es_pagador else "documento"]
+    resultado = {"para": para, "visible": False, "cliente": None, "historial": [], "candidatos": []}
+    documento = ""
+    if texto.strip():
+        try:
+            documento = normalizar_documento(texto)
+        except DocumentoInvalido as error:
+            if sum(c.isdigit() for c in texto) >= MIN_DIGITOS_DOCUMENTO:
+                resultado.update(visible=True, error=str(error))
+            return resultado
+        resultado["cliente"] = cliente_con_documento(documento)
+    if resultado["cliente"] is not None:
+        resultado["visible"] = True
+        if not es_pagador:
+            resultado["historial"] = historial_reciente(resultado["cliente"])
         return resultado
-    resultado["telefono_completo"] = True
-    cliente = buscar_cliente_por_telefono(texto)
-    resultado["cliente"] = cliente
-    if cliente is not None and para == "solicitante":
-        resultado["historial"] = historial_reciente(cliente)
+    if es_pagador:
+        if documento:
+            # Al completar un borrador, viene elegido el otro pagador que ya tenía sin su NIT.
+            pagador_del_borrador = str(solicitud.pagador_id) if solicitud is not None else ""
+            resultado.update(
+                visible=True,
+                candidatos=candidatos_a_pagador(solicitud),
+                elegido=valores["pagador_cliente"] or pagador_del_borrador,
+            )
+        return resultado
+    telefono = valores["telefono"]
+    try:
+        normalizar_telefono(telefono)
+    except TelefonoInvalido:
+        telefono = ""
+    if documento or telefono:
+        resultado.update(
+            visible=True,
+            sin_documento=not documento,
+            candidatos=candidatos_a_solicitante(documento, telefono, solicitud),
+            elegido=valores["cliente"],
+            nuevo=CLIENTE_NUEVO,
+        )
     return resultado
 
 

@@ -20,9 +20,14 @@
 
   <section aria-labelledby="t-cliente">
     <h2 class="titulo-seccion" id="t-cliente">Quien llama</h2>
-    {% include "parciales/campo.html" with campo=formulario.telefono ayuda="Si ya es cliente, aparece al escribir el número." %}
-    <div id="resultado-solicitante" aria-live="polite">
-      {% include "solicitudes/parcial_cliente.html" with busqueda=solicitante %}
+    <div class="formulario">
+      <div class="fila-campos">
+        {% include "parciales/campo.html" with campo=formulario.documento ayuda="Si ya es cliente, aparece al escribirla. Sin ella queda en borrador." %}
+        {% include "parciales/campo.html" with campo=formulario.telefono ayuda="También ayuda a encontrarlo si no la da." %}
+      </div>
+      <div id="resultado-solicitante" aria-live="polite">
+        {% include "solicitudes/parcial_cliente.html" with busqueda=solicitante %}
+      </div>
     </div>
   </section>
 
@@ -72,10 +77,10 @@
       {% include "parciales/campo.html" with campo=formulario.fecha_regreso %}
       {% if formulario.pagador_a_conservar %}
       {{ formulario.pagador_actual }}
-      <p>Paga hoy <strong>{{ formulario.pagador_a_conservar.nombre }}</strong>. Se conserva salvo que escriba el teléfono de otro pagador o marque la opción de abajo.</p>
+      <p>Paga hoy <strong>{{ formulario.pagador_a_conservar.nombre }}</strong>. Se conserva salvo que escriba la cédula o NIT de otro pagador o marque la opción de abajo.</p>
       <label class="opcion">{{ formulario.paga_solicitante }} {{ formulario.paga_solicitante.label }}</label>
       {% endif %}
-      {% include "parciales/campo.html" with campo=formulario.pagador_telefono %}
+      {% include "parciales/campo.html" with campo=formulario.pagador_documento %}
       <div id="resultado-pagador" aria-live="polite">
         {% include "solicitudes/parcial_cliente.html" with busqueda=pagador %}
       </div>
@@ -92,6 +97,6 @@
     {% if faltan %}<button type="submit" name="accion" value="borrador" class="boton boton--secundario">Guardar como borrador</button>{% endif %}
     {% if solicitud %}<a class="boton boton--secundario" href="{% url 'detalle_solicitud' solicitud.pk %}">Volver sin guardar</a>{% endif %}
   </div>
-  <p class="ayuda">Para poder asignarla necesita solicitante, tipo, origen, destino (salvo en desvare), al menos un vehículo, la referencia externa de cada vehículo si paga una aseguradora y, en un evento, la respuesta de si tiene regreso.</p>
+  <p class="ayuda">Para poder asignarla necesita la cédula o NIT del cliente, tipo, origen, destino (salvo en desvare), al menos un vehículo, la referencia externa de cada vehículo si paga una aseguradora y, en un evento, la respuesta de si tiene regreso.</p>
 </form>
 {% endblock %}

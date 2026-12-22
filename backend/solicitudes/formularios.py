@@ -15,11 +15,19 @@ from django import forms
 from django.urls import reverse_lazy
 from django.utils import timezone
 
-from clientes.models import Cliente, TipoCliente, buscar_cliente_por_telefono
+from clientes.models import (
+    Cliente,
+    TipoCliente,
+    cliente_con_documento,
+    clientes_con_telefono,
+    clientes_sin_documento,
+)
 from nucleo.identificacion import (
+    DocumentoInvalido,
     NumeroBodegaInvalido,
     TelefonoInvalido,
     VinInvalido,
+    normalizar_documento,
     normalizar_numero_bodega,
     normalizar_placa,
     normalizar_telefono,
@@ -44,18 +52,49 @@ LARGO_PLACA = Vehiculo._meta.get_field("placa").max_length
 LARGO_REFERENCIA = Servicio._meta.get_field("referencia_externa").max_length
 PREFIJO_VEHICULOS = "vehiculos"
 SI, NO = "si", "no"
+CLIENTE_NUEVO = "nuevo"
+MAXIMO_CANDIDATOS = 30
+# Lo que se manda al buscar, para que el fragmento conserve lo ya elegido o digitado.
+CAMPOS_BUSQUEDA = {
+    "solicitante": ("documento", "telefono", "cliente", "nuevo_nombre", "nuevo_tipo"),
+    "pagador": ("pagador_documento", "pagador_cliente"),
+}
 
 
-def _busqueda_htmx(para):
-    """Atributos del campo de teléfono que busca al cliente sin recargar la página."""
+def candidatos_a_solicitante(documento: str, telefono: str, solicitud=None) -> list[Cliente]:
+    """Clientes ya guardados que podrían ser quien llama cuando su cédula o NIT no lo dice.
+
+    Son los que tienen ese teléfono (y el del borrador que se completa). Si se escribió una cédula o
+    NIT que nadie tiene, solo cuentan los que aún no tienen ninguna. Nunca se elige uno solo: el
+    teléfono no identifica al cliente, así que lo confirma quien atiende."""
+    candidatos = {c.pk: c for c in clientes_con_telefono(telefono).order_by("nombre")}
+    if solicitud is not None and not solicitud.solicitante.documento:
+        candidatos.setdefault(solicitud.solicitante_id, solicitud.solicitante)
+    return [c for c in candidatos.values() if not documento or not c.documento]
+
+
+def candidatos_a_pagador(solicitud=None) -> list[Cliente]:
+    """Clientes sin cédula o NIT, para ponerle a uno la que se escribió en quien paga. Quien llama
+    no se ofrece: su cédula va arriba, y si paga él, el pagador se deja vacío."""
+    candidatos = {c.pk: c for c in clientes_sin_documento().order_by("nombre")[:MAXIMO_CANDIDATOS]}
+    if solicitud is not None and solicitud.pagador_id and not solicitud.pagador.documento:
+        candidatos.setdefault(solicitud.pagador_id, solicitud.pagador)
+    if solicitud is not None:
+        candidatos.pop(solicitud.solicitante_id, None)
+    return list(candidatos.values())
+
+
+def _busqueda_htmx(para, **otros):
+    """Atributos del campo que busca al cliente sin recargar la página."""
     return {
-        "type": "tel",
         "autocomplete": "off",
         "hx-get": reverse_lazy("buscar_cliente"),
         "hx-trigger": "input changed delay:300ms, change",
         "hx-target": f"#resultado-{para}",
+        "hx-include": ", ".join(f"[name={campo}]" for campo in CAMPOS_BUSQUEDA[para]),
         "hx-vals": f'{{"para": "{para}"}}',
-        "hx-sync": "this:replace",
+        "hx-sync": f"#resultado-{para}:replace",
+        **otros,
     }
 
 
@@ -86,12 +125,20 @@ def _exigir_hora(formulario, campo):
 
 
 class FormularioSolicitud(forms.Form):
+    documento = forms.CharField(
+        label="Cédula o NIT",
+        max_length=30,
+        required=False,
+        widget=forms.TextInput(attrs=_busqueda_htmx("solicitante", autofocus=True)),
+    )
     telefono = forms.CharField(
         label="Teléfono de quien llama",
         max_length=30,
         required=False,
-        widget=forms.TextInput(attrs={"autofocus": True, **_busqueda_htmx("solicitante")}),
+        widget=forms.TextInput(attrs=_busqueda_htmx("solicitante", type="tel")),
     )
+    # El cliente guardado que se eligió entre los candidatos (su número interno), o "nuevo".
+    cliente = forms.CharField(required=False)
     nuevo_nombre = _texto("Nombre del cliente nuevo", 200)
     nuevo_tipo = forms.ChoiceField(
         label="Tipo de cliente",
@@ -123,16 +170,17 @@ class FormularioSolicitud(forms.Form):
         widget=forms.RadioSelect,
     )
     fecha_regreso = _fecha_hora("Fecha y hora del regreso", "Hora de Colombia.")
-    pagador_telefono = forms.CharField(
-        label="Teléfono del pagador",
+    pagador_documento = forms.CharField(
+        label="Cédula o NIT del pagador",
         max_length=30,
         required=False,
         help_text="Solo si paga otro cliente ya registrado. Vacío = paga quien llama.",
         widget=forms.TextInput(attrs=_busqueda_htmx("pagador")),
     )
+    pagador_cliente = forms.CharField(required=False)
 
     # Solo al completar un borrador cuyo pagador no es el solicitante: el pagador se conserva
-    # aunque no tenga teléfono, y solo cambia si se busca otro o se marca `paga_solicitante`.
+    # aunque no tenga cédula o NIT, y solo cambia si se busca otro o se marca `paga_solicitante`.
     pagador_actual = forms.IntegerField(required=False, widget=forms.HiddenInput)
     paga_solicitante = forms.BooleanField(
         label="Que pague quien llama (en vez del pagador actual)", required=False
@@ -144,6 +192,15 @@ class FormularioSolicitud(forms.Form):
     def __init__(self, *args, solicitud: Solicitud | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.solicitud = solicitud
+        if solicitud is not None:
+            for campo, para in (
+                ("documento", "solicitante"),
+                ("telefono", "solicitante"),
+                ("pagador_documento", "pagador"),
+            ):
+                self.fields[campo].widget.attrs["hx-vals"] = (
+                    f'{{"para": "{para}", "borrador": "{solicitud.pk}"}}'
+                )
 
     @property
     def pagador_a_conservar(self) -> Cliente | None:
@@ -154,7 +211,7 @@ class FormularioSolicitud(forms.Form):
         return s.pagador
 
     def _pagador(self, datos):
-        """Quién paga. Sin teléfono de pagador: en un registro nuevo, quien llama; al completar
+        """Quién paga. Sin cédula o NIT de pagador: en un registro nuevo, quien llama; al completar
         un borrador, el pagador que ya tenía, salvo que se marque `paga_solicitante`. El
         pagador nunca cambia por ausencia de un dato."""
         conservar = self.pagador_a_conservar
@@ -165,26 +222,32 @@ class FormularioSolicitud(forms.Form):
                 None, "El pagador de esta solicitud cambió mientras tanto. Recargue la página."
             )
             return
-        if self.pagador is None and conservar is not None and not datos.get("paga_solicitante"):
+        documento = datos.get("pagador_documento")
+        if documento:
+            del_borrador = conservar is not None and documento == conservar.documento
+            if documento == datos.get("documento") or (del_borrador and datos["paga_solicitante"]):
+                return  # paga quien llama
+            self.pagador = cliente_con_documento(documento) or _elegido(
+                datos.get("pagador_cliente"), candidatos_a_pagador(self.solicitud)
+            )
+            if self.pagador is None:
+                self.add_error(
+                    "pagador_documento", "No hay ningún cliente con esa cédula o NIT."
+                )
+        elif conservar is not None and not datos.get("paga_solicitante"):
             self.pagador = conservar
 
     # --- Campos -----------------------------------------------------------------------------
 
+    def clean_documento(self):
+        return _documento(self.cleaned_data["documento"])
+
     def clean_telefono(self):
         texto = self.cleaned_data["telefono"]
-        if not texto.strip():
-            raise forms.ValidationError("Escriba el teléfono de quien llama.")
-        return _telefono(texto)
+        return _telefono(texto) if texto.strip() else ""
 
-    def clean_pagador_telefono(self):
-        texto = self.cleaned_data["pagador_telefono"]
-        if not texto.strip():
-            return ""
-        numero = _telefono(texto)
-        self.pagador = buscar_cliente_por_telefono(numero)
-        if self.pagador is None:
-            raise forms.ValidationError("No hay ningún cliente con ese teléfono.")
-        return numero
+    def clean_pagador_documento(self):
+        return _documento(self.cleaned_data["pagador_documento"])
 
     def clean_programada_para(self):
         return _exigir_hora(self, "programada_para")
@@ -206,16 +269,30 @@ class FormularioSolicitud(forms.Form):
         for lugar in ("origen", "destino"):
             self._contacto(datos, lugar)
         self._regreso(datos)
-        if "pagador_telefono" not in self.errors:
+        if "pagador_documento" not in self.errors:
             self._pagador(datos)
         return datos
 
     def _solicitante(self, datos):
-        numero = datos.get("telefono")
-        if not numero:
+        """Quién llama: el cliente de la cédula o NIT; si nadie la tiene o no la dio, el que se
+        eligió entre los candidatos o uno nuevo."""
+        if "documento" in self.errors or "telefono" in self.errors:
             return
-        self.solicitante = buscar_cliente_por_telefono(numero)
+        documento, telefono = datos["documento"], datos["telefono"]
+        if documento:
+            self.solicitante = cliente_con_documento(documento)
         if self.solicitante is not None:
+            if not telefono and not self.solicitante.telefonos.exists():
+                self.add_error("telefono", "Escriba el teléfono de quien llama.")
+            return
+        if not telefono:
+            self.add_error("telefono", "Escriba el teléfono de quien llama.")
+            return
+        candidatos = candidatos_a_solicitante(documento, telefono, self.solicitud)
+        if candidatos and datos.get("cliente") != CLIENTE_NUEVO:
+            self.solicitante = _elegido(datos.get("cliente"), candidatos)
+            if self.solicitante is None:
+                self.add_error("cliente", "Elija si es uno de estos clientes o uno nuevo.")
             return
         if not datos.get("nuevo_nombre", "").strip():
             self.add_error("nuevo_nombre", "Escriba el nombre del cliente nuevo.")
@@ -252,13 +329,18 @@ class FormularioSolicitud(forms.Form):
         d = self.cleaned_data
         cliente_nuevo = None
         if self.solicitante is None:
-            cliente_nuevo = ClienteNuevo(d["nuevo_nombre"], d["nuevo_tipo"], d["telefono"])
+            cliente_nuevo = ClienteNuevo(
+                d["nuevo_nombre"], d["nuevo_tipo"], d["telefono"], d["documento"]
+            )
         respuesta = {SI: True, NO: False}.get(d["tiene_regreso"])
         return DatosRegistro(
             tipo=d["tipo"],
             solicitante=self.solicitante,
             cliente_nuevo=cliente_nuevo,
             pagador=self.pagador,
+            documento=d["documento"],
+            telefono=d["telefono"],
+            documento_pagador=d["pagador_documento"],
             origen=d["origen"],
             destino=d["destino"],
             contacto_origen=self._datos_contacto("origen"),
@@ -278,20 +360,22 @@ class FormularioSolicitud(forms.Form):
 
 def inicial_de(solicitud: Solicitud) -> dict:
     """Los datos de un borrador para mostrarlos en el formulario al completarlo."""
-    pagador_telefono, pagador_actual = "", None
+    pagador_documento, pagador_actual = "", None
     if solicitud.pagador_id != solicitud.solicitante_id:
-        pagador_telefono = _primer_telefono(solicitud.pagador)
+        pagador_documento = solicitud.pagador.documento_visible
         pagador_actual = solicitud.pagador_id
     regreso = {True: SI, False: NO}.get(solicitud.tiene_regreso, "")
     inicial = {
+        "documento": solicitud.solicitante.documento_visible,
         "telefono": _primer_telefono(solicitud.solicitante),
+        "cliente": "" if solicitud.solicitante.documento else str(solicitud.solicitante_id),
         "tipo": solicitud.tipo,
         "origen": solicitud.origen,
         "destino": solicitud.destino,
         "programada_para": _hora_local(solicitud.programada_para),
         "tiene_regreso": regreso,
         "fecha_regreso": _hora_local(solicitud.fecha_regreso),
-        "pagador_telefono": pagador_telefono,
+        "pagador_documento": pagador_documento,
         "pagador_actual": pagador_actual,
     }
     for lugar in ("origen", "destino"):
@@ -300,6 +384,19 @@ def inicial_de(solicitud: Solicitud) -> dict:
             inicial[f"contacto_{lugar}_nombre"] = contacto.nombre
             inicial[f"contacto_{lugar}_telefono"] = contacto.telefono
     return inicial
+
+
+def _elegido(valor, candidatos) -> Cliente | None:
+    return next((c for c in candidatos if str(c.pk) == valor), None)
+
+
+def _documento(texto) -> str:
+    if not texto.strip():
+        return ""
+    try:
+        return normalizar_documento(texto)
+    except DocumentoInvalido as error:
+        raise forms.ValidationError(str(error)) from error
 
 
 def _primer_telefono(cliente) -> str:

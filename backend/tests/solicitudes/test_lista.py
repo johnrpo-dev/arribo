@@ -103,8 +103,12 @@ def test_un_filtro_desconocido_muestra_activas(client, logistica, cliente):
 def para_buscar(cliente, crear_servicio, nuevo_vehiculo):
     """Una solicitud con teléfono, placa, VIN y referencia conocidos, y otra que no coincide (además
     de la que trae `crear_servicio`, sin vehículos ni teléfono)."""
-    aseguradora = Cliente.objects.create(nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA)
-    quien_llama = Cliente.objects.create(nombre="Transportes Cumbre", tipo=TipoCliente.PARTICULAR)
+    aseguradora = Cliente.objects.create(
+        nombre="Seguros Andinos", tipo=TipoCliente.ASEGURADORA, documento="890903938"
+    )
+    quien_llama = Cliente.objects.create(
+        nombre="Transportes Cumbre", tipo=TipoCliente.PARTICULAR, documento="1037612345"
+    )
     TelefonoCliente.objects.create(cliente=quien_llama, numero="3001234567")
     buscada = crear_solicitud(quien_llama, pagador=aseguradora)
     servicio = crear_servicio(
@@ -126,6 +130,9 @@ def para_buscar(cliente, crear_servicio, nuevo_vehiculo):
         "1234567",  # parte del teléfono
         "transportes cum",  # nombre del solicitante, sin importar mayúsculas
         "andinos",  # nombre del pagador
+        "1.037.612.345",  # cédula del solicitante como se digita
+        "0376123",  # parte de la cédula
+        "890.903.938-8",  # NIT del pagador con dígito de verificación
         "klm-456",  # placa como se digita
         "klm",  # parte de la placa
         "1hg-cm826 33a004352",  # VIN como se digita

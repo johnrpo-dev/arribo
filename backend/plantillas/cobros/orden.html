@@ -36,7 +36,7 @@
     <table class="tabla orden-datos">
       <tbody>
         <tr><th scope="row">Nombre o razón social</th><td>{{ pagador.nombre_para_facturar }}</td></tr>
-        <tr><th scope="row">NIT o documento</th><td>{{ pagador.documento|default:"—" }}</td></tr>
+        <tr><th scope="row">Cédula o NIT</th><td>{{ pagador.documento_visible|default:"—" }}</td></tr>
         <tr><th scope="row">Dirección</th><td>{{ pagador.direccion|default:"—" }}{% if pagador.ciudad %}, {{ pagador.ciudad }}{% endif %}</td></tr>
         <tr><th scope="row">Correo de facturación</th><td>{{ pagador.correo_facturacion|default:"—" }}</td></tr>
       </tbody>
