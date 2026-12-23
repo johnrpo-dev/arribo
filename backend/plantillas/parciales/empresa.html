@@ -1,0 +1,9 @@
+{# Logo y nombre de la empresa (Configuración → Facturación). Sin ninguno de los dos no ocupa espacio. #}
+{% with e=marca_empresa %}
+{% if e.empresa_nombre or e.empresa_logo %}
+<div class="empresa {{ clase }}">
+  {% if e.empresa_logo %}<img src="{% url 'logo_empresa' %}?v={{ e.empresa_logo.name|urlencode:'' }}" alt="{% if not e.empresa_nombre %}Logo de la empresa{% endif %}">{% endif %}
+  {% if e.empresa_nombre %}<p>{{ e.empresa_nombre }}</p>{% endif %}
+</div>
+{% endif %}
+{% endwith %}

@@ -73,7 +73,7 @@ class FormularioConfiguracion(forms.ModelForm):
             "porcentaje_iva": forms.NumberInput(attrs={"min": 0, "max": 100, "step": "0.01"}),
         }
         help_texts: ClassVar[dict] = {
-            "empresa_logo": "PNG o JPG de hasta 5 MB. Sale en todas las órdenes de facturación.",
+            "empresa_logo": "PNG o JPG de hasta 5 MB. Sale en el panel, en el ingreso y en las órdenes de facturación.",
             "formato_exportacion": "Por ahora es el único formato disponible.",
             "porcentaje_iva": "Los valores de cobro son sin IVA: este porcentaje se suma al facturar.",
         }

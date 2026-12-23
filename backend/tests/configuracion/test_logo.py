@@ -1,9 +1,10 @@
-"""Logo de la empresa: lo sube el administrador en Configuración y sale en la orden de facturación."""
+"""Logo de la empresa: lo sube el administrador en Configuración y sale en el menú, en el
+ingreso y en la orden de facturación."""
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from configuracion.formularios import TAMANO_MAXIMO_LOGO
-from configuracion.models import HistorialConfiguracion, configuracion_vigente
+from configuracion.models import Configuracion, HistorialConfiguracion, configuracion_vigente
 
 from .test_pantalla import RUTA, datos_validos
 
@@ -95,10 +96,41 @@ def test_si_falta_el_archivo_del_logo_la_configuracion_abre(client, admin, media
     assert client.get("/configuracion/logo/").status_code == 404
 
 
-@pytest.mark.parametrize(
-    ("rol", "estado"), [("facturacion", 200), ("logistica", 403), ("conductor", 403)]
-)
-def test_el_logo_lo_ve_quien_usa_la_orden(client, admin, crear_usuario, rol, estado):
+def test_el_ingreso_y_el_menu_muestran_el_logo_y_el_nombre(client, admin, crear_usuario):
+    subir(client, empresa_nombre="Grúas del Valle S.A.S.")
+    client.force_login(crear_usuario("logistica"))
+    menu = client.get("/").content.decode()
+    client.logout()
+    ingreso = client.get("/ingresar/").content.decode()
+    for html, clase in ((menu, "empresa--menu"), (ingreso, "empresa--acceso")):
+        assert f'class="empresa {clase}"' in html
+        assert "Grúas del Valle S.A.S." in html
+        assert 'src="/configuracion/logo/?v=' in html
+        assert ">Arribo</" in html
+
+
+def test_el_logo_se_ve_sin_ingresar_pero_la_configuracion_no(client, admin):
+    """Sale en el ingreso (decisión del dueño): es lo único de la configuración que es público."""
     subir(client)
-    client.force_login(crear_usuario(rol))
-    assert client.get("/configuracion/logo/").status_code == estado
+    client.logout()
+    respuesta = client.get("/configuracion/logo/")
+    assert respuesta.status_code == 200
+    assert "max-age" in respuesta["Cache-Control"]
+    assert client.get(RUTA).status_code == 302
+
+
+def test_con_solo_el_nombre_sale_sin_imagen(client, admin):
+    client.post(RUTA, datos_validos(empresa_nombre="Grúas del Valle S.A.S."))
+    client.logout()
+    ingreso = client.get("/ingresar/").content.decode()
+    assert "Grúas del Valle S.A.S." in ingreso
+    assert "<img" not in ingreso
+
+
+def test_una_instalacion_nueva_muestra_solo_arribo_y_no_crea_la_configuracion(client):
+    Configuracion.objects.all().delete()
+    ingreso = client.get("/ingresar/").content.decode()
+    assert 'class="empresa' not in ingreso
+    assert ">Arribo</" in ingreso
+    assert client.get("/configuracion/logo/").status_code == 404
+    assert not Configuracion.objects.exists()
