@@ -1974,3 +1974,12 @@ Ninguno todavía.
 - **Límite:** los cobros sueltos facturados antes de hoy no guardaron si llevaban IVA; su orden lo pregunta.
 - **Cómo probar (3 minutos):** 1) Suba el logo y guarde. 2) Cobros → un servicio por facturar → «Orden con IVA».
   3) «Imprimir o guardar en PDF». 4) Abra la orden de una relación: es el mismo formato.
+
+### Logo y nombre de la empresa en el panel (22/12/2026) · Decisión del dueño
+
+- Salen en el menú, en el ingreso, en la página para descargar la app y en «Sin acceso», junto a la placa de
+  Arribo. Se toman de Configuración → Facturación; sin ellos, todo queda como antes.
+- **El logo pasa a ser público**, porque el ingreso se ve antes de entrar. El resto de la configuración y de
+  los archivos sigue exigiendo usuario.
+- CSS nuevo: `.empresa` (menú e ingreso). No hay migraciones ni cambia la app del celular.
+- **Cómo probar (1 minuto):** con el logo ya subido, mire el menú, salga y mire el ingreso.

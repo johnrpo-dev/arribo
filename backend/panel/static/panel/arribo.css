@@ -228,6 +228,51 @@ a.vehiculo:hover .vehiculo-nombre {
   text-transform: uppercase;
 }
 
+/* Logo y nombre de la empresa: en el menú y, más grande, en el ingreso. */
+.empresa {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  min-width: 0;
+}
+.empresa p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.empresa img {
+  flex: none;
+  width: auto;
+  height: auto;
+}
+.empresa--menu {
+  margin: calc(var(--e4) * -1) var(--e2) 0;
+}
+.empresa--menu img {
+  max-width: 72px;
+  max-height: 44px;
+}
+.empresa--menu p {
+  font-size: 14px;
+}
+.empresa--acceso {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-right: 32px;
+}
+.empresa--acceso img {
+  max-width: min(260px, 100%);
+  max-height: 200px;
+}
+.empresa--acceso p {
+  font-size: clamp(24px, 2.6vw, 34px);
+}
+/* Con la empresa al frente, la placa de Arribo firma en pequeño. */
+.acceso-marca .empresa ~ .marca-placa {
+  font-size: 26px;
+}
+
 .navegacion ul {
   list-style: none;
   padding: 0;
@@ -1867,6 +1912,28 @@ body:has(#tablero select.elegido) .en-pausa {
   .marca .placa {
     font-size: 19px;
   }
+  /* En el celular basta el logo; el nombre no cabe junto a la sesión. */
+  .empresa--menu {
+    margin: 0;
+  }
+  .empresa--menu:has(img) p {
+    display: none;
+  }
+  .empresa--menu p {
+    max-width: 14ch;
+    font-size: 13px;
+  }
+  .empresa--acceso {
+    flex-direction: row;
+    align-items: center;
+  }
+  .empresa--acceso img {
+    max-width: 120px;
+    max-height: 84px;
+  }
+  .empresa--acceso p {
+    font-size: 21px;
+  }
   /* Todas las secciones a la vista: icono arriba y nombre abajo. */
   .navegacion {
     order: 3;
@@ -2042,6 +2109,9 @@ body:has(#tablero select.elegido) .en-pausa {
   }
   .acceso-marca .marca-placa {
     font-size: 40px;
+  }
+  .acceso-marca .empresa ~ .marca-placa {
+    font-size: 19px;
   }
   .acceso-lema {
     max-width: none;

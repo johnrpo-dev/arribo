@@ -4,7 +4,7 @@ from django.utils.module_loading import import_string
 
 from configuracion import views as vistas_configuracion
 from panel import descarga, views
-from panel.roles import ADMINISTRADOR, FACTURACION, requiere_rol
+from panel.roles import ADMINISTRADOR, requiere_rol
 from panel.secciones import SECCIONES
 
 
@@ -35,10 +35,7 @@ urlpatterns = [
         requiere_rol(ADMINISTRADOR)(vistas_configuracion.restablecer),
         name="restablecer",
     ),
-    path(
-        "configuracion/logo/",
-        requiere_rol(ADMINISTRADOR, FACTURACION)(vistas_configuracion.logo),
-        name="logo_empresa",
-    ),
+    # Pública: el logo sale en el ingreso.
+    path("configuracion/logo/", vistas_configuracion.logo, name="logo_empresa"),
     *[_ruta_de_seccion(s) for s in SECCIONES],
 ]

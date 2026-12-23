@@ -4,7 +4,7 @@ from django.shortcuts import redirect, render
 
 from . import restablecer as restablecer_datos
 from .formularios import FormularioConfiguracion
-from .models import configuracion_vigente
+from .models import Configuracion, configuracion_vigente
 from .operaciones import guardar_configuracion
 
 
@@ -29,9 +29,10 @@ def configuracion(request):
 
 
 def logo(request):
-    """El logo de la empresa, para Configuración y la orden de facturación. Los roles los aplica
-    `panel/urls.py`. No hay URL pública de MEDIA."""
-    archivo = configuracion_vigente().empresa_logo
+    """El logo de la empresa. Es público, porque sale en el ingreso; el resto de MEDIA no lo es. Cada
+    logo nuevo cambia la dirección (`?v=`), por eso el navegador puede guardarlo."""
+    configurada = Configuracion.objects.only("empresa_logo").first()
+    archivo = configurada.empresa_logo if configurada else None
     if not archivo:
         raise Http404("La empresa no tiene logo.")
     try:
@@ -39,7 +40,9 @@ def logo(request):
     except FileNotFoundError as error:
         raise Http404("El archivo no está en el servidor.") from error
     tipo = "image/png" if archivo.name.endswith(".png") else "image/jpeg"
-    return FileResponse(abierto, content_type=tipo)
+    respuesta = FileResponse(abierto, content_type=tipo)
+    respuesta["Cache-Control"] = "public, max-age=86400"
+    return respuesta
 
 
 PALABRA_DE_CONFIRMACION = "BORRAR"

@@ -14,7 +14,8 @@ El nombre de la empresa no está en el código: se escribe en el panel de su ins
 2. **Instalar.** Los pasos 2 y 3 de [despliegue.md](despliegue.md), completos, en ese servidor. Su `.env`
    lleva una clave y una contraseña de base **nuevas**: nunca copie las de otra empresa.
 3. **Los datos de la empresa.** Entre al panel como administrador → Configuración → Facturación:
-   nombre, NIT, dirección, teléfono y logo. Con eso salen todas sus órdenes de facturación. Revise
+   nombre, NIT, dirección, teléfono y logo. Con eso salen el panel, el ingreso y todas sus
+   órdenes de facturación. Revise
    también el resto de la configuración (IVA, fotos, alertas, horario nocturno).
 4. **Usuarios, grúas y conductores**, desde Flota y personal.
 5. **La app de sus conductores.** Se compila una vez por empresa, porque la app lleva por dentro la
@@ -43,7 +44,8 @@ siga con los demás. Si cambió la app, compile y publique la de cada empresa.
 ## Lo que hoy es igual para todas
 
 - El panel y la app dicen «Arribo», que es el nombre del producto. El nombre y el logo de cada empresa
-  salen en sus órdenes de facturación.
+  salen en su panel, en el ingreso, en la página para descargar la app y en sus órdenes de facturación.
+  Dentro de la app del celular todavía no.
 - Un celular solo puede tener la app de una empresa a la vez.
 
 ## Hasta cuándo sirve así
