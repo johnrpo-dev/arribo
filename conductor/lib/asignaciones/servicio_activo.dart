@@ -16,3 +16,9 @@ Servicio? servicioActivo(List<Servicio> servicios) {
   }
   return null;
 }
+
+/// A cuál de los dos lugares va ahora: al de entrega si ya lleva el vehículo (Recogido, una novedad
+/// que venía de Recogido, o ya Entregado); si no, al de recogida.
+bool vaAEntregar(Servicio servicio) =>
+    servicio.estado == Estado.entregado ||
+    EstadoDeServicio(servicio.estado, servicio.estadoPrevio).aBordo;

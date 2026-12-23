@@ -42,6 +42,20 @@ void main() {
     expect(servicioActivo([servicio(1, 'asignado', esperaIda: true)]), isNull);
   });
 
+  test('va a entregar si ya lleva el vehículo, también en una novedad; si no, a recoger', () {
+    for (final (estado, previo, entrega) in [
+      ('asignado', null, false),
+      ('en_camino', null, false),
+      ('recogido', null, true),
+      ('entregado', null, true),
+      ('novedad', 'en_camino', false),
+      ('novedad', 'recogido', true),
+    ]) {
+      final json = {...servicioJson(estado: estado), 'estado_previo': previo};
+      expect(vaAEntregar(Servicio.desdeJson(json)), entrega, reason: '$estado ($previo)');
+    }
+  });
+
   test('entregado, cancelado y pendiente de asignar nunca son el activo', () {
     final lista = [
       servicio(1, 'entregado'),

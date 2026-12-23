@@ -15,6 +15,7 @@ import 'enlaces.dart';
 import 'estados.dart';
 import 'lista_asignaciones.dart';
 import 'servicio.dart';
+import 'servicio_activo.dart';
 import 'trayecto.dart';
 
 class PantallaServicio extends StatelessWidget {
@@ -164,6 +165,7 @@ class _AccionesState extends State<_Acciones> with MarcadorDePaso {
               else if (siguiente != null)
                 FilledButton(
                   key: Key('marcar-$siguiente'),
+                  style: estiloBotonPrincipal(context),
                   onPressed: ocupado ? null : () => _marcar(siguiente),
                   child: Text('Marcar ${nombreEstado(siguiente)}', textAlign: TextAlign.center),
                 ),
@@ -213,6 +215,7 @@ class _Detalle extends StatelessWidget {
     final vehiculo = servicio.vehiculo;
     final grua = servicio.grua;
     final estadoPrevio = servicio.estadoPrevio;
+    final entrega = vaAEntregar(servicio);
 
     Widget seccion(String titulo, List<Widget> contenido) => Card(
       child: Padding(
@@ -228,52 +231,56 @@ class _Detalle extends StatelessWidget {
       ),
     );
 
+    /// Un lugar completo, con sus botones. El de ahora va primero.
+    Widget lugar({required bool deEntrega}) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SeccionLugar(
+          titulo: deEntrega ? 'Entregar en' : 'Recoger en',
+          lugar: deEntrega ? servicio.destino : servicio.origen,
+          abrirEnlace: abrirEnlace,
+          textoSinDatos: deEntrega ? 'Sin destino registrado.' : 'Sin datos.',
+          mostrarUbicacion: true,
+          vigente: deEntrega == entrega,
+        ),
+      ),
+    );
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            EtiquetaEstado(servicio.estado),
-            if (pendiente) const EtiquetaPendiente(),
-            if (fotosPendientes > 0) EtiquetaFotosPendientes(fotosPendientes),
-            if (servicio.esperaIda) const EtiquetaEsperaIda(),
-            Text(tipoDe(servicio), style: textos.bodyLarge),
-          ],
-        ),
-        if (servicio.estado != Estado.cancelado) ...[
-          const SizedBox(height: 16),
-          BarraDeAvance(servicio.estado, estadoPrevio: estadoPrevio),
-        ],
-        if (servicio.estado == Estado.novedad && estadoPrevio != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Estado antes de la novedad: ${nombreEstado(estadoPrevio)}',
-            style: textos.bodyLarge?.copyWith(color: context.colores.textoSecundario),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: CabeceraServicio(
+              servicio: servicio,
+              ahora: ahora,
+              pendiente: pendiente,
+              fotosPendientes: fotosPendientes,
+              avisos: [
+                if (servicio.estado == Estado.novedad && estadoPrevio != null)
+                  Text(
+                    'Estado antes de la novedad: ${nombreEstado(estadoPrevio)}',
+                    style: textos.bodyLarge?.copyWith(color: context.colores.textoSecundario),
+                  ),
+                if (servicio.estado == Estado.novedad)
+                  const Recuadro(
+                    'Novedad abierta. El servicio sigue cuando logística la resuelva.',
+                  ),
+                if (servicio.estado == Estado.entregado)
+                  const Recuadro('Servicio entregado. Sale de su lista cuando el cambio se envíe.'),
+                for (final evento in avisos)
+                  AvisoDeEvento(evento: evento, alEntender: () => alEntender(evento)),
+              ],
+            ),
           ),
-        ],
-        if (servicio.estado == Estado.novedad) ...[
-          const SizedBox(height: 12),
-          const Recuadro('Novedad abierta. El servicio sigue cuando logística la resuelva.'),
-        ],
-        if (servicio.estado == Estado.entregado) ...[
-          const SizedBox(height: 12),
-          const Recuadro('Servicio entregado. Sale de su lista cuando el cambio se envíe.'),
-        ],
-        for (final evento in avisos) ...[
-          const SizedBox(height: 12),
-          AvisoDeEvento(evento: evento, alEntender: () => alEntender(evento)),
-        ],
-        const SizedBox(height: 12),
-        Text(identificacionDe(vehiculo), style: estiloPlaca),
-        const SizedBox(height: 4),
-        Text(
-          'Hora: ${textoProgramada(servicio.programadaPara, ahora: ahora)}',
-          style: textos.bodyLarge,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        lugar(deEntrega: entrega),
+        const SizedBox(height: 12),
+        lugar(deEntrega: !entrega),
+        const SizedBox(height: 12),
         seccion('Vehículo', [
           FilaDato('Placa', vehiculo.placa ?? 'Sin placa'),
           FilaDato('VIN', vehiculo.vin ?? 'Sin VIN'),
@@ -282,31 +289,6 @@ class _Detalle extends StatelessWidget {
           if (vehiculo.linea != null) FilaDato('Línea', vehiculo.linea!),
           if (vehiculo.color != null) FilaDato('Color', vehiculo.color!),
         ]),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: SeccionLugar(
-              titulo: 'Recoger en',
-              lugar: servicio.origen,
-              abrirEnlace: abrirEnlace,
-              mostrarUbicacion: true,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: SeccionLugar(
-              titulo: 'Entregar en',
-              lugar: servicio.destino,
-              abrirEnlace: abrirEnlace,
-              textoSinDatos: 'Sin destino registrado.',
-              mostrarUbicacion: true,
-            ),
-          ),
-        ),
         const SizedBox(height: 12),
         seccion('Otros datos', [
           if (servicio.ordenRonda != null) FilaDato('Puesto en la ronda', '${servicio.ordenRonda}'),

@@ -87,8 +87,10 @@ void main() {
     expect(find.text('Calle 10 # 43-20, El Poblado'), findsWidgets);
     // El contacto y los lugares completos van en la tarjeta activa (41); la otra, compacta, dice
     // dónde recoger en una línea.
-    expect(find.text('Portería Autos del Valle · 604 444 5566'), findsOneWidget);
-    expect(find.text('Taller Belén · 310 222 3344'), findsOneWidget);
+    expect(find.text('Portería Autos del Valle'), findsOneWidget);
+    expect(find.text('604 444 5566'), findsOneWidget);
+    expect(find.text('Taller Belén'), findsOneWidget);
+    expect(find.text('310 222 3344'), findsOneWidget);
     expect(find.text('Recoger en: Calle 10 # 43-20, El Poblado'), findsOneWidget);
     expect(
       find.text('Sin conexión. Se muestra lo guardado en el celular. Actualizado hoy, 9:30 a. m.'),
@@ -203,7 +205,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Servicio N.º 41'), findsOneWidget);
-    expect(find.text('https://maps.app.goo.gl/abc123'), findsOneWidget);
+    // El enlace de Maps no se muestra crudo: lo abre el botón.
+    expect(find.textContaining('maps.app.goo.gl'), findsNothing);
     expect(find.textContaining('SIN-4471'), findsOneWidget);
     expect(find.textContaining('GRU001'), findsOneWidget);
     expect(find.textContaining('1HGCM82633A004352'), findsOneWidget);
@@ -211,6 +214,10 @@ void main() {
     await tester.tap(find.text('Llamar').last);
     await tester.pumpAndSettle();
     expect(abiertos.single.toString(), 'tel:3102223344');
+
+    await tester.tap(find.text('Maps').first);
+    await tester.pumpAndSettle();
+    expect(abiertos.last.toString(), 'https://maps.app.goo.gl/abc123');
   });
 
   testWidgets('con el texto del sistema al 200 % la lista y el detalle no se rompen', (

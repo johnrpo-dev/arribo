@@ -19,6 +19,76 @@ String identificacionDe(Vehiculo vehiculo) =>
     (vehiculo.numeroBodega == null ? null : 'Bodega ${vehiculo.numeroBodega}') ??
     'Sin placa, VIN ni número de bodega';
 
+/// Lo que identifica al vehículo. Si es la placa, se dibuja como la placa colombiana (amarilla, con
+/// borde interior oscuro), igual en claro y oscuro: el conductor la compara con la del carro. Un VIN
+/// o un número de bodega va en una caja neutra: solo una placa es amarilla. El texto es siempre el
+/// de [identificacionDe]. Si no cabe (letra muy grande, un VIN), se achica entera, sin partirse.
+class PlacaVehiculo extends StatelessWidget {
+  const PlacaVehiculo(this.vehiculo, {super.key, this.compacta = false});
+
+  final Vehiculo vehiculo;
+
+  /// Para las tarjetas de "Después".
+  final bool compacta;
+
+  @override
+  Widget build(BuildContext context) {
+    final colores = context.colores;
+    final texto = identificacionDe(vehiculo);
+    if (vehiculo.placa != null) {
+      return _ajustada(
+        Container(
+          key: const Key('placa-amarilla'),
+          padding: EdgeInsets.all(compacta ? 2 : 3),
+          decoration: BoxDecoration(
+            color: colorPlacaFondo,
+            borderRadius: BorderRadius.all(Radius.circular(compacta ? 6 : 8)),
+          ),
+          child: Container(
+            // El espacio que la separación de letras deja después de la última se descuenta.
+            padding: compacta
+                ? const EdgeInsets.fromLTRB(9, 3, 7.5, 3)
+                : const EdgeInsets.fromLTRB(16, 5, 13.5, 5),
+            decoration: BoxDecoration(
+              border: Border.all(color: colorPlacaTexto, width: compacta ? 1.5 : 2),
+              borderRadius: BorderRadius.all(Radius.circular(compacta ? 4 : 6)),
+            ),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: colorPlacaTexto),
+              child: Text(texto, style: compacta ? estiloPlacaCompacta : estiloPlaca),
+            ),
+          ),
+        ),
+      );
+    }
+    final sinDatos = vehiculo.vin == null && vehiculo.numeroBodega == null;
+    final caja = Container(
+      key: const Key('identificacion-neutra'),
+      padding: EdgeInsets.symmetric(horizontal: compacta ? 9 : 12, vertical: compacta ? 4 : 9),
+      decoration: BoxDecoration(
+        color: colores.superficie,
+        border: Border.all(color: colores.pista, width: 1.5),
+        borderRadius: BorderRadius.all(Radius.circular(compacta ? 6 : 8)),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(
+          color: colores.texto,
+          fontSize: compacta ? 18 : 24,
+          fontWeight: FontWeight.w700,
+          height: 1.2,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+    // "Sin placa, VIN ni número de bodega" es una frase: esa sí se parte en líneas.
+    return sinDatos ? caja : _ajustada(caja);
+  }
+
+  Widget _ajustada(Widget caja) =>
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: caja);
+}
+
 /// "Traslado", "Evento (regreso)", "Desvare".
 String tipoDe(Servicio servicio) =>
     servicio.esRegreso ? '${nombreTipo(servicio.tipo)} (regreso)' : nombreTipo(servicio.tipo);
@@ -182,6 +252,8 @@ class BarraDeAvance extends StatelessWidget {
     if (conNovedad) etiqueta.write(', con novedad');
 
     return Semantics(
+      // Nodo propio: dentro de una tarjeta no se funde con los demás textos.
+      container: true,
       label: etiqueta.toString(),
       excludeSemantics: true,
       child: Row(
@@ -336,6 +408,137 @@ class AvisoDeEvento extends StatelessWidget {
   }
 }
 
+/// Lo que siempre va arriba de un servicio, en la tarjeta activa y en el detalle: la banda del color
+/// del estado a todo el ancho, el avance, la placa en grande, qué vehículo es y la hora.
+class CabeceraServicio extends StatelessWidget {
+  const CabeceraServicio({
+    super.key,
+    required this.servicio,
+    required this.ahora,
+    this.pendiente = false,
+    this.fotosPendientes = 0,
+    this.claveDeBanda,
+    this.avisos = const [],
+  });
+
+  final Servicio servicio;
+  final DateTime ahora;
+
+  /// El servicio tiene toques que aún no han llegado al servidor.
+  final bool pendiente;
+
+  /// Fotos de este servicio que aún no están en el servidor.
+  final int fotosPendientes;
+  final Key? claveDeBanda;
+
+  /// Lo que hay que decir del estado, debajo de la hora.
+  final List<Widget> avisos;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final banda = context.colores.bandaDe(servicio.estado);
+    final descripcion = servicio.vehiculo.descripcion;
+    final orden = servicio.ordenRonda;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: claveDeBanda,
+          color: banda.fondo,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (orden != null)
+                Text(
+                  '$orden.',
+                  style: textos.titleLarge?.copyWith(
+                    color: banda.texto,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  semanticsLabel: 'Puesto $orden en la ronda',
+                ),
+              EtiquetaEstado(servicio.estado),
+              if (pendiente) const EtiquetaPendiente(),
+              if (fotosPendientes > 0) EtiquetaFotosPendientes(fotosPendientes),
+              if (servicio.esperaIda) const EtiquetaEsperaIda(),
+              Text(
+                tipoDe(servicio),
+                style: textos.bodyLarge?.copyWith(color: banda.texto, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (servicio.estado != Estado.cancelado) ...[
+                BarraDeAvance(servicio.estado, estadoPrevio: servicio.estadoPrevio),
+                const SizedBox(height: 12),
+              ],
+              PlacaVehiculo(servicio.vehiculo),
+              const SizedBox(height: 8),
+              if (descripcion != null) Text(descripcion, style: textos.titleMedium),
+              LineaHora(servicio, ahora: ahora),
+              for (final aviso in avisos) ...[const SizedBox(height: 12), aviso],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Hora: Hoy, 2:30 p. m.", con un reloj.
+class LineaHora extends StatelessWidget {
+  const LineaHora(this.servicio, {super.key, required this.ahora});
+
+  final Servicio servicio;
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context) => LineaConIcono(
+    icono: Icons.schedule,
+    child: Text(
+      'Hora: ${textoProgramada(servicio.programadaPara, ahora: ahora)}',
+      style: Theme.of(context).textTheme.bodyLarge,
+    ),
+  );
+}
+
+/// Un texto con un icono pequeño antes, a la altura de la primera línea.
+class LineaConIcono extends StatelessWidget {
+  const LineaConIcono({super.key, required this.icono, required this.child, this.color});
+
+  final IconData icono;
+  final Color? color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final escala = MediaQuery.textScalerOf(context);
+    // Crece con la letra (hasta 32 dp) y queda centrado en la primera línea (18 de alto 1,4).
+    final lado = escala.scale(20).clamp(20.0, 32.0);
+    final arriba = (escala.scale(18) * 1.4 - lado) / 2;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: arriba < 0 ? 0 : arriba),
+          child: Icon(icono, size: lado, color: color ?? context.colores.textoSecundario),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 /// Un lugar del servicio (recoger o entregar): dirección, contacto y los botones de un toque.
 class SeccionLugar extends StatelessWidget {
   const SeccionLugar({
@@ -345,6 +548,7 @@ class SeccionLugar extends StatelessWidget {
     required this.abrirEnlace,
     this.textoSinDatos = 'Sin datos.',
     this.mostrarUbicacion = false,
+    this.vigente = false,
   });
 
   final String titulo;
@@ -352,76 +556,195 @@ class SeccionLugar extends StatelessWidget {
   final AbrirEnlace abrirEnlace;
   final String textoSinDatos;
 
-  /// En el detalle se muestra también el enlace o las coordenadas que escribió logística.
+  /// En el detalle se muestran también las indicaciones que escribió logística. Un enlace a secas
+  /// no: ya lo abre el botón de Maps.
   final bool mostrarUbicacion;
+
+  /// Es a donde va ahora: el título lleva el color de acento y un marcador lleno.
+  final bool vigente;
 
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
-    final secundario = textos.bodyLarge?.copyWith(color: context.colores.textoSecundario);
-    final llamar = enlaceLlamar(lugar.contactoTelefono);
-    final maps = enlaceGoogleMaps(lugar);
-    final waze = enlaceWaze(lugar);
-    final contacto = [
-      lugar.contactoNombre,
-      if (lugar.contactoTelefono != null) telefonoLegible(lugar.contactoTelefono!),
-    ].whereType<String>().join(' · ');
+    final colores = context.colores;
+    final secundario = textos.bodyLarge?.copyWith(color: colores.textoSecundario);
+    final ubicacion = lugar.ubicacion;
+    final nombre = lugar.contactoNombre;
+    final telefono = lugar.contactoTelefono;
+    final colorTitulo = vigente ? colores.acento : colores.textoSecundario;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(titulo, style: textos.labelMedium?.copyWith(color: context.colores.textoSecundario)),
-        const SizedBox(height: 4),
+        LineaConIcono(
+          icono: vigente ? Icons.place : Icons.place_outlined,
+          color: colorTitulo,
+          child: Text(titulo, style: textos.labelLarge?.copyWith(color: colorTitulo, height: 1.4)),
+        ),
+        const SizedBox(height: 2),
         if (lugar.vacio)
           Text(textoSinDatos, style: secundario)
         else ...[
-          Text(lugar.direccion ?? 'Sin dirección', style: textos.titleMedium),
-          if (mostrarUbicacion && lugar.ubicacion != null) ...[
+          Text(
+            lugar.direccion ?? 'Sin dirección',
+            style: textos.titleMedium?.copyWith(fontSize: 20, height: 1.25),
+          ),
+          if (mostrarUbicacion && ubicacion != null && !esSoloEnlace(ubicacion)) ...[
             const SizedBox(height: 4),
-            SelectableText(lugar.ubicacion!, style: secundario),
+            SelectableText(ubicacion, style: secundario),
           ],
-          if (contacto.isNotEmpty) ...[
+          if (nombre != null) ...[
             const SizedBox(height: 4),
-            Text(contacto, style: textos.bodyLarge),
+            Text(nombre, style: textos.bodyLarge?.copyWith(height: 1.3)),
           ],
-          if (llamar != null || maps != null || waze != null) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (llamar != null)
-                  _BotonEnlace(
-                    icono: Icons.call,
-                    texto: 'Llamar',
-                    descripcion: 'Llamar a ${lugar.contactoNombre ?? 'el contacto'}',
-                    enlace: llamar,
-                    abrirEnlace: abrirEnlace,
-                    siFalla: 'No se pudo abrir el marcador del teléfono.',
-                  ),
-                if (maps != null)
-                  _BotonEnlace(
-                    icono: Icons.map_outlined,
-                    texto: 'Maps',
-                    descripcion: 'Abrir $titulo en Google Maps',
-                    enlace: maps,
-                    abrirEnlace: abrirEnlace,
-                    siFalla: 'No se pudo abrir Google Maps ni el navegador.',
-                  ),
-                if (waze != null)
-                  _BotonEnlace(
-                    icono: Icons.navigation_outlined,
-                    texto: 'Waze',
-                    descripcion: 'Abrir $titulo en Waze',
-                    enlace: waze,
-                    abrirEnlace: abrirEnlace,
-                    siFalla: 'No se pudo abrir Waze ni el navegador.',
-                  ),
-              ],
-            ),
-          ],
+          if (telefono != null) _Telefono(telefono, estilo: textos.bodyLarge),
+          _FilaDeEnlaces(titulo: titulo, lugar: lugar, abrirEnlace: abrirEnlace),
         ],
       ],
+    );
+  }
+}
+
+/// El número en su propia línea y siempre entero: nunca se parte entre dos líneas.
+class _Telefono extends StatelessWidget {
+  const _Telefono(this.telefono, {this.estilo});
+
+  final String telefono;
+  final TextStyle? estilo;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      telefonoLegible(telefono),
+      maxLines: 1,
+      softWrap: false,
+      style: estilo?.copyWith(
+        fontWeight: FontWeight.w600,
+        height: 1.3,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+}
+
+/// El lugar al que no va ahora, en resumen: dónde es y con quién, sin botones (están en el detalle).
+class LugarCompacto extends StatelessWidget {
+  const LugarCompacto({
+    super.key,
+    required this.titulo,
+    required this.lugar,
+    this.textoSinDatos = 'Sin datos.',
+  });
+
+  final String titulo;
+  final Lugar lugar;
+  final String textoSinDatos;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final colores = context.colores;
+    final secundario = textos.bodyMedium?.copyWith(color: colores.textoSecundario, height: 1.3);
+    final nombre = lugar.contactoNombre;
+    final telefono = lugar.contactoTelefono;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: colores.fondo,
+        borderRadius: const BorderRadius.all(Radius.circular(radioControl)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo, style: secundario?.copyWith(fontWeight: FontWeight.w600)),
+          if (lugar.vacio)
+            Text(textoSinDatos, style: secundario)
+          else ...[
+            Text(
+              lugar.direccion ?? 'Sin dirección',
+              style: textos.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+            ),
+            if (nombre != null || telefono != null)
+              // Juntos si caben; si no, el número pasa entero a la línea siguiente.
+              Wrap(
+                spacing: 10,
+                children: [
+                  if (nombre != null) Text(nombre, style: secundario),
+                  if (telefono != null) _Telefono(telefono, estilo: secundario),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Llamar, Maps y Waze: del mismo ancho y en una sola fila. Con letra tan grande que un nombre no
+/// cabe en su tercio, pasan a las filas que hagan falta.
+class _FilaDeEnlaces extends StatelessWidget {
+  const _FilaDeEnlaces({required this.titulo, required this.lugar, required this.abrirEnlace});
+
+  final String titulo;
+  final Lugar lugar;
+  final AbrirEnlace abrirEnlace;
+
+  static const double _separacion = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final llamar = enlaceLlamar(lugar.contactoTelefono);
+    final maps = enlaceGoogleMaps(lugar);
+    final waze = enlaceWaze(lugar);
+    final botones = [
+      if (llamar != null)
+        _BotonEnlace(
+          icono: Icons.call,
+          texto: 'Llamar',
+          descripcion: 'Llamar a ${lugar.contactoNombre ?? 'el contacto'}',
+          enlace: llamar,
+          abrirEnlace: abrirEnlace,
+          siFalla: 'No se pudo abrir el marcador del teléfono.',
+        ),
+      if (maps != null)
+        _BotonEnlace(
+          icono: Icons.map_outlined,
+          texto: 'Maps',
+          descripcion: 'Abrir $titulo en Google Maps',
+          enlace: maps,
+          abrirEnlace: abrirEnlace,
+          siFalla: 'No se pudo abrir Google Maps ni el navegador.',
+        ),
+      if (waze != null)
+        _BotonEnlace(
+          icono: Icons.navigation_outlined,
+          texto: 'Waze',
+          descripcion: 'Abrir $titulo en Waze',
+          enlace: waze,
+          abrirEnlace: abrirEnlace,
+          siFalla: 'No se pudo abrir Waze ni el navegador.',
+        ),
+    ];
+    if (botones.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: LayoutBuilder(
+        builder: (context, medidas) {
+          final tercio = (medidas.maxWidth - _separacion * 2) / 3;
+          final caben = botones.every((boton) => boton.anchoMinimo(context) <= tercio);
+          if (!caben) return Wrap(spacing: _separacion, runSpacing: _separacion, children: botones);
+          return Row(
+            children: [
+              for (final (i, boton) in botones.indexed) ...[
+                if (i > 0) const SizedBox(width: _separacion),
+                Expanded(child: boton),
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -443,16 +766,45 @@ class _BotonEnlace extends StatelessWidget {
   final AbrirEnlace abrirEnlace;
   final String siFalla;
 
+  static const _margen = EdgeInsets.symmetric(horizontal: 8, vertical: 6);
+
+  static TextStyle? _estilo(BuildContext context) =>
+      Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 17, height: 1.2);
+
+  /// Lo que ocupa con el nombre entero en una línea, al tamaño de letra del celular.
+  double anchoMinimo(BuildContext context) {
+    final medida = TextPainter(
+      text: TextSpan(text: texto, style: _estilo(context)),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final ancho = medida.width;
+    medida.dispose();
+    return ancho + _margen.horizontal;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      icon: Icon(icono),
-      label: Text(texto, semanticsLabel: descripcion),
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(72, 60),
+        padding: _margen,
+        textStyle: _estilo(context),
+      ),
       onPressed: () async {
         final mensajero = ScaffoldMessenger.maybeOf(context);
         final abierto = await abrirEnlace(enlace);
         if (!abierto) mensajero?.showSnackBar(SnackBar(content: Text(siFalla)));
       },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 24),
+          const SizedBox(height: 2),
+          Text(texto, semanticsLabel: descripcion, maxLines: 1, softWrap: false),
+        ],
+      ),
     );
   }
 }
@@ -540,16 +892,16 @@ class _FranjaSinSenalState extends State<FranjaSinSenal> {
                   thumbVisibility: true,
                   child: SingleChildScrollView(
                     controller: _desplazamiento,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.cloud_off_outlined, color: colores.aviso),
-                        const SizedBox(width: 12),
+                        Icon(Icons.cloud_off_outlined, size: 22, color: colores.aviso),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             widget.texto,
-                            style: Theme.of(context).textTheme.bodyLarge
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: colores.texto),
                           ),
                         ),

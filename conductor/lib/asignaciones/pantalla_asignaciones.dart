@@ -302,18 +302,35 @@ class _ListaVacia extends StatelessWidget {
     final nuncaActualizada = lista.ultimaActualizacion == null;
     final actualizando = lista.actualizando;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
+      padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.inbox_outlined, size: 64, color: context.colores.textoSecundario),
-          const SizedBox(height: 16),
+          Center(
+            child: Container(
+              width: 128,
+              height: 128,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.colores.superficie,
+                border: Border.all(color: context.colores.borde, width: 1.5),
+              ),
+              child: Icon(
+                Icons.local_shipping_outlined,
+                size: 64,
+                color: context.colores.textoSecundario,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           Semantics(
             header: true,
             child: Text(
               nuncaActualizada
                   ? 'Aún no hay servicios en el celular'
                   : 'No tiene servicios asignados.',
-              style: textos.titleMedium,
+              style: textos.titleLarge,
               textAlign: TextAlign.center,
             ),
           ),
@@ -322,12 +339,13 @@ class _ListaVacia extends StatelessWidget {
             nuncaActualizada
                 ? 'Cuando haya señal aparecerán aquí sus servicios.'
                 : 'Cuando le asignen uno, aparecerá aquí.',
-            style: textos.bodyLarge,
+            style: textos.bodyLarge?.copyWith(color: context.colores.textoSecundario),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           OutlinedButton.icon(
             key: const Key('vacia-actualizar'),
+            style: estiloBotonPrincipal(context),
             onPressed: actualizando ? null : lista.actualizar,
             icon: const Icon(Icons.refresh),
             label: Text(actualizando ? 'Actualizando…' : 'Actualizar'),
@@ -406,7 +424,7 @@ class _TituloDeSeccion extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         header: true,
-        child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
+        child: Text(texto, style: Theme.of(context).textTheme.titleLarge),
       ),
     );
   }
@@ -578,9 +596,10 @@ class _PanelDeEstado extends StatelessWidget {
   }
 }
 
-/// Un servicio de la lista. La del servicio activo ([activa]) va completa: franja del color del
-/// estado, barra de avance, placa en grande, los lugares con sus botones de un toque y el botón del
-/// paso que sigue. Las demás van compactas: estado, vehículo, hora y dónde recoger.
+/// Un servicio de la lista. La del servicio activo ([activa]) va completa: banda del color del
+/// estado, barra de avance, placa en grande, el lugar a donde va ahora con sus botones de un toque,
+/// el otro lugar en resumen y el botón del paso que sigue. Las demás van compactas: placa, estado,
+/// hora y dónde recoger.
 class TarjetaServicio extends StatelessWidget {
   const TarjetaServicio({
     super.key,
@@ -613,15 +632,14 @@ class TarjetaServicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textos = Theme.of(context).textTheme;
-    final colores = context.colores;
-    final vehiculo = servicio.vehiculo;
-    final descripcion = vehiculo.descripcion;
+    return activa ? _activa(context) : _compacta(context);
+  }
+
+  Widget _activa(BuildContext context) {
     final siguiente = siguientePaso(servicio.estado);
     final lista = this.lista;
     // Un regreso que espera a su ida no ofrece el paso: la etiqueta "Espera la ida" dice por qué.
     final conBoton =
-        activa &&
         lista != null &&
         siguiente != null &&
         !(servicio.esperaIda &&
@@ -630,111 +648,89 @@ class TarjetaServicio extends StatelessWidget {
               idaEntregada: false,
               destino: siguiente,
             ));
+    // El lugar a donde va ahora manda; el otro queda en resumen, sin botones (están en el detalle).
+    final entrega = vaAEntregar(servicio);
+    const recoger = 'Recoger en';
+    const entregar = 'Entregar en';
+    const sinDestino = 'Sin destino registrado.';
 
-    final contenido = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (servicio.ordenRonda != null)
-              Text(
-                '${servicio.ordenRonda}.',
-                style: textos.titleLarge,
-                semanticsLabel: 'Puesto ${servicio.ordenRonda} en la ronda',
-              ),
-            EtiquetaEstado(servicio.estado),
-            if (pendiente) const EtiquetaPendiente(),
-            if (fotosPendientes > 0) EtiquetaFotosPendientes(fotosPendientes),
-            if (servicio.esperaIda) const EtiquetaEsperaIda(),
-            Text(tipoDe(servicio), style: textos.bodyLarge),
-          ],
-        ),
-        if (activa) ...[
-          const SizedBox(height: 16),
-          BarraDeAvance(servicio.estado, estadoPrevio: servicio.estadoPrevio),
-        ],
-        const SizedBox(height: 12),
-        Text(identificacionDe(vehiculo), style: activa ? estiloPlaca : textos.headlineSmall),
-        if (activa) ...[
-          if (vehiculo.placa != null && vehiculo.vin != null)
-            Text(
-              'VIN ${vehiculo.vin}',
-              style: textos.bodyLarge?.copyWith(color: colores.textoSecundario),
-            ),
-          if (descripcion != null) Text(descripcion, style: textos.bodyLarge),
-        ],
-        const SizedBox(height: 8),
-        Text(
-          'Hora: ${textoProgramada(servicio.programadaPara, ahora: ahora)}',
-          style: textos.bodyLarge,
-        ),
-        if (activa) ...[
-          const Divider(height: 32),
-          SeccionLugar(titulo: 'Recoger en', lugar: servicio.origen, abrirEnlace: abrirEnlace),
-          const Divider(height: 32),
-          SeccionLugar(
-            titulo: 'Entregar en',
-            lugar: servicio.destino,
-            abrirEnlace: abrirEnlace,
-            textoSinDatos: 'Sin destino registrado.',
+    // La activa no se abre al tocarla en cualquier parte (un roce con guantes al desplazar):
+    // solo con "Ver detalle". Y TalkBack lee cada parte por separado.
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CabeceraServicio(
+            servicio: servicio,
+            ahora: ahora,
+            pendiente: pendiente,
+            fotosPendientes: fotosPendientes,
+            claveDeBanda: const Key('franja-activa'),
           ),
-          if (conBoton) ...[
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: _BotonDelPaso(
-                key: ValueKey('paso-${servicio.id}-$siguiente'),
-                servicio: servicio,
-                destino: siguiente,
-                lista: lista,
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Divider(height: 21),
+                if (entrega)
+                  SeccionLugar(
+                    key: const Key('lugar-vigente'),
+                    titulo: entregar,
+                    lugar: servicio.destino,
+                    abrirEnlace: abrirEnlace,
+                    textoSinDatos: sinDestino,
+                    vigente: true,
+                  )
+                else
+                  SeccionLugar(
+                    key: const Key('lugar-vigente'),
+                    titulo: recoger,
+                    lugar: servicio.origen,
+                    abrirEnlace: abrirEnlace,
+                    vigente: true,
+                  ),
+                const SizedBox(height: 12),
+                if (entrega)
+                  LugarCompacto(
+                    key: const Key('otro-lugar'),
+                    titulo: recoger,
+                    lugar: servicio.origen,
+                  )
+                else
+                  LugarCompacto(
+                    key: const Key('otro-lugar'),
+                    titulo: entregar,
+                    lugar: servicio.destino,
+                    textoSinDatos: sinDestino,
+                  ),
+                if (conBoton) ...[
+                  const SizedBox(height: 14),
+                  _BotonDelPaso(
+                    key: ValueKey('paso-${servicio.id}-$siguiente'),
+                    servicio: servicio,
+                    destino: siguiente,
+                    lista: lista,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextButton(onPressed: alTocar, child: const _VerDetalle()),
+              ],
             ),
-          ],
-        ] else ...[
-          const SizedBox(height: 4),
-          Text(
-            'Recoger en: ${servicio.origen.direccion ?? 'Sin dirección'}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textos.bodyLarge?.copyWith(color: colores.textoSecundario),
           ),
         ],
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(onPressed: alTocar, child: const Text('Ver detalle')),
-        ),
-      ],
+      ),
     );
+  }
 
-    if (activa) {
-      // La activa no se abre al tocarla en cualquier parte (un roce con guantes al desplazar):
-      // solo con "Ver detalle". Y TalkBack lee cada parte por separado.
-      return Card(
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Padding(padding: const EdgeInsets.fromLTRB(22, 16, 16, 16), child: contenido),
-            // La franja del color del estado, dentro de la forma de la tarjeta.
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 6,
-              child: ColoredBox(
-                key: const Key('franja-activa'),
-                color: colores.deEstado(servicio.estado).texto,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    // Una compacta se abre al tocarla en cualquier parte (es lo único que hace) y TalkBack la lee
-    // como un solo botón corto; "Ver detalle" se ve, pero no se anuncia aparte.
+  /// Una compacta se abre al tocarla en cualquier parte (es lo único que hace) y TalkBack la lee
+  /// como un solo botón corto; "Ver detalle" se ve, pero no se anuncia aparte.
+  Widget _compacta(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final colores = context.colores;
+    final vehiculo = servicio.vehiculo;
+    final orden = servicio.ordenRonda;
     return Semantics(
       key: Key('tarjeta-compacta-${servicio.id}'),
       container: true,
@@ -746,11 +742,77 @@ class TarjetaServicio extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: alTocar,
-          child: Padding(padding: const EdgeInsets.all(16), child: contenido),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (orden != null) ...[
+                      Text('$orden.', style: textos.titleLarge),
+                      const SizedBox(width: 10),
+                    ],
+                    Flexible(child: PlacaVehiculo(vehiculo, compacta: true)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    EtiquetaEstado(servicio.estado),
+                    if (pendiente) const EtiquetaPendiente(),
+                    if (fotosPendientes > 0) EtiquetaFotosPendientes(fotosPendientes),
+                    if (servicio.esperaIda) const EtiquetaEsperaIda(),
+                    Text(tipoDe(servicio), style: textos.bodyLarge),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                LineaHora(servicio, ahora: ahora),
+                const SizedBox(height: 2),
+                LineaConIcono(
+                  icono: Icons.place_outlined,
+                  child: Text(
+                    'Recoger en: ${servicio.origen.direccion ?? 'Sin dirección'}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: textos.bodyLarge?.copyWith(color: colores.textoSecundario),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: DefaultTextStyle.merge(
+                    style: textos.labelLarge?.copyWith(fontSize: 17, color: colores.acento),
+                    child: _VerDetalle(color: colores.acento),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// "Ver detalle" con una flecha: discreto, para que no compita con el botón del paso.
+class _VerDetalle extends StatelessWidget {
+  const _VerDetalle({this.color});
+
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Flexible(child: Text('Ver detalle')),
+      const SizedBox(width: 2),
+      Icon(Icons.chevron_right, size: 24, color: color),
+    ],
+  );
 }
 
 /// "Marcar En camino" (o Recogido, o Entregado) en la tarjeta activa: el mismo recorrido que el
@@ -776,6 +838,7 @@ class _BotonDelPasoState extends State<_BotonDelPaso> with MarcadorDePaso {
   Widget build(BuildContext context) {
     return FilledButton(
       key: Key('tarjeta-marcar-${widget.destino}'),
+      style: estiloBotonPrincipal(context),
       onPressed: ocupado
           ? null
           : () => marcarUnaVez(

@@ -67,6 +67,11 @@ Uri? _enlaceWeb(String? ubicacion) {
   return enlace.scheme == 'https' || enlace.scheme == 'http' ? enlace : null;
 }
 
+/// ¿La ubicación es solo un enlace web? Entonces no le dice nada al conductor: lo abre el botón de
+/// Maps. Con algo más escrito (indicaciones junto al enlace), no.
+bool esSoloEnlace(String ubicacion) =>
+    !ubicacion.trim().contains(RegExp(r'\s')) && _enlaceWeb(ubicacion) != null;
+
 final _coordenadasSueltas = RegExp(
   r'^(?:geo:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*(?:[?;].*)?$',
 );

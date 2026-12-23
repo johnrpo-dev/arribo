@@ -6,9 +6,19 @@
 // Sin gradientes, sombras ni ilustraciones.
 //
 // Las pantallas toman los colores del tema con `context.colores`, nunca de una constante: así
-// cambian solos al pasar de claro a oscuro.
+// cambian solos al pasar de claro a oscuro. La excepción son los de la placa y la marca, que son
+// iguales de día y de noche, como la placa de verdad.
 
 import 'package:material_ui/material_ui.dart';
+
+/// La placa colombiana: letras oscuras sobre amarillo. Iguales en claro y oscuro.
+const Color colorPlacaFondo = Color(0xFFFFCD00);
+const Color colorPlacaTexto = Color(0xFF14161A);
+
+/// La marca: la barra superior y el bloque del ingreso, oscuros, con una franja del amarillo de la
+/// placa. Iguales en claro y oscuro.
+const Color colorMarca = Color(0xFF14161A);
+const Color colorSobreMarca = Color(0xFFFFFFFF);
 
 /// Texto y fondo de una etiqueta de estado.
 typedef ColoresDeEstado = ({Color texto, Color fondo});
@@ -127,6 +137,16 @@ class ColoresArribo extends ThemeExtension<ColoresArribo> {
     _ => otroEstado,
   };
 
+  /// La banda de la tarjeta de un servicio: los mismos dos colores de [deEstado], con el oscuro
+  /// siempre de fondo y el claro siempre de texto (mismo contraste). Al sol, una banda llena se
+  /// reconoce antes que una pálida; de noche no encandila.
+  ColoresDeEstado bandaDe(String estado) {
+    final colores = deEstado(estado);
+    return colores.fondo.computeLuminance() < colores.texto.computeLuminance()
+        ? colores
+        : (texto: colores.fondo, fondo: colores.texto);
+  }
+
   @override
   ColoresArribo copyWith({
     Color? fondo,
@@ -208,8 +228,14 @@ extension ColoresDelTema on BuildContext {
   ColoresArribo get colores => Theme.of(this).extension<ColoresArribo>() ?? ColoresArribo.claro;
 }
 
+/// La letra de la app: la de Android. Se nombra para que sea la misma en todos los celulares.
+const fuenteArribo = 'Roboto';
+
 /// Alto mínimo de los botones: más que los 48 dp de Material, para tocarlos con el pulgar.
 const double altoBoton = 56;
+
+/// Alto del botón que manda en una pantalla ("Marcar …", "Tomar foto").
+const double altoBotonPrincipal = 64;
 
 /// Esquinas de las tarjetas.
 const double radioTarjeta = 12;
@@ -223,13 +249,33 @@ const double radioControl = 10;
 Duration duracionDeTransicion(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250);
 
-/// La placa (o el VIN) en grande: la cifra de ancho fijo para leerla y compararla de un vistazo.
-/// Sin color: toma el del texto del tema.
+/// La placa en grande: letras pesadas y separadas, como en la placa de verdad, y la cifra de ancho
+/// fijo para compararla de un vistazo. Sin color: lo pone la caja donde va (`PlacaVehiculo`).
 const estiloPlaca = TextStyle(
-  fontSize: 30,
-  fontWeight: FontWeight.w700,
-  letterSpacing: 1.5,
+  fontSize: 36,
+  fontWeight: FontWeight.w800,
+  letterSpacing: 2.5,
+  height: 1.1,
   fontFeatures: [FontFeature.tabularFigures()],
+);
+
+/// La placa en las tarjetas compactas.
+const estiloPlacaCompacta = TextStyle(
+  fontSize: 20,
+  fontWeight: FontWeight.w800,
+  letterSpacing: 1.5,
+  height: 1.15,
+  fontFeatures: [FontFeature.tabularFigures()],
+);
+
+/// El botón que manda en una pantalla: más alto y con letra más grande. Sirve lleno o con borde:
+/// el color lo pone el botón.
+ButtonStyle estiloBotonPrincipal(BuildContext context) => ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(64, altoBotonPrincipal)),
+  iconSize: const WidgetStatePropertyAll(26),
+  textStyle: WidgetStatePropertyAll(
+    Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 20, height: 1.2),
+  ),
 );
 
 /// Borde de los campos de texto: se distingue del fondo en las dos paletas.
@@ -299,7 +345,7 @@ ThemeData temaArribo([Brightness brillo = Brightness.light]) {
         labelLarge: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         labelMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       )
-      .apply(bodyColor: c.texto, displayColor: c.texto);
+      .apply(fontFamily: fuenteArribo, bodyColor: c.texto, displayColor: c.texto);
 
   const forma = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(radioControl)),
@@ -310,14 +356,20 @@ ThemeData temaArribo([Brightness brillo = Brightness.light]) {
     textTheme: textos,
     extensions: [c],
     appBarTheme: AppBarTheme(
-      backgroundColor: c.superficie,
-      foregroundColor: c.texto,
+      // Oscura con la franja de la placa, como el ingreso: la misma marca en toda la app.
+      backgroundColor: colorMarca,
+      foregroundColor: colorSobreMarca,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: c.texto),
-      shape: Border(bottom: BorderSide(color: c.borde)),
+      titleTextStyle: const TextStyle(
+        fontFamily: fuenteArribo,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: colorSobreMarca,
+      ),
+      shape: const Border(bottom: BorderSide(color: colorPlacaFondo, width: 3)),
     ),
     cardTheme: CardThemeData(
       color: c.superficie,
@@ -340,6 +392,8 @@ ThemeData temaArribo([Brightness brillo = Brightness.light]) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, altoBoton),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        // Con fondo propio: el acento sobre el gris de la pantalla no llega a 7:1; sobre blanco sí.
+        backgroundColor: c.superficie,
         foregroundColor: c.acento,
         textStyle: textos.labelLarge,
         side: BorderSide(color: c.acento, width: 1.5),
@@ -369,10 +423,10 @@ ThemeData temaArribo([Brightness brillo = Brightness.light]) {
         borderRadius: const BorderRadius.all(Radius.circular(radioControl)),
         borderSide: BorderSide(color: c.acento, width: 2),
       ),
-      labelStyle: TextStyle(fontSize: 18, color: c.textoSecundario),
-      floatingLabelStyle: TextStyle(fontSize: 18, color: c.acento),
-      errorStyle: TextStyle(fontSize: 15, color: c.peligro),
-      helperStyle: TextStyle(fontSize: 15, color: c.textoSecundario),
+      labelStyle: TextStyle(fontFamily: fuenteArribo, fontSize: 18, color: c.textoSecundario),
+      floatingLabelStyle: TextStyle(fontFamily: fuenteArribo, fontSize: 18, color: c.acento),
+      errorStyle: TextStyle(fontFamily: fuenteArribo, fontSize: 15, color: c.peligro),
+      helperStyle: TextStyle(fontFamily: fuenteArribo, fontSize: 15, color: c.textoSecundario),
     ),
     dividerTheme: DividerThemeData(color: c.borde, space: 1, thickness: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.acento),

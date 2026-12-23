@@ -503,7 +503,8 @@ void main() {
       await tocar(tester, find.byKey(const Key('tarjeta-marcar-recogido')));
 
       expect(find.byKey(const Key('tomar-foto')), findsOneWidget);
-      expect(find.textContaining('Bodega B-7731 · Mazda CX-30'), findsOneWidget);
+      expect(find.text('Bodega B-7731'), findsOneWidget);
+      expect(find.textContaining('Mazda CX-30'), findsOneWidget);
       expect(find.byKey(const Key('pide-identificacion')), findsNothing);
       expect(find.byKey(const Key('placa-digitada')), findsNothing);
       expect(find.byKey(const Key('vin-digitado')), findsNothing);

@@ -1,6 +1,7 @@
 // Etiqueta de estado (icono + nombre, leída una vez por TalkBack) y barra de avance del servicio.
 
 import 'package:arribo_conductor/asignaciones/componentes.dart';
+import 'package:arribo_conductor/asignaciones/servicio.dart';
 import 'package:arribo_conductor/tema.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,76 @@ List<Color?> coloresDeTramos(WidgetTester tester) => [
 ];
 
 void main() {
+  group('la placa del vehículo', () {
+    final amarilla = find.byKey(const Key('placa-amarilla'));
+    final neutra = find.byKey(const Key('identificacion-neutra'));
+
+    /// El color con que se dibuja de verdad [texto].
+    Color? colorDibujado(WidgetTester tester, String texto) => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(of: find.text(texto), matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+
+    for (final brillo in Brightness.values) {
+      testWidgets('${brillo.name}: letras oscuras sobre amarillo, en grande', (tester) async {
+        await mostrar(tester, const PlacaVehiculo(Vehiculo(placa: 'ABC123')), brillo: brillo);
+
+        final caja = tester.widget<Container>(amarilla).decoration! as BoxDecoration;
+        expect(caja.color, colorPlacaFondo);
+        expect(colorDibujado(tester, 'ABC123'), colorPlacaTexto);
+        expect(tester.widget<Text>(find.text('ABC123')).style, estiloPlaca);
+        expect(neutra, findsNothing);
+      });
+    }
+
+    testWidgets('compacta: la misma placa, más pequeña', (tester) async {
+      await mostrar(tester, const PlacaVehiculo(Vehiculo(placa: 'ABC123'), compacta: true));
+
+      expect(amarilla, findsOneWidget);
+      expect(tester.widget<Text>(find.text('ABC123')).style, estiloPlacaCompacta);
+    });
+
+    for (final (vehiculo, texto) in const [
+      (Vehiculo(vin: '1HGCM82633A004352'), '1HGCM82633A004352'),
+      (Vehiculo(numeroBodega: 'B-7731'), 'Bodega B-7731'),
+      (Vehiculo(), 'Sin placa, VIN ni número de bodega'),
+    ]) {
+      for (final compacta in [false, true]) {
+        testWidgets('"$texto" va en una caja neutra${compacta ? ' (compacta)' : ''}: '
+            'solo una placa es amarilla', (tester) async {
+          await mostrar(tester, PlacaVehiculo(vehiculo, compacta: compacta));
+
+          expect(find.descendant(of: neutra, matching: find.text(texto)), findsOneWidget);
+          expect(amarilla, findsNothing);
+        });
+      }
+    }
+
+    testWidgets('con letra al 200 % en un espacio angosto se achica entera, sin partirse', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await mostrar(
+        tester,
+        const SizedBox(width: 200, child: PlacaVehiculo(Vehiculo(vin: '1HGCM82633A004352'))),
+      );
+
+      expect(tester.takeException(), isNull);
+      final parrafo = tester.renderObject<RenderParagraph>(
+        find.descendant(of: neutra, matching: find.byType(RichText)),
+      );
+      final cajas = parrafo.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 17),
+      );
+      expect({for (final caja in cajas) caja.top}, hasLength(1));
+      expect(tester.getRect(neutra).width, lessThanOrEqualTo(200.01));
+    });
+  });
+
   group('etiqueta de estado', () {
     const casos = {
       'pendiente_asignar': ('Pendiente de asignar', Icons.schedule),
