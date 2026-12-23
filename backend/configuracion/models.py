@@ -9,6 +9,8 @@ en `clientes.Tarifa`; los tipos de documento llegan con la tarea 1a-15.
 """
 from datetime import time
 from decimal import Decimal
+from pathlib import Path
+from uuid import uuid4
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -50,6 +52,12 @@ class FormatoExportacion(models.TextChoices):
 
 def _umbral(etiqueta, defecto):
     return models.PositiveIntegerField(etiqueta, default=defecto, validators=[MinValueValidator(1)])
+
+
+def ruta_logo(_configuracion, nombre):
+    """Nombre puesto por el servidor. El formulario ya dejó la extensión según el contenido. El
+    logo anterior no se borra."""
+    return f"empresa/logo-{uuid4().hex[:12]}{Path(nombre).suffix.lower()}"
 
 
 class Configuracion(models.Model):
@@ -122,6 +130,9 @@ class Configuracion(models.Model):
     empresa_nit = models.CharField("NIT de la empresa", max_length=30, blank=True)
     empresa_direccion = models.CharField("dirección de la empresa", max_length=60, blank=True)
     empresa_telefono = models.CharField("teléfono de la empresa", max_length=30, blank=True)
+    empresa_logo = models.FileField(
+        "logo de la empresa", upload_to=ruta_logo, max_length=100, blank=True
+    )
 
     class Meta:
         verbose_name = "configuración"

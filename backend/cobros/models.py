@@ -83,6 +83,11 @@ class LineaCobro(models.Model):
         "valor", max_digits=12, decimal_places=2, null=True, blank=True
     )
     numero_factura = models.CharField("número de factura", max_length=60, blank=True)
+    # Con qué IVA se facturó suelta (cero si no llevaba). Vacío si no está facturada, si se facturó
+    # con una relación (el IVA es el de la relación) o si se facturó antes de guardarlo.
+    porcentaje_iva = models.DecimalField(
+        "IVA (%)", max_digits=5, decimal_places=2, null=True, blank=True
+    )
     creada_en = models.DateTimeField("creada en", auto_now_add=True)
 
     class Meta:

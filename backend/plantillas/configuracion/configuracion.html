@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1 class="titulo-pagina">Configuración</h1>
 
-<form method="post" class="formulario formulario--secciones" novalidate>
+<form method="post" enctype="multipart/form-data" class="formulario formulario--secciones" novalidate>
   {% csrf_token %}
   {% if formulario.errors %}
   <p class="aviso aviso--error" role="alert">No se guardó: revise los campos marcados.</p>
@@ -119,6 +119,18 @@
     {% include "parciales/campo.html" with campo=formulario.empresa_nit %}
     {% include "parciales/campo.html" with campo=formulario.empresa_direccion %}
     {% include "parciales/campo.html" with campo=formulario.empresa_telefono %}
+    {% with campo=formulario.empresa_logo %}
+    <div class="campo{% if campo.errors %} campo--error{% endif %}">
+      <label for="{{ campo.id_for_label }}">Logo de la empresa</label>
+      {% if logo %}
+      <img class="logo-empresa" src="{% url 'logo_empresa' %}?v={{ logo.name|urlencode:'' }}" alt="Logo actual de la empresa">
+      <label class="opcion"><input type="checkbox" name="empresa_logo-clear" id="empresa_logo-clear_id"> Quitar el logo</label>
+      {% endif %}
+      <input type="file" name="empresa_logo" id="{{ campo.id_for_label }}" accept="image/png,image/jpeg" aria-describedby="{{ campo.auto_id }}_helptext"{% if campo.errors %} aria-invalid="true"{% endif %}>
+      <p class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+      {% for error in campo.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
+    </div>
+    {% endwith %}
     </div>
   </section>
 

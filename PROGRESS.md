@@ -1959,3 +1959,18 @@ Ninguno todavía.
   puestos de cada grúa a la derecha. 3) Nueva solicitud: baje y suba, Guardar sigue a la vista. 4) Abra
   el panel en el celular: Solicitudes y Cobros se leen sin deslizar. 5) La app necesita instalar el APK
   nuevo para verse así.
+
+### Plantilla única de la orden de facturación, con logo (22/12/2026) · Pedido por el dueño
+
+- **Logo:** Configuración → Facturación → Logo de la empresa (PNG o JPG, hasta 5 MB). Queda en el historial.
+- **Una sola plantilla** (`plantillas/cobros/orden.html`) para las relaciones y para los cobros sueltos, que antes
+  no tenían orden: se abre desde el cobro, con IVA o sin IVA. Ya facturada, sale con el número de factura y con
+  el IVA con que se facturó, aunque después cambie la configuración.
+- **Al imprimir**, el total sale una vez, al final (antes se repetía en cada hoja).
+- **Otra empresa:** `docs/otra-empresa.md`. Los APK quedan en una carpeta por servidor, para no publicarle a una
+  empresa la app de otra.
+- **Base de datos:** dos columnas nuevas y vacías (`empresa_logo` y el IVA de la línea). No cambia datos.
+- **No es la factura electrónica** (fuera de alcance): la orden lo dice al pie.
+- **Límite:** los cobros sueltos facturados antes de hoy no guardaron si llevaban IVA; su orden lo pregunta.
+- **Cómo probar (3 minutos):** 1) Suba el logo y guarde. 2) Cobros → un servicio por facturar → «Orden con IVA».
+  3) «Imprimir o guardar en PDF». 4) Abra la orden de una relación: es el mismo formato.

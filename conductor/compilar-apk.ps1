@@ -42,7 +42,10 @@ flutter build apk --release "--dart-define=ARRIBO_API=$Servidor"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $version = (Select-String -Path pubspec.yaml -Pattern "^version:\s*(\S+)").Matches[0].Groups[1].Value -replace "\+", "-"
-$destino = "build\arribo-conductor-$version.apk"
+# Una carpeta por servidor: con varias empresas, el APK de una no se confunde con el de otra.
+$empresa = $Servidor -replace "^https://", "" -replace ":", "-"
+New-Item -ItemType Directory -Force "build\$empresa" | Out-Null
+$destino = "build\$empresa\arribo-conductor-$version.apk"
 Copy-Item "build\app\outputs\flutter-apk\app-release.apk" $destino -Force
 $huella = (Get-FileHash $destino -Algorithm SHA256).Hash
 

@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
 
 from . import restablecer as restablecer_datos
@@ -10,7 +10,9 @@ from .operaciones import guardar_configuracion
 
 def configuracion(request):
     """Pantalla de configuración. Solo administrador: lo aplica `panel/urls.py` con `requiere_rol`."""
-    formulario = FormularioConfiguracion(request.POST or None, instance=configuracion_vigente())
+    formulario = FormularioConfiguracion(
+        request.POST or None, request.FILES or None, instance=configuracion_vigente()
+    )
     if request.method == "POST" and formulario.is_valid():
         guardar_configuracion(formulario.instance, usuario=request.user)
         messages.success(request, "Configuración guardada.")
@@ -18,8 +20,26 @@ def configuracion(request):
     return render(
         request,
         "configuracion/configuracion.html",
-        {"formulario": formulario, "puede_restablecer": restablecer_datos.permitido()},
+        {
+            "formulario": formulario,
+            "logo": configuracion_vigente().empresa_logo,
+            "puede_restablecer": restablecer_datos.permitido(),
+        },
     )
+
+
+def logo(request):
+    """El logo de la empresa, para Configuración y la orden de facturación. Los roles los aplica
+    `panel/urls.py`. No hay URL pública de MEDIA."""
+    archivo = configuracion_vigente().empresa_logo
+    if not archivo:
+        raise Http404("La empresa no tiene logo.")
+    try:
+        abierto = archivo.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("El archivo no está en el servidor.") from error
+    tipo = "image/png" if archivo.name.endswith(".png") else "image/jpeg"
+    return FileResponse(abierto, content_type=tipo)
 
 
 PALABRA_DE_CONFIRMACION = "BORRAR"

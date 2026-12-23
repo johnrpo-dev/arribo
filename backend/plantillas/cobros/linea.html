@@ -29,6 +29,15 @@
 <p class="aviso">Esta línea está en la <a href="{% url 'relacion_cobro' en_relacion %}">relación de cobro N.º {{ en_relacion }}</a>: se factura desde la relación.</p>
 {% endif %}
 
+{% if ordenes %}
+<div class="acciones">
+  {% for texto, ruta in ordenes %}<a class="boton" href="{{ ruta }}">{{ texto }}</a>{% endfor %}
+</div>
+{% if faltan %}
+<p class="aviso aviso--advertencia">A {{ linea.pagador.nombre }} le falta: {{ faltan|join:", " }}. Complételo abajo para que la orden salga completa.</p>
+{% endif %}
+{% endif %}
+
 {% if puede_fijar_valor or puede_facturar or puede_pagar %}
 <section class="bloque" aria-labelledby="t-acciones">
   <h2 class="titulo-seccion" id="t-acciones">Qué sigue</h2>
@@ -78,6 +87,14 @@
     </form>
     {% endif %}
   </div>
+</section>
+{% endif %}
+
+{% if ordenes %}
+<section class="bloque" aria-labelledby="t-pagador">
+  <h2 class="titulo-seccion" id="t-pagador">Datos de facturación de {{ linea.pagador.nombre }}</h2>
+  {% url 'datos_facturacion_de_linea' linea.pk as accion %}
+  {% include "parciales/datos_facturacion.html" %}
 </section>
 {% endif %}
 

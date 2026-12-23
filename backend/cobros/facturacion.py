@@ -35,6 +35,20 @@ def liquidar_relacion(relacion, lineas) -> reglas.Liquidacion:
     return liquidar_lineas(lineas, relaciones.porcentaje_iva_de(relacion))
 
 
+def relacion_de(linea) -> RelacionCobro | None:
+    """La relación con la que se factura la línea (armada) o con la que se facturó; None si va
+    suelta. Una línea que estuvo en una relación descartada o anulada va suelta."""
+    if linea.porcentaje_iva is not None:
+        return None
+    if linea.numero_factura:
+        return RelacionCobro.objects.filter(
+            incluidas__linea=linea, numero_factura=linea.numero_factura
+        ).first()
+    return RelacionCobro.objects.filter(
+        incluidas__linea=linea, incluidas__reservada=True
+    ).first()
+
+
 def donde_esta_la_factura(numero: str, *, excepto=()) -> str | None:
     """Dónde está ya registrado ese número de factura (en una línea facturada o pagada)."""
     linea = (
@@ -70,9 +84,12 @@ def facturar_linea(linea, numero, total_factura, *, actor, lleva_iva=True, mostr
         bloqueada = LineaCobro.objects.select_for_update().get(pk=linea.pk)
         if bloqueada.estado != EstadoCobro.POR_FACTURAR:
             raise CobroInvalido("Solo se factura una línea por facturar")
-        cuenta = liquidar_lineas([bloqueada], porcentaje_para(lleva_iva))
+        porcentaje = porcentaje_para(lleva_iva)
+        cuenta = liquidar_lineas([bloqueada], porcentaje)
         reglas.verificar_total(cuenta.total, total_factura, mostrar_valores=mostrar_valores)
         reglas.verificar_numero_libre(numero, donde_esta_la_factura(numero, excepto=[bloqueada.pk]))
+        bloqueada.porcentaje_iva = porcentaje  # su orden se vuelve a imprimir igual
+        bloqueada.save(update_fields=["porcentaje_iva"])
         return operaciones.facturar(bloqueada, numero, actor=actor)
 
 

@@ -157,30 +157,31 @@ def lineas_de(relacion):
     )
 
 
+def fila_de(linea) -> FilaRelacion:
+    """El renglón de una línea, igual en el archivo de la relación y en la orden de facturación. La
+    línea viene de `con_fecha_de_servicio`."""
+    servicio, solicitud = linea.servicio, linea.servicio.solicitud
+    vehiculo = servicio.vehiculo
+    recoger, entregar = puntos_del_servicio(
+        servicio.regreso_de_id is not None, solicitud.origen, solicitud.destino
+    )
+    return FilaRelacion(
+        servicio=servicio.pk,
+        solicitud=solicitud.pk,
+        numero_caso=servicio.referencia_externa,
+        fecha_servicio=linea.fecha_servicio,
+        tipo_servicio=solicitud.get_tipo_display(),
+        placa=vehiculo.placa,
+        vin=vehiculo.vin,
+        numero_bodega=vehiculo.numero_bodega,
+        vehiculo=" ".join(p for p in (vehiculo.marca, vehiculo.linea) if p),
+        origen=recoger,
+        destino=entregar,
+        valor=linea.valor,
+    )
+
+
 def datos_para_exportar(relacion) -> DatosRelacion:
-    filas = []
-    for linea in lineas_de(relacion):
-        servicio, solicitud = linea.servicio, linea.servicio.solicitud
-        vehiculo = servicio.vehiculo
-        recoger, entregar = puntos_del_servicio(
-            servicio.regreso_de_id is not None, solicitud.origen, solicitud.destino
-        )
-        filas.append(
-            FilaRelacion(
-                servicio=servicio.pk,
-                solicitud=solicitud.pk,
-                numero_caso=servicio.referencia_externa,
-                fecha_servicio=linea.fecha_servicio,
-                tipo_servicio=solicitud.get_tipo_display(),
-                placa=vehiculo.placa,
-                vin=vehiculo.vin,
-                numero_bodega=vehiculo.numero_bodega,
-                vehiculo=" ".join(p for p in (vehiculo.marca, vehiculo.linea) if p),
-                origen=recoger,
-                destino=entregar,
-                valor=linea.valor,
-            )
-        )
     return DatosRelacion(
         numero=relacion.pk,
         pagador=relacion.pagador.nombre,
@@ -188,7 +189,7 @@ def datos_para_exportar(relacion) -> DatosRelacion:
         desde=relacion.desde,
         hasta=relacion.hasta,
         numero_factura=relacion.numero_factura,
-        filas=tuple(filas),
+        filas=tuple(fila_de(linea) for linea in lineas_de(relacion)),
         porcentaje_iva=porcentaje_iva_de(relacion),
     )
 

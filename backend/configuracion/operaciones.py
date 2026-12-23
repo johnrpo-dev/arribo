@@ -5,8 +5,10 @@ lo guardado y deja un registro de historial por cada campo que cambió (quién, 
 y nuevo), todo en la misma transacción.
 """
 from datetime import time
+from pathlib import Path
 
 from django.db import transaction
+from django.db.models.fields.files import FieldFile
 
 from panel.roles import ADMINISTRADOR, CONDUCTOR, FACTURACION, LOGISTICA, roles_de
 
@@ -26,6 +28,8 @@ def _texto(valor) -> str:
         return "Sí" if valor else "No"
     if isinstance(valor, time):
         return valor.strftime("%H:%M")
+    if isinstance(valor, FieldFile):
+        return Path(valor.name).name if valor else ""
     return str(valor)
 
 
