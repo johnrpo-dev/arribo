@@ -16,7 +16,7 @@ from solicitudes.disponibilidad import disponibilidad_de_conductores, motivos_de
 from solicitudes.models import EstadoRegistro, EventoEstado, Servicio, TipoServicio
 from solicitudes.operaciones import ConductorBloqueado, MismoConductor
 
-from ..conftest import crear_solicitud
+from ..conftest import crear_solicitud, texto_visible
 
 pytestmark = pytest.mark.django_db
 
@@ -517,8 +517,9 @@ def test_detalle_y_tablero_distinguen_el_regreso_de_la_ida(client, logistica, cl
     assert f"{regreso_marcado}Regreso del N.º {ida.pk} (destino a origen)</span>" in detalle
     assert '<tr class="fila--regreso">' in detalle
     assert timezone.localtime(regreso_en).strftime("%d/%m/%Y %H:%M") in detalle
-    assert f"N.º {ida.pk} · ASD345 · ida" in detalle
-    assert f"N.º {regreso.pk} · ASD345 · {regreso_marcado}regreso</span>" in detalle
+    leido = texto_visible(detalle)
+    assert f"ASD345 N.º {ida.pk} · ida" in leido
+    assert f"ASD345 N.º {regreso.pk} · regreso" in leido
 
     tablero = client.get("/").content.decode()
     assert tablero.count(f"{regreso_marcado}regreso</span>") == 1  # en la ronda de Ana

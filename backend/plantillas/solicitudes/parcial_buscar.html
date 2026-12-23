@@ -2,8 +2,8 @@
   {% if filtro %}<input type="hidden" name="filtro" value="{{ filtro }}">{% endif %}
   <label class="oculto" for="buscar-solicitud">Buscar solicitud</label>
   <div class="buscador-fila">
-    <input type="search" id="buscar-solicitud" name="q" value="{{ texto|default:'' }}" placeholder="Buscar solicitud" aria-describedby="buscar-solicitud-ayuda">
-    <button type="submit" class="boton boton--secundario">Buscar</button>
+    <input type="search" id="buscar-solicitud" name="q" value="{{ texto|default:'' }}" placeholder="{% if corto %}Placa, cliente, cédula, factura…{% else %}Buscar solicitud{% endif %}" aria-describedby="buscar-solicitud-ayuda">
+    <button type="submit" class="boton">Buscar</button>
   </div>
-  <p class="ayuda" id="buscar-solicitud-ayuda">Cédula, NIT, teléfono o nombre del cliente, placa, VIN, número de solicitud o de caso, conductor, placa de la grúa, número de factura o fecha (18/11/2026).</p>
+  <p class="{% if corto %}oculto{% else %}ayuda{% endif %}" id="buscar-solicitud-ayuda">Cédula, NIT, teléfono o nombre del cliente, placa, VIN, número de solicitud o de caso, conductor, placa de la grúa, número de factura o fecha (18/11/2026).</p>
 </form>

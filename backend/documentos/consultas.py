@@ -205,6 +205,7 @@ class Resumen:
     texto: str  # "Vencido", "Falta", "Por vencer" o "Al día"
     clase: str  # etiqueta de estado de arribo.css
     documentos: tuple[str, ...]  # nombres de los tipos en ese estado (vacío si al día)
+    estado: EstadoDocumento = EstadoDocumento.VIGENTE
 
 
 def resumen(estados: Iterable[EstadoDeTipo]) -> Resumen:
@@ -213,5 +214,5 @@ def resumen(estados: Iterable[EstadoDeTipo]) -> Resumen:
     for grave in GRAVEDAD:
         nombres = tuple(e.tipo.nombre for e in estados if e.estado == grave)
         if nombres:
-            return Resumen(TEXTO_RESUMEN[grave], CLASE_DE_ESTADO[grave], nombres)
+            return Resumen(TEXTO_RESUMEN[grave], CLASE_DE_ESTADO[grave], nombres, grave)
     return Resumen("Al día", CLASE_DE_ESTADO[EstadoDocumento.VIGENTE], ())

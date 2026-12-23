@@ -241,7 +241,7 @@ def test_el_tablero_evalua_al_cargarse_y_lleva_a_la_solicitud(client, logistica,
     assert "Servicio sin asignar" in html
     assert f"Servicio N.º {servicio.pk}" in html
     assert f'href="/solicitudes/{servicio.solicitud_id}/"' in html
-    assert "Se cierra sola cuando se atiende." in html
+    assert "Las que no tienen «Marcar resuelta» se cierran solas cuando se atienden." in html
     assert f'action="/alertas/{alerta.pk}/resolver/"' not in html
 
 

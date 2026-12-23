@@ -12,11 +12,14 @@
 {% endif %}
 
 <section class="bloque" aria-labelledby="t-conductores">
-  <h2 class="titulo-seccion" id="t-conductores">Conductores</h2>
+  <div class="cabecera-pagina cabecera-seccion">
+    <h2 class="titulo-seccion" id="t-conductores">Conductores</h2>
+    <a class="boton" href="{% url 'nuevo_conductor' %}">Nuevo conductor</a>
+  </div>
   <p class="ayuda">Para instalar la app en el celular de un conductor, muéstrele el código QR de la <a href="{% url 'descargar_app' %}">página de descarga</a>.</p>
   {% if conductores %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">Nombre</th>
@@ -28,14 +31,14 @@
         </tr>
       </thead>
       <tbody>
-        {% for conductor, grua, acceso, documentos in conductores %}
+        {% for conductor, grua, acceso, documentos, grua_bloqueada in conductores %}
         <tr>
           <th scope="row"><a href="{% url 'conductor_personal' conductor.pk %}">{{ conductor.nombre }}</a></th>
-          <td class="cifra">{{ conductor.celular }}</td>
-          <td>{% if grua %}{{ grua.placa }}{% else %}<span class="texto-secundario">Sin grúa</span>{% endif %}</td>
-          <td>{% include "flota/parcial_resumen.html" with resumen=documentos %}</td>
-          <td>{% if acceso == "Puede entrar" %}{{ acceso }}{% else %}<span class="texto-secundario">{{ acceso }}</span>{% endif %}</td>
-          <td>{% if conductor.activo %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
+          <td class="cifra" data-titulo="Celular">{{ conductor.celular }}</td>
+          <td data-titulo="Grúa"><div>{% if grua %}<span class="placa placa--grua">{{ grua.placa }}</span>{% if grua_bloqueada %}<br><span class="aviso-corto">Bloqueado por su grúa: {{ grua_bloqueada }}</span>{% endif %}{% else %}<span class="texto-secundario">Sin grúa</span>{% endif %}</div></td>
+          <td data-titulo="Documentos"><div>{% include "flota/parcial_resumen.html" with resumen=documentos %}</div></td>
+          <td data-titulo="App">{% if acceso == "Puede entrar" %}{{ acceso }}{% else %}<span class="texto-secundario">{{ acceso }}</span>{% endif %}</td>
+          <td data-titulo="Activo">{% if conductor.activo %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -44,16 +47,16 @@
   {% else %}
   <div class="vacio"><p>No hay conductores registrados.</p></div>
   {% endif %}
-  <div class="acciones">
-    <a class="boton boton--principal" href="{% url 'nuevo_conductor' %}">Nuevo conductor</a>
-  </div>
 </section>
 
 <section class="bloque" aria-labelledby="t-gruas">
-  <h2 class="titulo-seccion" id="t-gruas">Grúas</h2>
+  <div class="cabecera-pagina cabecera-seccion">
+    <h2 class="titulo-seccion" id="t-gruas">Grúas</h2>
+    <a class="boton" href="{% url 'nueva_grua' %}">Nueva grúa</a>
+  </div>
   {% if gruas %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">Placa</th>
@@ -67,12 +70,12 @@
       <tbody>
         {% for grua, documentos in gruas %}
         <tr>
-          <th scope="row"><a href="{% url 'editar_grua' grua.pk %}">{{ grua.placa }}</a></th>
-          <td>{{ grua.descripcion|default:"—" }}</td>
-          <td>{{ grua.get_capacidad_display }}</td>
-          <td>{{ grua.get_estado_operativo_display }}</td>
-          <td>{% include "flota/parcial_resumen.html" with resumen=documentos %}</td>
-          <td>{% if grua.activa %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
+          <th scope="row"><a class="vehiculo" href="{% url 'editar_grua' grua.pk %}"><span class="placa placa--grua">{{ grua.placa }}</span></a></th>
+          <td data-titulo="Descripción">{{ grua.descripcion|default:"—" }}</td>
+          <td data-titulo="Capacidad">{{ grua.get_capacidad_display }}</td>
+          <td data-titulo="Estado">{{ grua.get_estado_operativo_display }}</td>
+          <td data-titulo="Documentos"><div>{% include "flota/parcial_resumen.html" with resumen=documentos %}</div></td>
+          <td data-titulo="Activa">{% if grua.activa %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -81,16 +84,16 @@
   {% else %}
   <div class="vacio"><p>No hay grúas registradas.</p></div>
   {% endif %}
-  <div class="acciones">
-    <a class="boton boton--principal" href="{% url 'nueva_grua' %}">Nueva grúa</a>
-  </div>
 </section>
 
 <section class="bloque" aria-labelledby="t-usuarios">
-  <h2 class="titulo-seccion" id="t-usuarios">Usuarios de oficina</h2>
+  <div class="cabecera-pagina cabecera-seccion">
+    <h2 class="titulo-seccion" id="t-usuarios">Usuarios de oficina</h2>
+    <a class="boton" href="{% url 'nuevo_usuario' %}">Nuevo usuario</a>
+  </div>
   {% if usuarios %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">Nombre</th>
@@ -103,9 +106,9 @@
         {% for u, rol in usuarios %}
         <tr>
           <th scope="row"><a href="{% url 'usuario_personal' u.pk %}">{{ u.get_full_name|default:u.get_username }}</a></th>
-          <td>{{ u.get_username }}</td>
-          <td>{{ rol }}</td>
-          <td>{% if u.is_active %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
+          <td data-titulo="Usuario">{{ u.get_username }}</td>
+          <td data-titulo="Rol">{{ rol }}</td>
+          <td data-titulo="Activo">{% if u.is_active %}Sí{% else %}<span class="texto-secundario">No</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -114,16 +117,13 @@
   {% else %}
   <div class="vacio"><p>No hay usuarios de oficina.</p></div>
   {% endif %}
-  <div class="acciones">
-    <a class="boton boton--principal" href="{% url 'nuevo_usuario' %}">Nuevo usuario</a>
-  </div>
 </section>
 
 <section class="bloque" aria-labelledby="t-tipos">
   <h2 class="titulo-seccion" id="t-tipos">Tipos de documento</h2>
   <p class="ayuda">Qué documentos se exigen a los conductores y a las grúas, y con cuántos días de anticipación se avisa. Estado de los documentos al {{ hoy|date:"d/m/Y" }}.</p>
   <div class="acciones">
-    <a class="boton boton--secundario" href="{% url 'tipos_documento' %}">Tipos de documento</a>
+    <a class="boton" href="{% url 'tipos_documento' %}">Tipos de documento</a>
   </div>
 </section>
 {% endblock %}

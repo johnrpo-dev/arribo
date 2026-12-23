@@ -50,6 +50,22 @@ void main() {
         expect(contraste(paleta.textoSecundario, paleta.fondo), greaterThanOrEqualTo(7.0));
       });
 
+      test('la banda de cada estado va oscura con el texto claro, y se lee (7:1)', () {
+        for (final estado in estados) {
+          final banda = paleta.bandaDe(estado);
+          expect(contraste(banda.texto, banda.fondo), greaterThanOrEqualTo(7.0), reason: estado);
+          expect(
+            banda.fondo.computeLuminance(),
+            lessThan(banda.texto.computeLuminance()),
+            reason: estado,
+          );
+        }
+      });
+
+      test('el acento se lee (7:1) en las tarjetas y en los botones con borde', () {
+        expect(contraste(paleta.acento, paleta.superficie), greaterThanOrEqualTo(7.0));
+      });
+
       test('el aviso sobre su fondo tiene contraste de al menos 7:1', () {
         expect(contraste(paleta.aviso, paleta.avisoFondo), greaterThanOrEqualTo(7.0));
       });
@@ -60,6 +76,16 @@ void main() {
       });
     });
   }
+
+  test('la placa y la marca se leen (7:1) y son iguales en claro y oscuro', () {
+    expect(contraste(colorPlacaTexto, colorPlacaFondo), greaterThanOrEqualTo(7.0));
+    expect(contraste(colorSobreMarca, colorMarca), greaterThanOrEqualTo(7.0));
+    for (final brillo in Brightness.values) {
+      final barra = temaArribo(brillo).appBarTheme;
+      expect(barra.backgroundColor, colorMarca);
+      expect(barra.foregroundColor, colorSobreMarca);
+    }
+  });
 
   test('en el tema oscuro, el texto de los botones llenos y de error se lee (7:1)', () {
     final esquema = temaArribo(Brightness.dark).colorScheme;

@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block titulo %}Relaciones de cobro{% endblock %}
 {% block contenido %}
-<p class="texto-secundario"><a href="{% url 'cobros' %}">← Cobros</a></p>
-<div class="cabecera-pagina">
-  <h1 class="titulo-pagina">Relaciones de cobro</h1>
-</div>
+<p class="migas"><a href="{% url 'cobros' %}">← Cobros</a></p>
+<h1 class="titulo-pagina">Relaciones de cobro</h1>
 <p class="ayuda">Una relación junta las líneas por facturar de un pagador en unas fechas, para mandárselas en un archivo y facturarlas con un solo número. Mientras está armada, sus líneas no se facturan sueltas ni entran en otra relación.</p>
 
 <section class="bloque" aria-labelledby="t-armar">
   <h2 class="titulo-seccion" id="t-armar">Armar una relación</h2>
   {% if hay_pagadores %}
-  <form method="get" action="{% url 'relaciones_cobro' %}" class="tarjeta">
+  <form method="get" action="{% url 'relaciones_cobro' %}" class="tarjeta tarjeta--campos">
     {% for error in formulario.non_field_errors %}<p class="aviso aviso--error">{{ error }}</p>{% endfor %}
-    {% include "parciales/campo.html" with campo=formulario.pagador %}
-    {% include "parciales/campo.html" with campo=formulario.desde %}
-    {% include "parciales/campo.html" with campo=formulario.hasta %}
+    <div class="fila-campos">
+      {% include "parciales/campo.html" with campo=formulario.pagador %}
+      {% include "parciales/campo.html" with campo=formulario.desde %}
+      {% include "parciales/campo.html" with campo=formulario.hasta %}
+    </div>
     <button type="submit" class="boton">Ver qué líneas entran</button>
   </form>
   {% else %}
@@ -25,7 +25,7 @@
   <h3 class="titulo-seccion">{{ vista_previa.datos.pagador.nombre }}, del {{ vista_previa.datos.desde|date:"d/m/Y" }} al {{ vista_previa.datos.hasta|date:"d/m/Y" }}</h3>
   {% if vista_previa.lineas %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">Servicio</th>
@@ -33,18 +33,18 @@
           <th scope="col">Fecha</th>
           <th scope="col">Vehículo</th>
           <th scope="col">Tipo</th>
-          <th scope="col">Valor</th>
+          <th scope="col" class="numero">Valor</th>
         </tr>
       </thead>
       <tbody>
         {% for linea, valor in vista_previa.lineas %}
         <tr>
-          <td><a href="{% url 'linea_cobro' linea.pk %}">N.º {{ linea.servicio_id }}</a></td>
-          <td>{{ linea.servicio.referencia_externa|default:"—" }}</td>
-          <td>{{ linea.fecha_servicio|date:"d/m/Y" }}</td>
-          <td>{{ linea.servicio.vehiculo }}</td>
-          <td>{{ linea.servicio.solicitud.get_tipo_display }}</td>
-          <td class="dinero">{{ valor }}</td>
+          <th scope="row"><a class="numero-fila" href="{% url 'linea_cobro' linea.pk %}">N.º {{ linea.servicio_id }}</a></th>
+          <td data-titulo="Número de caso">{{ linea.servicio.referencia_externa|default:"—" }}</td>
+          <td data-titulo="Fecha">{{ linea.fecha_servicio|date:"d/m/Y" }}</td>
+          <td data-titulo="Vehículo">{% include "parciales/vehiculo.html" with vehiculo=linea.servicio.vehiculo %}</td>
+          <td data-titulo="Tipo">{{ linea.servicio.solicitud.get_tipo_display }}</td>
+          <td class="dinero" data-titulo="Valor">{{ valor }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -53,19 +53,21 @@
       </tfoot>
     </table>
   </div>
-  <form method="post" action="{% url 'armar_relacion' %}">
+  <form method="post" action="{% url 'armar_relacion' %}" class="formulario bloque">
     {% csrf_token %}
     <input type="hidden" name="pagador" value="{{ vista_previa.datos.pagador.pk }}">
     <input type="hidden" name="desde" value="{{ vista_previa.datos.desde|date:'Y-m-d' }}">
     <input type="hidden" name="hasta" value="{{ vista_previa.datos.hasta|date:'Y-m-d' }}">
     <fieldset class="grupo-opciones{% if vista_previa.formulario_armar.lleva_iva.errors %} campo--error{% endif %}">
       <legend>¿Lleva IVA?</legend>
+      <div class="opciones-cortas">
       {% for opcion in vista_previa.formulario_armar.lleva_iva %}
       <label class="opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
       {% endfor %}
+      </div>
       {% for error in vista_previa.formulario_armar.lleva_iva.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
     </fieldset>
-    <button type="submit" class="boton boton--principal">Armar la relación</button>
+    <div><button type="submit" class="boton boton--principal">Armar la relación</button></div>
   </form>
   {% else %}
   <p class="texto-secundario">No hay líneas por facturar de ese pagador en esas fechas.</p>
@@ -80,14 +82,14 @@
   <h2 class="titulo-seccion" id="t-lista">Relaciones</h2>
   {% if relaciones %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">N.º</th>
           <th scope="col">Pagador</th>
           <th scope="col">Fechas</th>
-          <th scope="col">Líneas</th>
-          <th scope="col">Total</th>
+          <th scope="col" class="numero">Líneas</th>
+          <th scope="col" class="numero">Total</th>
           <th scope="col">Estado</th>
           <th scope="col">Factura</th>
         </tr>
@@ -95,13 +97,13 @@
       <tbody>
         {% for relacion, total in relaciones %}
         <tr>
-          <td><a href="{% url 'relacion_cobro' relacion.pk %}">N.º {{ relacion.pk }}</a></td>
-          <td>{{ relacion.pagador.nombre }}</td>
-          <td>{{ relacion.desde|date:"d/m/Y" }} – {{ relacion.hasta|date:"d/m/Y" }}</td>
-          <td>{{ relacion.cuantas }}</td>
-          <td class="dinero">{{ total }}</td>
-          <td><span class="cobro cobro--{{ relacion.estado }}">{{ relacion.estado_etiqueta }}</span></td>
-          <td>{{ relacion.numero_factura|default:"—" }}</td>
+          <th scope="row"><a class="numero-fila" href="{% url 'relacion_cobro' relacion.pk %}">N.º {{ relacion.pk }}</a></th>
+          <td data-titulo="Pagador">{{ relacion.pagador.nombre }}</td>
+          <td data-titulo="Fechas">{{ relacion.desde|date:"d/m/Y" }} – {{ relacion.hasta|date:"d/m/Y" }}</td>
+          <td class="numero" data-titulo="Líneas">{{ relacion.cuantas }}</td>
+          <td class="dinero" data-titulo="Total">{{ total }}</td>
+          <td data-titulo="Estado"><span class="cobro cobro--{{ relacion.estado }}">{{ relacion.estado_etiqueta }}</span></td>
+          <td data-titulo="Factura">{{ relacion.numero_factura|default:"—" }}</td>
         </tr>
         {% endfor %}
       </tbody>

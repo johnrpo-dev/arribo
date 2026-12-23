@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from alertas.operaciones import alertas_para_tablero
 from configuracion.models import configuracion_vigente
-from nucleo.estados import Estado
+from nucleo.estados import Estado, a_bordo
 from nucleo.trayecto import hora_programada, puntos_del_servicio
 from solicitudes import consultas
 from solicitudes.disponibilidad import Disponibilidad, disponibilidad_de_conductores
@@ -53,8 +53,15 @@ class TarjetaConductor:
         return self.disponibilidad.montados
 
     @property
+    def puestos(self) -> list[Servicio | None]:
+        """Un lugar por cada puesto de la grúa: el servicio que lo ocupa o None si está libre. Si
+        lleva más de los que caben (alerta de capacidad), salen todos."""
+        ocupados = [s for s in self.servicios if a_bordo(s.como_nucleo())]
+        return ocupados + [None] * (self.capacidad - len(ocupados))
+
+    @property
     def ocupacion(self) -> int:
-        """Porcentaje de la grúa ocupado por vehículos montados (para la barra)."""
+        """Porcentaje de la grúa ocupado por vehículos montados."""
         if not self.capacidad:
             return 0
         return min(100, round(100 * self.montados / self.capacidad))

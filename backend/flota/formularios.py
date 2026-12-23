@@ -115,6 +115,10 @@ class FormularioDatosConductor(_DatosConductor):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["grua"].queryset = _opciones_de_grua()
+        self.fields["celular"].help_text = (
+            "Con el que entra a la app. Si lo cambia, desde su próximo ingreso entra con el nuevo; "
+            "el PIN no cambia."
+        )
 
 
 class FormularioNuevoConductor(_ConPin, _DatosConductor):
@@ -159,6 +163,11 @@ class _ConContrasena(forms.Form):
         return datos
 
 
+AYUDA_DE_ROL = (
+    "Logística: solicitudes y asignación. Facturación: cobros. Administrador: todo el panel."
+)
+
+
 class FormularioNuevoUsuario(_ConContrasena):
     nombre = forms.CharField(label="Nombre", max_length=150)
     usuario = forms.CharField(
@@ -167,7 +176,7 @@ class FormularioNuevoUsuario(_ConContrasena):
         widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none"}),
         help_text="Con el que entra al panel. Letras, números y los signos . @ + - _ (sin espacios).",
     )
-    rol = forms.ChoiceField(label="Rol", choices=OPCIONES_DE_ROL)
+    rol = forms.ChoiceField(label="Rol", choices=OPCIONES_DE_ROL, help_text=AYUDA_DE_ROL)
 
     field_order = ("nombre", "usuario", "contrasena", "contrasena_confirmacion", "rol")
 
@@ -209,7 +218,7 @@ class FormularioContrasena(_ConContrasena):
 
 
 class FormularioRol(forms.Form):
-    rol = forms.ChoiceField(label="Rol", choices=OPCIONES_DE_ROL)
+    rol = forms.ChoiceField(label="Rol", choices=OPCIONES_DE_ROL, help_text=AYUDA_DE_ROL)
 
 
 class FormularioGrua(forms.ModelForm):

@@ -1931,3 +1931,31 @@ Ninguno todavía.
   (123456, 654321). La regla está en `nucleo/ingreso.py` (`validar_pin_nuevo`).
 - Los PIN que ya existían siguen sirviendo. Se guardan cifrados: no se puede ver cuáles son fáciles.
 - **Cómo probar (1 minuto):** Flota y personal → un conductor → Cambiar PIN → 123456: no lo deja.
+
+### Rediseño del panel y de la app (22/12/2026) · Pedido por el dueño
+
+- **La idea:** un centro de control vial. La placa es lo primero que se ve de cada vehículo y se dibuja
+  como placa (amarilla la del vehículo, blanca la de la grúa; el VIN y el número de bodega van en una
+  caja neutra, porque no son placas). El rojo queda para lo que hay que atender y el azul para lo que
+  se puede tocar. Panel y app comparten marca y colores.
+- **Tablero:** los pendientes en filas con la espera en grande, el trayecto y el conductor a la
+  derecha. Cada conductor muestra los puestos de su grúa y qué vehículo va en cada uno. Los borradores
+  pasaron al final. La búsqueda queda por fuera de lo que se recarga cada minuto (antes se podía
+  borrar lo que se estaba escribiendo).
+- **Resto del panel:** formularios por secciones con el botón Guardar siempre a la vista; menú con
+  íconos que marca la sección también en sus páginas internas; en el celular las tablas se leen como
+  fichas, sin deslizar de lado; Panel del dueño con Hoy, Ayer, Últimos 7 días y Este mes.
+- **Corregido de paso:** en Flota, un conductor bloqueado por un documento vencido de su grúa salía «Al
+  día»; ahora dice «Bloqueado por su grúa» y cuál documento. Las ayudas de los campos no las leía un
+  lector de pantalla.
+- **App:** el servicio activo muestra en grande la placa, a dónde va ahora y el botón «Marcar» sin tener que
+  bajar la pantalla; el otro lugar va resumido. Las fotos tienen casillas numeradas, así se ve cuántas
+  faltan, y la X para quitarlas quedó a la vista. El ingreso lleva la marca. En claro y en oscuro.
+- **CSS nuevo (justificación):** se rehízo `arribo.css`, porque lo anterior no tenía placa, trayecto,
+  puestos ni fichas para celular. Los componentes están en `/estilos/`. Sin dependencias nuevas, sin
+  descargar letras ni íconos.
+- **No cambió:** ninguna regla de negocio, permiso, dato ni la API de la app.
+- **Cómo probar (5 minutos):** 1) Abra el tablero y asigne un servicio desde la fila. 2) Mire los
+  puestos de cada grúa a la derecha. 3) Nueva solicitud: baje y suba, Guardar sigue a la vista. 4) Abra
+  el panel en el celular: Solicitudes y Cobros se leen sin deslizar. 5) La app necesita instalar el APK
+  nuevo para verse así.

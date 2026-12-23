@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}Sin acceso{% endblock %}
 {% block cuerpo %}
-<main id="contenido" class="ingreso" tabindex="-1">
-  <h1 class="ingreso-marca"><span class="marca-logo" aria-hidden="true">A</span> Arribo</h1>
+<main id="contenido" class="acceso" tabindex="-1">
+  {% include "parciales/marca.html" %}
+  <div class="acceso-cuerpo">
   <div class="ingreso-formulario">
-    <h2 class="titulo-seccion">Sin acceso a esta página</h2>
+    <h1 class="titulo-pagina">Sin acceso a esta página</h1>
     <p>Su usuario no tiene permiso para abrir esta sección del panel.</p>
     <p class="texto-secundario">Si es conductor, use la app del celular. Si cree que es un error, pida al administrador que revise su rol.</p>
     {% if user.is_authenticated %}
@@ -16,6 +17,7 @@
       </form>
     </div>
     {% endif %}
+  </div>
   </div>
 </main>
 {% endblock %}

@@ -19,6 +19,7 @@ import 'package:arribo_conductor/fotos/camara.dart';
 import 'package:arribo_conductor/fotos/foto.dart';
 import 'package:arribo_conductor/fotos/subidor_fotos.dart';
 import 'package:arribo_conductor/ingreso/sesion.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -390,6 +391,71 @@ void main() {
       await marcar(tester);
       expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
     });
+  });
+
+  group('el botón que manda', () {
+    final tomar = find.byKey(const Key('tomar-foto'));
+    final confirmar = find.byKey(const Key('confirmar'));
+
+    testWidgets('mientras falten fotos es "Tomar foto"; con todas, "Marcar Recogido"', (
+      tester,
+    ) async {
+      await abrirPaso(tester);
+      await tomarFotos(tester, 3);
+      expect(tester.widget(tomar), isA<FilledButton>());
+      expect(tester.widget(confirmar), isA<OutlinedButton>());
+
+      await tomarFotos(tester, 1);
+      expect(tester.widget(tomar), isA<OutlinedButton>());
+      expect(tester.widget(confirmar), isA<FilledButton>());
+
+      // Al quitar una, vuelve a mandar la cámara.
+      await tocar(tester, find.byType(MiniaturaFoto).first);
+      await tocar(tester, find.text('Quitar foto'));
+      expect(tester.widget(tomar), isA<FilledButton>());
+      expect(tester.widget(confirmar), isA<OutlinedButton>());
+    });
+
+    testWidgets('los dos miden 64 dp o más y siempre se pueden tocar', (tester) async {
+      await abrirPaso(tester);
+      for (final boton in [tomar, confirmar]) {
+        expect(tester.getSize(boton).height, greaterThanOrEqualTo(64));
+        expect(tester.widget<ButtonStyleButton>(boton).enabled, isTrue);
+      }
+    });
+
+    testWidgets('al tocar Marcar sin las fotos, lo que falta queda a la vista', (tester) async {
+      await abrirPaso(tester);
+      // Un celular pequeño con letra grande: el mensaje queda más abajo de lo que se ve.
+      celularConTextoGrande(tester);
+      await tester.pumpAndSettle();
+
+      await marcar(tester);
+
+      final mensaje = tester.getRect(find.byKey(const Key('faltantes')));
+      expect(mensaje.bottom, lessThanOrEqualTo(tester.getRect(confirmar).top));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('la etiqueta del nombre se lee completa y TalkBack la dice con el campo', (
+    tester,
+  ) async {
+    final semantica = tester.ensureSemantics();
+    await abrirPaso(tester);
+    celularConTextoGrande(tester);
+    await tester.pumpAndSettle();
+
+    final etiqueta = find.text('Nombre de quien entrega el vehículo');
+    final parrafo = tester.renderObject<RenderParagraph>(
+      find.descendant(of: etiqueta, matching: find.byType(RichText)),
+    );
+    expect(parrafo.didExceedMaxLines, isFalse);
+    expect(
+      tester.getSemantics(find.byKey(const Key('nombre-quien'))),
+      isSemantics(label: 'Nombre de quien entrega el vehículo', isTextField: true),
+    );
+    semantica.dispose();
   });
 
   group('la cámara', () {

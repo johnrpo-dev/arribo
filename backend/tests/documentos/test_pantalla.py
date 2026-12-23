@@ -118,6 +118,9 @@ def test_la_lista_resume_los_documentos_de_cada_uno_con_las_etiquetas_de_estado(
     sin_licencia = fila_de(html, f'href="/flota/conductores/{beto.pk}/"')
     assert '<span class="estado estado--pendiente_asignar">Falta</span>' in sin_licencia
     assert "Licencia de conducción" in sin_licencia
+    # Ana tiene lo suyo al día, pero su grúa no: no recibe servicios nuevos y la lista lo dice.
+    assert "Bloqueado por su grúa: SOAT" in al_dia
+    assert "Bloqueado por su grúa" not in sin_licencia  # la de Beto solo está por vencer
 
 
 def test_la_pagina_de_la_grua_muestra_cada_documento_y_enlaza_a_registrarlo(

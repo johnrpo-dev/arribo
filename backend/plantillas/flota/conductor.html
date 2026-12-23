@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block titulo %}{{ conductor.nombre }}{% endblock %}
 {% block contenido %}
+<p class="migas"><a href="{% url 'flota' %}">← Flota y personal</a></p>
 <h1 class="titulo-pagina">{{ conductor.nombre }}</h1>
 
 <div class="tabla-contenedor">
   <table class="tabla">
     <tbody>
       <tr><th scope="row">Celular</th><td class="cifra">{{ conductor.celular }}</td></tr>
-      <tr><th scope="row">Grúa</th><td>{% if grua %}{{ grua.placa }} ({{ grua.get_capacidad_display }}){% else %}<span class="texto-secundario">Sin grúa</span>{% endif %}</td></tr>
+      <tr><th scope="row">Grúa</th><td>{% if grua %}<span class="placa placa--grua">{{ grua.placa }}</span> ({{ grua.get_capacidad_display }}){% else %}<span class="texto-secundario">Sin grúa</span>{% endif %}</td></tr>
       <tr><th scope="row">PIN de la app</th><td>{% if conductor.tiene_pin %}Fijado{% else %}<span class="texto-secundario">Sin fijar</span>{% endif %}</td></tr>
       <tr><th scope="row">Activo</th><td>{% if conductor.activo %}Sí{% else %}No{% endif %}</td></tr>
       <tr><th scope="row">App</th><td>{{ acceso }}</td></tr>
@@ -23,7 +24,7 @@
     {% include "flota/_errores.html" with formulario=formulario_datos %}
     <div class="fila-campos">
       {% include "parciales/campo.html" with campo=formulario_datos.nombre %}
-      {% include "parciales/campo.html" with campo=formulario_datos.celular ayuda="Con el que entra a la app. Si lo cambia, desde su próximo ingreso entra con el nuevo; el PIN no cambia." %}
+      {% include "parciales/campo.html" with campo=formulario_datos.celular %}
     </div>
     {% include "parciales/campo.html" with campo=formulario_datos.grua %}
     {% if not formulario_datos.fields.grua.queryset.exists %}<p class="ayuda">No hay grúas activas. <a href="{% url 'nueva_grua' %}">Crear una grúa</a>.</p>{% endif %}
@@ -81,8 +82,4 @@
   </form>
   {% endif %}
 </section>
-
-<div class="acciones">
-  <a class="boton boton--secundario" href="{% url 'flota' %}">Volver a Flota y personal</a>
-</div>
 {% endblock %}

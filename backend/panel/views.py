@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 from alertas.evaluacion import evaluar
 from alertas.models import Alerta
 from alertas.operaciones import resolver_alerta
-from panel.dueno import datos_del_panel
+from panel.dueno import datos_del_panel, rangos_rapidos
 from panel.formularios import FormularioIngreso, FormularioPeriodo
 from panel.roles import ADMINISTRADOR, LOGISTICA, ROLES_DEL_PANEL, requiere_rol, tiene_rol
 from panel.secciones import SECCIONES, secciones_para
@@ -71,6 +71,7 @@ def panel_dueno(request):
     datos = datos_del_panel(desde, hasta, hoy)
     datos["formulario"] = formulario
     datos["es_hoy"] = desde == hasta == hoy
+    datos["rangos"] = rangos_rapidos(hoy)
     return render(request, "panel/dueno.html", datos)
 
 

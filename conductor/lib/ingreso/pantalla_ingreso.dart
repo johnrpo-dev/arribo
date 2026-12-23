@@ -17,6 +17,9 @@ import '../tema.dart';
 import '../version.dart';
 import 'sesion.dart';
 
+/// Campos más altos que los demás de la app: aquí solo hay dos.
+const _margenDeCampo = EdgeInsets.symmetric(horizontal: 16, vertical: 21);
+
 final _seisDigitos = RegExp(r'^\d{6}$');
 
 /// Vacío si el PIN sirve; si no, el texto del error.
@@ -144,135 +147,244 @@ class _PantallaIngresoState extends State<PantallaIngreso> {
     final textos = Theme.of(context).textTheme;
     final aviso = widget.sesion.aviso;
     final bloqueadoHasta = _bloqueadoHasta;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: AutofillGroup(
-                child: Form(
-                  key: _formulario,
+    final discreto = textos.bodySmall?.copyWith(
+      fontSize: 14,
+      color: context.colores.textoSecundario,
+    );
+    final relleno = MediaQuery.paddingOf(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // La hora y la batería, claras sobre el bloque oscuro de la marca.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Column(
+          children: [
+            // Debajo de la barra del sistema, fijo: al desplazarse, el contenido no queda detrás.
+            Container(height: relleno.top, color: colorMarca),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Arribo', style: textos.headlineSmall),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Ingrese con su número de celular y el PIN de 6 dígitos que le dio logística.',
-                        style: textos.bodyLarge?.copyWith(color: context.colores.textoSecundario),
-                      ),
-                      const SizedBox(height: 24),
-                      if (widget.version case final version?)
-                        AvisoDeVersion(revisor: version, abrirEnlace: widget.abrirEnlace),
-                      if (aviso != null) ...[
-                        Recuadro(aviso, tipo: TipoRecuadro.info),
-                        const SizedBox(height: 16),
-                      ],
-                      if (widget.sincronizador case final sincronizador?)
-                        ListenableBuilder(
-                          listenable: sincronizador,
-                          builder: (context, _) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final pendientes in sincronizador.pendientesPorConductor) ...[
-                                Recuadro(
-                                  textoPendientesAlIngresar(pendientes),
-                                  tipo: TipoRecuadro.aviso,
-                                  icono: Icons.cloud_upload_outlined,
+                      const _BloqueDeMarca(),
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                            child: AutofillGroup(
+                              child: Form(
+                                key: _formulario,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      'Ingrese con su número de celular y el PIN de 6 dígitos que le dio logística.',
+                                      style: textos.bodyLarge?.copyWith(
+                                        color: context.colores.textoSecundario,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    if (widget.version case final version?)
+                                      AvisoDeVersion(
+                                        revisor: version,
+                                        abrirEnlace: widget.abrirEnlace,
+                                      ),
+                                    if (aviso != null) ...[
+                                      Recuadro(aviso, tipo: TipoRecuadro.info),
+                                      const SizedBox(height: 16),
+                                    ],
+                                    if (widget.sincronizador case final sincronizador?)
+                                      ListenableBuilder(
+                                        listenable: sincronizador,
+                                        builder: (context, _) => Column(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: [
+                                            for (final pendientes
+                                                in sincronizador.pendientesPorConductor) ...[
+                                              Recuadro(
+                                                textoPendientesAlIngresar(pendientes),
+                                                tipo: TipoRecuadro.aviso,
+                                                icono: Icons.cloud_upload_outlined,
+                                              ),
+                                              const SizedBox(height: 16),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    TextFormField(
+                                      key: const Key('celular'),
+                                      controller: _celular,
+                                      enabled: !_enviando,
+                                      forceErrorText: _errorDeCampo('celular'),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Celular',
+                                        prefixIcon: Icon(Icons.phone_android),
+                                        contentPadding: _margenDeCampo,
+                                      ),
+                                      style: textos.bodyLarge?.copyWith(fontSize: 20),
+                                      keyboardType: TextInputType.phone,
+                                      textInputAction: TextInputAction.next,
+                                      autofillHints: const [AutofillHints.telephoneNumber],
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(RegExp(r'[0-9 +\-]')),
+                                      ],
+                                      validator: validarCelular,
+                                      onFieldSubmitted: (_) => _focoPin.requestFocus(),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    TextFormField(
+                                      key: const Key('pin'),
+                                      controller: _pin,
+                                      focusNode: _focoPin,
+                                      forceErrorText: _errorDeCampo('pin'),
+                                      enabled: !_enviando,
+                                      decoration: InputDecoration(
+                                        labelText: 'PIN',
+                                        helperText: '6 dígitos',
+                                        prefixIcon: const Icon(Icons.lock_outline),
+                                        contentPadding: _margenDeCampo,
+                                        suffixIcon: IconButton(
+                                          tooltip: _verPin ? 'Ocultar el PIN' : 'Mostrar el PIN',
+                                          icon: Icon(
+                                            _verPin ? Icons.visibility_off : Icons.visibility,
+                                          ),
+                                          onPressed: () => setState(() => _verPin = !_verPin),
+                                        ),
+                                      ),
+                                      style: textos.bodyLarge?.copyWith(
+                                        fontSize: 20,
+                                        letterSpacing: 4,
+                                      ),
+                                      keyboardType: TextInputType.number,
+                                      obscureText: !_verPin,
+                                      enableSuggestions: false,
+                                      autocorrect: false,
+                                      textInputAction: TextInputAction.done,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                        LengthLimitingTextInputFormatter(6),
+                                      ],
+                                      validator: validarPin,
+                                      onFieldSubmitted: (_) => _ingresar(),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    if (_error != null) ...[
+                                      Recuadro(_error!, tipo: TipoRecuadro.error),
+                                      const SizedBox(height: 16),
+                                    ],
+                                    FilledButton(
+                                      key: const Key('ingresar'),
+                                      style: estiloBotonPrincipal(context),
+                                      onPressed: _enviando || _bloqueado ? null : _ingresar,
+                                      child: _enviando
+                                          ? const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                SizedBox.square(
+                                                  dimension: 20,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2.5,
+                                                  ),
+                                                ),
+                                                SizedBox(width: 12),
+                                                Flexible(child: Text('Ingresando…')),
+                                              ],
+                                            )
+                                          : Text(
+                                              bloqueadoHasta == null
+                                                  ? 'Ingresar'
+                                                  : 'Espere hasta las ${horaCorta(bloqueadoHasta)}',
+                                              textAlign: TextAlign.center,
+                                            ),
+                                    ),
+                                    const SizedBox(height: 32),
+                                    Text(
+                                      'Versión $versionApp',
+                                      style: discreto,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    Text(
+                                      'Servidor: ${widget.servidor}',
+                                      style: discreto,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 16),
-                              ],
-                            ],
-                          ),
-                        ),
-                      TextFormField(
-                        key: const Key('celular'),
-                        controller: _celular,
-                        enabled: !_enviando,
-                        forceErrorText: _errorDeCampo('celular'),
-                        decoration: const InputDecoration(labelText: 'Celular'),
-                        style: textos.bodyLarge,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +\-]'))],
-                        validator: validarCelular,
-                        onFieldSubmitted: (_) => _focoPin.requestFocus(),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('pin'),
-                        controller: _pin,
-                        focusNode: _focoPin,
-                        forceErrorText: _errorDeCampo('pin'),
-                        enabled: !_enviando,
-                        decoration: InputDecoration(
-                          labelText: 'PIN',
-                          helperText: '6 dígitos',
-                          suffixIcon: IconButton(
-                            tooltip: _verPin ? 'Ocultar el PIN' : 'Mostrar el PIN',
-                            icon: Icon(_verPin ? Icons.visibility_off : Icons.visibility),
-                            onPressed: () => setState(() => _verPin = !_verPin),
-                          ),
-                        ),
-                        style: textos.bodyLarge?.copyWith(letterSpacing: 4),
-                        keyboardType: TextInputType.number,
-                        obscureText: !_verPin,
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.done,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(6),
-                        ],
-                        validator: validarPin,
-                        onFieldSubmitted: (_) => _ingresar(),
-                      ),
-                      const SizedBox(height: 24),
-                      if (_error != null) ...[
-                        Recuadro(_error!, tipo: TipoRecuadro.error),
-                        const SizedBox(height: 16),
-                      ],
-                      FilledButton(
-                        key: const Key('ingresar'),
-                        onPressed: _enviando || _bloqueado ? null : _ingresar,
-                        child: _enviando
-                            ? const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox.square(
-                                    dimension: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                                  ),
-                                  SizedBox(width: 12),
-                                  Flexible(child: Text('Ingresando…')),
-                                ],
-                              )
-                            : Text(
-                                bloqueadoHasta == null
-                                    ? 'Ingresar'
-                                    : 'Espere hasta las ${horaCorta(bloqueadoHasta)}',
-                                textAlign: TextAlign.center,
                               ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text(
-                        'Servidor: ${widget.servidor}',
-                        style: textos.bodySmall?.copyWith(color: context.colores.textoSecundario),
-                        textAlign: TextAlign.center,
-                      ),
-                      Text(
-                        'Versión $versionApp',
-                        style: textos.bodySmall?.copyWith(color: context.colores.textoSecundario),
-                        textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// La marca, a todo el ancho: oscura, con el camión en un cuadro como el de la placa y, abajo, una
+/// franja del mismo amarillo.
+class _BloqueDeMarca extends StatelessWidget {
+  const _BloqueDeMarca();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+      decoration: const BoxDecoration(
+        color: colorMarca,
+        border: Border(bottom: BorderSide(color: colorPlacaFondo, width: 8)),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 432),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: colorPlacaFondo,
+                    borderRadius: BorderRadius.all(Radius.circular(radioTarjeta)),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: colorPlacaTexto, width: 2.5),
+                      borderRadius: const BorderRadius.all(Radius.circular(radioTarjeta - 3)),
+                    ),
+                    child: const Icon(Icons.local_shipping, size: 44, color: colorPlacaTexto),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Arribo',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: colorSobreMarca,
+                        fontSize: 48,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

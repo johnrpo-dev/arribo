@@ -244,7 +244,7 @@ def test_borrador_con_vehiculo_conserva_el_vehiculo(client, logistica, con_telef
 
 def test_el_formulario_tiene_un_solo_boton_de_guardar(client, logistica):
     html = client.get(RUTA).content.decode()
-    formulario = html[html.index('<form method="post" class="formulario"'):]
+    formulario = html[html.index('<form method="post" class="formulario '):]
     assert formulario.count('type="submit"') == 1
     assert ">Guardar</button>" in formulario
     assert "Guardar como borrador" not in html

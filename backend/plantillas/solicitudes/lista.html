@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="cabecera-pagina">
   <h1 class="titulo-pagina">Solicitudes</h1>
-  <a class="boton boton--principal" href="{% url 'nueva_solicitud' %}">+ Nueva solicitud</a>
+  <a class="boton boton--principal icono--nueva_solicitud" href="{% url 'nueva_solicitud' %}">Nueva solicitud</a>
 </div>
 
 {% include "solicitudes/parcial_buscar.html" %}
@@ -18,7 +18,7 @@
 
 {% if filas %}
 <div class="tabla-contenedor">
-  <table class="tabla">
+  <table class="tabla tabla--fichas">
     <thead>
       <tr>
         <th scope="col">N.º</th>
@@ -35,14 +35,14 @@
       {% for fila in filas %}
       {% with s=fila.solicitud %}
       <tr>
-        <th scope="row" class="cifra"><a href="{% url 'detalle_solicitud' s.pk %}" aria-label="Abrir la solicitud {{ s.pk }}">{{ s.pk }}</a></th>
-        <td><time datetime="{{ s.creada_en|date:'c' }}">{{ s.creada_en|date:"d/m/Y H:i" }}</time></td>
-        <td>{{ s.solicitante.nombre }}</td>
-        <td>{{ s.get_tipo_display }}</td>
-        <td>{{ fila.vehiculos|join:", "|default:"—" }}</td>
-        <td>{% if fila.conductores %}{{ fila.conductores|join:", " }}{% else %}<span class="texto-secundario">Sin asignar</span>{% endif %}</td>
-        <td>{% if s.programada_para %}Programada <time datetime="{{ s.programada_para|date:'c' }}">{{ s.programada_para|date:"d/m/Y H:i" }}</time>{% else %}Inmediato{% endif %}</td>
-        <td><strong>{{ s.estado_etiqueta }}</strong></td>
+        <th scope="row" data-titulo="Solicitud"><a class="numero-fila" href="{% url 'detalle_solicitud' s.pk %}" aria-label="Abrir la solicitud {{ s.pk }}">{{ s.pk }}</a></th>
+        <td data-titulo="Registrada"><time datetime="{{ s.creada_en|date:'c' }}">{{ s.creada_en|date:"d/m/Y H:i" }}</time></td>
+        <td data-titulo="Cliente">{{ s.solicitante.nombre }}</td>
+        <td data-titulo="Tipo">{{ s.get_tipo_display }}</td>
+        <td data-titulo="Vehículos">{% if fila.vehiculos %}<span class="vehiculos">{% for vehiculo in fila.vehiculos %}{% include "parciales/vehiculo.html" with solo_placa=True %}{% endfor %}</span>{% else %}—{% endif %}</td>
+        <td data-titulo="Conductor">{% if fila.conductores %}{{ fila.conductores|join:", " }}{% else %}<span class="texto-secundario">Sin asignar</span>{% endif %}</td>
+        <td data-titulo="Cuándo">{% if s.programada_para %}Programada <time datetime="{{ s.programada_para|date:'c' }}">{{ s.programada_para|date:"d/m/Y H:i" }}</time>{% else %}Inmediato{% endif %}</td>
+        <td data-titulo="Estado"><span class="estado estado--{{ s.estado }}">{{ s.estado_etiqueta }}</span></td>
       </tr>
       {% endwith %}
       {% endfor %}

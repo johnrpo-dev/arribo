@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="cabecera-pagina">
   <h1 class="titulo-pagina">Cobros</h1>
-  {% if ve_valores %}<a class="boton" href="{% url 'relaciones_cobro' %}">Relaciones de cobro</a>{% endif %}
+  {% if ve_valores %}<a class="boton boton--principal" href="{% url 'relaciones_cobro' %}">Relaciones de cobro</a>{% endif %}
 </div>
 <p class="ayuda">Cada servicio entregado tiene su línea de cobro: sin valor → por facturar → facturada → pagada.{% if not ve_valores %} Su rol no ve los valores; eso se cambia en Configuración.{% endif %}</p>
 
@@ -12,7 +12,7 @@
   <label class="oculto" for="buscar-cobros">Buscar cobros</label>
   <div class="buscador-fila">
     <input id="buscar-cobros" type="search" name="q" value="{{ texto }}" placeholder="Pagador, placa, N.º de servicio o solicitud, factura">
-    <button type="submit" class="boton boton--principal">Buscar</button>
+    <button type="submit" class="boton">Buscar</button>
   </div>
 </form>
 
@@ -26,7 +26,7 @@
 <p class="ayuda">Servicios cancelados después de asignarse, sin cobro. Si la grúa salió y se cobra el desplazamiento, márquelo cobrable: nace su línea, como si se hubiera entregado.</p>
 {% if cancelados %}
 <div class="tabla-contenedor">
-  <table class="tabla">
+  <table class="tabla tabla--fichas">
     <thead>
       <tr>
         <th scope="col">Servicio</th>
@@ -40,11 +40,11 @@
     <tbody>
       {% for servicio, motivo in cancelados %}
       <tr>
-        <th scope="row" class="cifra">N.º {{ servicio.pk }} <span class="texto-secundario">· solicitud {{ servicio.solicitud_id }}</span></th>
-        <td>{{ servicio.vehiculo }}</td>
-        <td>{{ servicio.solicitud.pagador.nombre|default:"—" }}</td>
-        <td>{{ servicio.conductor }}</td>
-        <td>{{ motivo|default:"—" }}</td>
+        <th scope="row"><div><span class="numero-fila">N.º {{ servicio.pk }}</span><br><span class="texto-secundario dinero">solicitud {{ servicio.solicitud_id }}</span></div></th>
+        <td data-titulo="Vehículo">{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %}</td>
+        <td data-titulo="Pagador">{{ servicio.solicitud.pagador.nombre|default:"—" }}</td>
+        <td data-titulo="Conductor">{{ servicio.conductor }}</td>
+        <td data-titulo="Motivo">{{ motivo|default:"—" }}</td>
         <td>
           <form method="post" action="{% url 'marcar_cobrable' servicio.pk %}">
             {% csrf_token %}
@@ -64,7 +64,7 @@
 {% if texto %}<p class="ayuda">Resultados de «{{ texto }}» en {{ nombre_filtro }}. <a href="?filtro={{ filtro }}">Quitar la búsqueda</a></p>{% endif %}
 {% if filas %}
 <div class="tabla-contenedor">
-  <table class="tabla">
+  <table class="tabla tabla--fichas">
     <thead>
       <tr>
         <th scope="col">Servicio</th>
@@ -72,7 +72,7 @@
         <th scope="col">Pagador</th>
         <th scope="col">Vehículo</th>
         <th scope="col">Tipo</th>
-        {% if ve_valores %}<th scope="col" class="cifra">Valor</th>{% endif %}
+        {% if ve_valores %}<th scope="col" class="numero">Valor</th>{% endif %}
         <th scope="col">Factura</th>
         <th scope="col">Estado</th>
       </tr>
@@ -81,14 +81,14 @@
       {% for fila in filas %}
       {% with l=fila.linea %}
       <tr>
-        <th scope="row" class="cifra"><a href="{% url 'linea_cobro' l.pk %}" aria-label="Abrir el cobro del servicio N.º {{ l.servicio_id }}">N.º {{ l.servicio_id }}</a> <span class="texto-secundario">· solicitud {{ l.servicio.solicitud_id }}</span></th>
-        <td><time datetime="{{ l.creada_en|date:'c' }}">{{ l.creada_en|date:"d/m/Y" }}</time></td>
-        <td>{{ l.pagador.nombre }}</td>
-        <td>{{ l.servicio.vehiculo }}</td>
-        <td>{{ l.servicio.solicitud.get_tipo_display }}</td>
-        {% if ve_valores %}<td class="cifra dinero">{{ fila.valor }}</td>{% endif %}
-        <td>{{ l.numero_factura|default:"—" }}</td>
-        <td><span class="cobro cobro--{{ l.estado }}">{{ l.estado_etiqueta }}</span></td>
+        <th scope="row"><div><a class="numero-fila" href="{% url 'linea_cobro' l.pk %}" aria-label="Abrir el cobro del servicio N.º {{ l.servicio_id }}">N.º {{ l.servicio_id }}</a><br><span class="texto-secundario dinero">solicitud {{ l.servicio.solicitud_id }}</span></div></th>
+        <td data-titulo="Desde"><time datetime="{{ l.creada_en|date:'c' }}">{{ l.creada_en|date:"d/m/Y" }}</time></td>
+        <td data-titulo="Pagador">{{ l.pagador.nombre }}</td>
+        <td data-titulo="Vehículo">{% include "parciales/vehiculo.html" with vehiculo=l.servicio.vehiculo %}</td>
+        <td data-titulo="Tipo">{{ l.servicio.solicitud.get_tipo_display }}</td>
+        {% if ve_valores %}<td class="cifra dinero" data-titulo="Valor">{{ fila.valor }}</td>{% endif %}
+        <td data-titulo="Factura">{{ l.numero_factura|default:"—" }}</td>
+        <td data-titulo="Estado"><span class="cobro cobro--{{ l.estado }}">{{ l.estado_etiqueta }}</span></td>
       </tr>
       {% endwith %}
       {% endfor %}

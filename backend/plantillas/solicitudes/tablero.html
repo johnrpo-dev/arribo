@@ -1,48 +1,49 @@
 {% extends "base.html" %}
 {% block titulo %}Tablero{% endblock %}
 {% block contenido %}
-<div id="tablero" class="tablero"
-     hx-get="{% url 'inicio' %}" hx-select="#tablero" hx-swap="outerHTML"
-     hx-trigger="every 60s [document.visibilityState === 'visible' && !document.querySelector('#tablero select:focus') && !document.querySelector('#tablero select.elegido')]">
-
 <div class="tablero-cabecera">
   <div>
     <h1 class="titulo-pagina">Hola, {{ user.get_short_name|default:user.get_username }}</h1>
-    <p class="texto-secundario">Actualizado a las {{ ahora|time:"H:i" }} · se actualiza solo cada minuto</p>
+    <p class="texto-secundario"><span class="al-dia">Al día a las <span id="hora-tablero">{{ ahora|time:"H:i" }}</span>. Se actualiza solo cada minuto.</span><span class="en-pausa">En pausa: hay un conductor elegido sin asignar.</span></p>
   </div>
   <div class="acciones">
-    <a class="boton boton--principal" href="{% url 'nueva_solicitud' %}">+ Nueva solicitud</a>
-    <a class="boton boton--secundario" href="{% url 'solicitudes' %}">Ver todas las solicitudes</a>
+    {% include "solicitudes/parcial_buscar.html" with filtro="" texto="" corto=True %}
+    <a class="boton boton--principal icono--nueva_solicitud" href="{% url 'nueva_solicitud' %}">Nueva solicitud</a>
   </div>
 </div>
 
+{# La cabecera queda por fuera de lo que se recarga: si no, cada minuto se borraría lo escrito en la búsqueda. #}
+<div id="tablero" class="tablero"
+     hx-get="{% url 'inicio' %}" hx-select="#tablero" hx-swap="outerHTML" hx-select-oob="#hora-tablero"
+     hx-trigger="every 60s [document.visibilityState === 'visible' && !document.querySelector('#tablero select:focus') && !document.querySelector('#tablero select.elegido')]">
+
 <ul class="cifras" aria-label="Resumen">
-  <li class="cifra-tarjeta{% if cifras.urgentes %} cifra-tarjeta--alerta{% elif cifras.por_asignar %} cifra-tarjeta--aviso{% else %} cifra-tarjeta--bien{% endif %}">
+  <li class="cifra-tarjeta{% if cifras.urgentes %} cifra-tarjeta--alerta{% endif %}">
     <a href="#t-por-asignar">
       <span class="cifra-valor">{{ cifras.por_asignar }}</span>
       <span class="cifra-nombre">Por asignar</span>
       {% if cifras.urgentes %}<span class="cifra-detalle">{{ cifras.urgentes }} esperando de más</span>{% endif %}
     </a>
   </li>
-  <li class="cifra-tarjeta cifra-tarjeta--en-curso">
+  <li class="cifra-tarjeta">
     <a href="#t-conductores">
       <span class="cifra-valor">{{ cifras.en_curso }}</span>
       <span class="cifra-nombre">En curso</span>
     </a>
   </li>
-  <li class="cifra-tarjeta cifra-tarjeta--bien">
-    <a href="{% url 'solicitudes' %}?filtro=terminadas">
+  <li class="cifra-tarjeta">
+    <a href="{% url 'solicitudes' %}?filtro=todas">
       <span class="cifra-valor">{{ cifras.entregados_hoy }}</span>
       <span class="cifra-nombre">Entregados hoy</span>
     </a>
   </li>
-  <li class="cifra-tarjeta{% if cifras.libres %} cifra-tarjeta--bien{% else %} cifra-tarjeta--aviso{% endif %}">
+  <li class="cifra-tarjeta{% if not cifras.libres %} cifra-tarjeta--aviso{% endif %}">
     <a href="#t-conductores">
       <span class="cifra-valor">{{ cifras.libres }}<small>/{{ cifras.conductores }}</small></span>
       <span class="cifra-nombre">Conductores libres</span>
     </a>
   </li>
-  <li class="cifra-tarjeta{% if cifras.alertas %} cifra-tarjeta--alerta{% else %} cifra-tarjeta--bien{% endif %}">
+  <li class="cifra-tarjeta{% if cifras.alertas %} cifra-tarjeta--alerta{% endif %}">
     <a href="#t-alertas">
       <span class="cifra-valor">{{ cifras.alertas }}</span>
       <span class="cifra-nombre">Alertas</span>
@@ -50,30 +51,33 @@
   </li>
 </ul>
 
-{% include "solicitudes/parcial_buscar.html" with filtro="" texto="" %}
-
 <div class="tablero-columnas">
-<div class="tablero-principal">
 
-<section class="bloque" aria-labelledby="t-por-asignar">
-  <h2 class="titulo-seccion" id="t-por-asignar">Por asignar{% if por_asignar %} ({{ por_asignar|length }}){% endif %}</h2>
+<section class="bloque despachos" aria-labelledby="t-por-asignar">
+  <h2 class="titulo-seccion" id="t-por-asignar">Por asignar{% if por_asignar %}<span class="titulo-cuenta">{{ por_asignar|length }}</span>{% endif %}</h2>
   {% if por_asignar %}
-  <p class="ayuda">Primero los inmediatos, del que más lleva esperando; luego los programados, por hora.</p>
-  <ul class="tarjetas">
+  <ul class="panel panel-filas">
     {% for fila in por_asignar %}
     {% with servicio=fila.servicio s=fila.servicio.solicitud %}
-    <li class="tarjeta{% if fila.urgente %} tarjeta--urgente{% elif fila.hora %} tarjeta--programado{% else %} tarjeta--espera{% endif %}{% if servicio.regreso_de_id %} tarjeta--regreso{% endif %}">
-      <div class="tarjeta-encabezado">
+    <li class="despacho{% if fila.urgente %} despacho--urgente{% endif %}">
+      <p class="despacho-hora">
         {% if fila.hora %}
-        <span class="etiqueta{% if fila.urgente %} etiqueta--urgente{% else %} etiqueta--programado{% endif %}">Programado <time datetime="{{ fila.hora|date:'c' }}">{{ fila.hora|date:"d/m H:i" }}</time></span>
+        <span>Programado <time datetime="{{ fila.hora|date:'c' }}">{{ fila.hora|date:"d/m" }}</time></span>
+        <span class="despacho-cifra">{{ fila.hora|date:"H:i" }}</span>
         {% else %}
-        <span class="etiqueta{% if fila.urgente %} etiqueta--urgente{% else %} etiqueta--espera{% endif %}">Inmediato · espera {{ fila.espera }}</span>
+        <span>Inmediato, espera</span>
+        <span class="despacho-cifra">{{ fila.espera }}</span>
         {% endif %}
-        <a class="texto-secundario" href="{% url 'detalle_solicitud' s.pk %}#t-asignar" aria-label="Abrir la solicitud {{ s.pk }}">Solicitud {{ s.pk }}</a>
+      </p>
+      <div class="despacho-vehiculo">
+        <h3><a class="vehiculo" href="{% url 'detalle_solicitud' s.pk %}#t-asignar" aria-label="{{ servicio.vehiculo }}: abrir la solicitud {{ s.pk }}">{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %}</a></h3>
+        <p>{{ s.solicitante.nombre }}<br><span class="texto-secundario">{{ s.get_tipo_display }}, <span class="dinero">solicitud {{ s.pk }}</span></span></p>
+        {% if servicio.regreso_de_id %}<p class="fila-etiquetas"><span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }}</span>{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">Espera la ida</span>{% endif %}</p>{% endif %}
       </div>
-      <p class="tarjeta-titulo">{{ servicio.vehiculo }} · {{ s.solicitante.nombre }}</p>
-      <p class="tarjeta-trayecto">{{ fila.recoger }} → {{ fila.entregar }}</p>
-      <p class="fila-etiquetas">{% if servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }}</span>{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">Espera la ida</span>{% endif %}{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %} <span class="texto-secundario">{{ s.get_tipo_display }}</span></p>
+      <ol class="ruta">
+        <li><span class="oculto">Recoger en</span> {{ fila.recoger }}</li>
+        <li><span class="oculto">Entregar en</span> {{ fila.entregar }}</li>
+      </ol>
       <form method="post" action="{% url 'asignar_servicio' s.pk servicio.pk %}" class="asignar-rapido">
         {% csrf_token %}
         <input type="hidden" name="volver" value="tablero">
@@ -92,68 +96,56 @@
   {% endif %}
 </section>
 
-<section class="bloque" aria-labelledby="t-borradores">
-  <h2 class="titulo-seccion" id="t-borradores">Borradores{% if borradores %} ({{ borradores|length }}){% endif %}</h2>
-  {% if borradores %}
-  <ul class="tarjetas tarjetas--compactas">
-    {% for b in borradores %}
-    <li class="tarjeta">
-      <a class="tarjeta-titulo" href="{% url 'detalle_solicitud' b.solicitud.pk %}" aria-label="Abrir el borrador {{ b.solicitud.pk }}">Solicitud {{ b.solicitud.pk }} · {{ b.solicitud.solicitante.nombre }}</a>
-      <p class="texto-secundario">{% if b.falta %}Falta {{ b.falta }}{% else %}<strong>Nada: lista para abrir</strong>{% endif %}</p>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <div class="vacio"><p>No hay borradores.</p></div>
-  {% endif %}
-</section>
-
 <section class="bloque" aria-labelledby="t-alertas">
-  <h2 class="titulo-seccion" id="t-alertas">Alertas sin resolver{% if alertas %} ({{ alertas|length }}){% endif %}</h2>
+  <h2 class="titulo-seccion" id="t-alertas">Alertas sin resolver{% if alertas %}<span class="titulo-cuenta">{{ alertas|length }}</span>{% endif %}</h2>
   {% if alertas %}
-  <ul class="tarjetas">
+  <div class="panel">
+  <ul class="panel-filas">
     {% for item in alertas %}{% with alerta=item.alerta solicitud_id=item.solicitud_id documento=item.documento %}
-    <li class="tarjeta tarjeta--urgente">
-      <div class="tarjeta-encabezado">
-        <span class="etiqueta etiqueta--urgente">{{ alerta.get_tipo_display }}</span>
-        <time class="texto-secundario" datetime="{{ alerta.creada_en|date:'c' }}">{{ alerta.creada_en|date:"d/m H:i" }}</time>
+    <li class="alerta{% if documento %} alerta--documento{% endif %}">
+      <div>
+        <p><span class="alerta-tipo">{{ alerta.get_tipo_display }}</span> <time datetime="{{ alerta.creada_en|date:'c' }}">{{ alerta.creada_en|date:"d/m H:i" }}</time></p>
+        <p class="alerta-mensaje">{{ alerta.mensaje }}</p>
       </div>
-      <p>{{ alerta.mensaje }}</p>
       <div class="acciones">
-        {% if solicitud_id %}<a class="boton boton--secundario" href="{% url 'detalle_solicitud' solicitud_id %}">Ver solicitud {{ solicitud_id }}</a>{% endif %}
-        {% if documento and es_administrador %}<a class="boton boton--secundario" href="{% if documento.grua_id %}{% url 'documento_de_grua' documento.grua_id documento.tipo_id %}{% else %}{% url 'documento_de_conductor' documento.conductor_id documento.tipo_id %}{% endif %}">Ver documento</a>{% endif %}
-        {% if alerta.se_cierra_sola %}
-        <p class="ayuda">Se cierra sola cuando se atiende.</p>
-        {% else %}
+        {% if solicitud_id %}<a class="boton boton--chico" href="{% url 'detalle_solicitud' solicitud_id %}">Ver solicitud {{ solicitud_id }}</a>{% endif %}
+        {% if documento and es_administrador %}<a class="boton boton--chico" href="{% if documento.grua_id %}{% url 'documento_de_grua' documento.grua_id documento.tipo_id %}{% else %}{% url 'documento_de_conductor' documento.conductor_id documento.tipo_id %}{% endif %}">Ver documento</a>{% endif %}
+        {% if not alerta.se_cierra_sola %}
         <form method="post" action="{% url 'resolver_alerta' alerta.pk %}">
           {% csrf_token %}
-          <button type="submit" class="boton boton--secundario">Marcar resuelta</button>
+          <button type="submit" class="boton boton--chico">Marcar resuelta</button>
         </form>
         {% endif %}
       </div>
     </li>{% endwith %}
     {% endfor %}
   </ul>
+  <p class="panel-pie ayuda">Las que no tienen «Marcar resuelta» se cierran solas cuando se atienden.</p>
+  </div>
   {% else %}
   <div class="vacio"><p>No hay alertas sin resolver.</p></div>
   {% endif %}
 </section>
 
-</div>
-
 <section class="bloque tablero-lateral" aria-labelledby="t-conductores">
   <h2 class="titulo-seccion" id="t-conductores">Conductores</h2>
   {% if conductores %}
-  <ul class="tarjetas">
+  <ul class="panel panel-filas">
     {% for t in conductores %}
-    <li class="tarjeta tarjeta-conductor tarjeta-conductor--{{ t.situacion }}">
-      <div class="tarjeta-encabezado">
-        <span class="tarjeta-titulo">{{ t.conductor.nombre }}</span>
+    <li class="conductor">
+      <div class="conductor-cabeza">
+        <h3>{{ t.conductor.nombre }}</h3>
         <span class="etiqueta etiqueta--{{ t.situacion }}">{% if t.situacion == "libre" %}Libre{% elif t.situacion == "lleno" %}Grúa llena{% elif t.situacion == "bloqueado" %}Bloqueado{% else %}En servicio{% endif %}</span>
       </div>
       {% if t.grua %}
-      <p class="texto-secundario">Grúa {{ t.grua.placa }} · {{ t.montados }} de {{ t.capacidad }} montado{{ t.capacidad|pluralize }}</p>
-      <div class="barra" role="meter" aria-valuemin="0" aria-valuemax="{{ t.capacidad }}" aria-valuenow="{{ t.montados }}" aria-label="Ocupación de la grúa {{ t.grua.placa }}"><span style="width: {{ t.ocupacion }}%"></span></div>
+      <div class="grua">
+        <span class="placa placa--grua"><span class="oculto">Grúa </span>{{ t.grua.placa }}</span>
+        <ul class="puestos" aria-label="Puestos de la grúa: {{ t.montados }} de {{ t.capacidad }} montado{{ t.capacidad|pluralize }}">
+          {% for montado in t.puestos %}
+          <li class="puesto{% if montado %} puesto--ocupado{% endif %}">{% if montado %}{% include "parciales/vehiculo.html" with vehiculo=montado.vehiculo solo_placa=True %}{% else %}Puesto libre{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
       {% else %}
       <p class="texto-secundario">Sin grúa</p>
       {% endif %}
@@ -161,10 +153,10 @@
       {% if t.servicios %}
       <ol class="ronda">
         {% for servicio in t.servicios %}
-        <li><span><a href="{% url 'detalle_solicitud' servicio.solicitud_id %}" aria-label="Abrir la solicitud {{ servicio.solicitud_id }}">{{ servicio.vehiculo }}</a>{% if servicio.regreso_de_id %} <span class="etiqueta etiqueta--regreso">regreso</span>{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">espera la ida</span>{% endif %}{% endif %}</span> <span class="estado estado--{{ servicio.estado }}">{{ servicio.get_estado_display }}</span></li>
+        <li><span class="fila-etiquetas"><a class="vehiculo" href="{% url 'detalle_solicitud' servicio.solicitud_id %}" aria-label="{{ servicio.vehiculo }}: abrir la solicitud {{ servicio.solicitud_id }}">{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %}</a>{% if servicio.regreso_de_id %} <span class="etiqueta etiqueta--regreso">regreso</span>{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">espera la ida</span>{% endif %}{% endif %}</span> <span class="estado estado--{{ servicio.estado }}">{{ servicio.get_estado_display }}</span></li>
         {% endfor %}
       </ol>
-      {% for servicio in t.servicios %}{% if servicio.estado == "novedad" %}<p class="aviso-corto">{{ servicio.vehiculo }}: {{ servicio.motivo_novedad|default:"novedad sin motivo escrito" }}. <a href="{% url 'detalle_solicitud' servicio.solicitud_id %}#t-novedades">Resolver</a></p>{% endif %}{% endfor %}
+      {% for servicio in t.servicios %}{% if servicio.estado == "novedad" %}<p class="aviso-corto">{{ servicio.vehiculo.identificacion }}: {{ servicio.motivo_novedad|default:"novedad sin motivo escrito" }} <a href="{% url 'detalle_solicitud' servicio.solicitud_id %}#t-novedades">Resolver</a></p>{% endif %}{% endfor %}
       {% endif %}
     </li>
     {% endfor %}
@@ -174,12 +166,28 @@
   {% endif %}
 </section>
 
+<section class="bloque" aria-labelledby="t-borradores">
+  <h2 class="titulo-seccion" id="t-borradores">Borradores{% if borradores %}<span class="titulo-cuenta">{{ borradores|length }}</span>{% endif %}</h2>
+  {% if borradores %}
+  <ul class="panel panel-filas">
+    {% for b in borradores %}
+    <li class="borrador">
+      <a href="{% url 'detalle_solicitud' b.solicitud.pk %}" aria-label="Abrir el borrador {{ b.solicitud.pk }}">Solicitud {{ b.solicitud.pk }} · {{ b.solicitud.solicitante.nombre }}</a>
+      <p class="texto-secundario">{% if b.falta %}Falta {{ b.falta }}{% else %}<strong>Nada: lista para abrir</strong>{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vacio"><p>No hay borradores.</p></div>
+  {% endif %}
+</section>
+
 </div>
 </div>
 <script>
-  // Mientras se elige un conductor en una tarjeta, el tablero no se recarga solo.
+  // Mientras se elige un conductor en una fila, el tablero no se recarga solo (y la cabecera lo dice).
   document.addEventListener("change", function (e) {
-    if (e.target.matches(".asignar-rapido select")) e.target.classList.add("elegido");
+    if (e.target.matches(".asignar-rapido select")) e.target.classList.toggle("elegido", !!e.target.value);
   });
 </script>
 {% endblock %}

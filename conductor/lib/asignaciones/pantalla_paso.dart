@@ -76,6 +76,9 @@ class _PantallaPasoState extends State<PantallaPaso> {
   /// Lo que faltaba la última vez que intentó marcar.
   List<String> _faltantes = const [];
 
+  /// Dónde está en pantalla lo que falta, para traerlo a la vista al tocar "Marcar …".
+  final _avisoDeFaltantes = GlobalKey();
+
   /// Un problema con la cámara o con la foto que se acaba de tomar.
   String? _aviso;
 
@@ -197,6 +200,17 @@ class _PantallaPasoState extends State<PantallaPaso> {
     if (_faltantes.isNotEmpty) setState(() => _faltantes = const []);
   }
 
+  /// Muestra lo que falta y lo trae a la vista: con el teclado, letra grande o muchas fotos, el
+  /// mensaje quedaría más abajo de lo que se ve.
+  void _mostrarFaltantes(List<String> faltantes) {
+    setState(() => _faltantes = faltantes);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final aviso = _avisoDeFaltantes.currentContext;
+      if (!mounted || aviso == null || !aviso.mounted) return;
+      Scrollable.ensureVisible(aviso, alignment: 1, duration: duracionDeTransicion(aviso));
+    });
+  }
+
   /// Los datos que la pantalla pide digitar en este paso, o null si ninguno.
   ({bool placa, bool vin})? _porDigitar(Servicio? servicio) =>
       servicio == null || widget.destino != Estado.recogido
@@ -285,7 +299,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
     ];
     if (faltantes.isNotEmpty) {
       vibrarBloqueo();
-      setState(() => _faltantes = faltantes);
+      _mostrarFaltantes(faltantes);
       return;
     }
     setState(() => _ocupado = true);
@@ -302,7 +316,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
       if (mounted) Navigator.of(context).pop();
     } on ToqueNoValido catch (error) {
       vibrarBloqueo();
-      if (mounted) setState(() => _faltantes = [error.mensaje]);
+      if (mounted) _mostrarFaltantes([error.mensaje]);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -317,6 +331,11 @@ class _PantallaPasoState extends State<PantallaPaso> {
         final servicio = widget.lista.cargada ? widget.lista.servicio(widget.servicioId) : null;
         final enCurso = _paso;
         final minimoFotos = widget.lista.configuracion?.minimoFotos ?? 0;
+        // Mientras falten fotos manda "Tomar foto" (lleno); con todas, "Marcar …". El otro queda con
+        // borde, pero siempre responde: "Marcar …" dice qué falta.
+        final faltanFotos = (enCurso?.fotos.length ?? 0) < minimoFotos;
+        final alMarcar = _ocupado ? null : () => _marcar(minimoFotos);
+        final textoDeMarcar = Text('Marcar $paso', textAlign: TextAlign.center);
         final listo = !_cargando && servicio != null && enCurso != null;
         return Scaffold(
           appBar: AppBar(title: Text('Marcar $paso')),
@@ -339,6 +358,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
                     ocupado: _ocupado,
                     aviso: _aviso,
                     faltantes: _faltantes,
+                    claveDeFaltantes: _avisoDeFaltantes,
                     alEscribirPlaca: _alEscribirPlaca,
                     alEscribirVin: _alEscribirVin,
                     alEscribirNombre: _alEscribirNombre,
@@ -354,11 +374,19 @@ class _PantallaPasoState extends State<PantallaPaso> {
                   child: SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: FilledButton(
-                        key: const Key('confirmar'),
-                        onPressed: _ocupado ? null : () => _marcar(minimoFotos),
-                        child: Text('Marcar $paso', textAlign: TextAlign.center),
-                      ),
+                      child: faltanFotos
+                          ? OutlinedButton(
+                              key: const Key('confirmar'),
+                              style: estiloBotonPrincipal(context),
+                              onPressed: alMarcar,
+                              child: textoDeMarcar,
+                            )
+                          : FilledButton(
+                              key: const Key('confirmar'),
+                              style: estiloBotonPrincipal(context),
+                              onPressed: alMarcar,
+                              child: textoDeMarcar,
+                            ),
                     ),
                   ),
                 ),
@@ -405,6 +433,7 @@ class _Contenido extends StatelessWidget {
     required this.ocupado,
     required this.aviso,
     required this.faltantes,
+    required this.claveDeFaltantes,
     required this.alEscribirPlaca,
     required this.alEscribirVin,
     required this.alEscribirNombre,
@@ -424,6 +453,7 @@ class _Contenido extends StatelessWidget {
   final bool ocupado;
   final String? aviso;
   final List<String> faltantes;
+  final GlobalKey claveDeFaltantes;
   final ValueChanged<String> alEscribirPlaca;
   final ValueChanged<String> alEscribirVin;
   final ValueChanged<String> alEscribirNombre;
@@ -433,21 +463,27 @@ class _Contenido extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
-    final vehiculo = [
-      identificacionDe(servicio.vehiculo),
-      ?servicio.vehiculo.descripcion,
-    ].join(' · ');
+    final descripcion = servicio.vehiculo.descripcion;
     final fotos = paso.fotos;
+    final faltanFotos = fotos.length < minimoFotos;
+    final alTomar = ocupado ? null : alTomarFoto;
+    const iconoDeCamara = Icon(Icons.photo_camera_outlined);
+    const textoDeTomar = Text('Tomar foto');
     final porDigitar = this.porDigitar;
-    // Pocos elementos: todos se construyen (no una lista perezosa), y el botón de la cámara va
-    // antes de las miniaturas para que no cambie de sitio con cada foto.
+    // Pocos elementos: todos se construyen (no una lista perezosa). El botón de la cámara va
+    // después de las casillas y no cambia de sitio con cada foto: las que exige el paso están
+    // dibujadas desde el principio.
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(vehiculo, style: textos.headlineSmall),
-          const SizedBox(height: 20),
+          PlacaVehiculo(servicio.vehiculo),
+          if (descripcion != null) ...[
+            const SizedBox(height: 6),
+            Text(descripcion, style: textos.titleMedium),
+          ],
+          const SizedBox(height: 16),
           if (porDigitar != null) ...[
             Text('Identificación del vehículo', style: textos.titleMedium),
             const SizedBox(height: 4),
@@ -480,25 +516,12 @@ class _Contenido extends StatelessWidget {
             ],
             const SizedBox(height: 24),
           ],
-          Text('Fotos', style: textos.titleMedium),
-          const SizedBox(height: 4),
           Text(
             textoDeFotos(fotos.length, minimoFotos),
             key: const Key('cuenta-fotos'),
-            style: textos.bodyLarge,
+            style: textos.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            key: const Key('tomar-foto'),
-            onPressed: ocupado ? null : alTomarFoto,
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Tomar foto'),
-          ),
-          if (aviso != null) ...[
-            const SizedBox(height: 12),
-            Recuadro(aviso!, tipo: TipoRecuadro.error),
-          ],
-          if (fotos.isNotEmpty) ...[
+          if (fotos.isNotEmpty || minimoFotos > 0) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -511,28 +534,62 @@ class _Contenido extends StatelessWidget {
                     numero: posicion + 1,
                     alTocar: ocupado ? null : () => alQuitarFoto(foto, posicion + 1),
                   ),
+                for (var numero = fotos.length + 1; numero <= minimoFotos; numero++)
+                  CasillaDeFoto(numero, sigue: numero == fotos.length + 1),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Toque una foto para quitarla.',
-              style: textos.bodySmall?.copyWith(color: context.colores.textoSecundario),
+          ],
+          const SizedBox(height: 16),
+          if (faltanFotos)
+            FilledButton.icon(
+              key: const Key('tomar-foto'),
+              style: estiloBotonPrincipal(context),
+              onPressed: alTomar,
+              icon: iconoDeCamara,
+              label: textoDeTomar,
+            )
+          else
+            OutlinedButton.icon(
+              key: const Key('tomar-foto'),
+              style: estiloBotonPrincipal(context),
+              onPressed: alTomar,
+              icon: iconoDeCamara,
+              label: textoDeTomar,
             ),
+          if (aviso != null) ...[
+            const SizedBox(height: 12),
+            Recuadro(aviso!, tipo: TipoRecuadro.error),
           ],
-          const SizedBox(height: 24),
-          TextField(
-            key: const Key('nombre-quien'),
-            controller: nombre,
-            style: textos.bodyLarge,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(labelText: etiquetaDeQuien(paso.destino)),
-            onChanged: alEscribirNombre,
+          const SizedBox(height: 20),
+          // La etiqueta va encima del campo, no adentro: es larga y con letra grande se cortaba.
+          // TalkBack la lee junto con el campo.
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(etiquetaDeQuien(paso.destino), style: textos.titleMedium),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('nombre-quien'),
+                  controller: nombre,
+                  style: textos.bodyLarge,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  onChanged: alEscribirNombre,
+                ),
+              ],
+            ),
           ),
-          if (faltantes.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Recuadro(faltantes.join(' '), key: const Key('faltantes'), tipo: TipoRecuadro.error),
-          ],
+          if (faltantes.isNotEmpty)
+            Padding(
+              key: claveDeFaltantes,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Recuadro(
+                faltantes.join(' '),
+                key: const Key('faltantes'),
+                tipo: TipoRecuadro.error,
+              ),
+            ),
         ],
       ),
     );
@@ -592,27 +649,115 @@ class MiniaturaFoto extends StatelessWidget {
     return Semantics(
       button: alTocar != null,
       label: 'Foto $numero. Toque para quitarla.',
+      excludeSemantics: true,
+      onTap: alTocar,
       child: InkWell(
         onTap: alTocar,
         child: ClipRRect(
-          borderRadius: const BorderRadius.all(Radius.circular(8)),
-          child: Image.file(
-            File(foto.ruta),
-            width: lado,
-            height: lado,
-            fit: BoxFit.cover,
-            cacheWidth: pixeles,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stackTrace) => Container(
-              width: lado,
-              height: lado,
-              color: context.colores.fondo,
-              alignment: Alignment.center,
-              child: Icon(Icons.broken_image_outlined, color: context.colores.textoSecundario),
-            ),
+          borderRadius: const BorderRadius.all(Radius.circular(radioControl)),
+          child: Stack(
+            children: [
+              // Mientras se lee la foto, la casilla ya se ve ocupada.
+              Positioned.fill(child: ColoredBox(color: context.colores.borde)),
+              Image.file(
+                File(foto.ruta),
+                width: lado,
+                height: lado,
+                fit: BoxFit.cover,
+                cacheWidth: pixeles,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: lado,
+                  height: lado,
+                  alignment: Alignment.center,
+                  child: Icon(Icons.broken_image_outlined, color: context.colores.texto),
+                ),
+              ),
+              // Sobre la foto, que puede ser de cualquier color: siempre blanco sobre oscuro.
+              Positioned(
+                left: 0,
+                bottom: 0,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: colorMarca,
+                    borderRadius: BorderRadius.only(topRight: Radius.circular(radioControl)),
+                  ),
+                  child: _NumeroDeFoto(numero, color: colorSobreMarca),
+                ),
+              ),
+              // Se ve que la foto se puede quitar; el toque sirve en toda la miniatura.
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: colorMarca,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colorSobreMarca, width: 1.5),
+                  ),
+                  child: const Icon(Icons.close, size: 20, color: colorSobreMarca),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// El lugar de una foto que falta, del tamaño de su miniatura y con su número. [sigue]: es la
+/// próxima en llenarse (borde del color de acento). No se toca: las fotos se toman con el botón.
+class CasillaDeFoto extends StatelessWidget {
+  const CasillaDeFoto(this.numero, {super.key, this.sigue = false});
+
+  final int numero;
+  final bool sigue;
+
+  @override
+  Widget build(BuildContext context) {
+    final colores = context.colores;
+    final color = sigue ? colores.acento : colores.textoSecundario;
+    // TalkBack ya lee cuántas faltan en "Lleva 2 de 4 fotos.".
+    return ExcludeSemantics(
+      child: Container(
+        width: MiniaturaFoto.lado,
+        height: MiniaturaFoto.lado,
+        decoration: BoxDecoration(
+          color: colores.superficie,
+          border: Border.all(color: sigue ? colores.acento : colores.pista, width: sigue ? 2 : 1.5),
+          borderRadius: const BorderRadius.all(Radius.circular(radioControl)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.photo_outlined, size: 32, color: color),
+            const SizedBox(height: 2),
+            _NumeroDeFoto(numero, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// El número de una foto o de una casilla. Crece poco con la letra del celular: la casilla mide
+/// siempre lo mismo.
+class _NumeroDeFoto extends StatelessWidget {
+  const _NumeroDeFoto(this.numero, {required this.color});
+
+  final int numero;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    '$numero',
+    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
+    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, height: 1.2),
+  );
 }

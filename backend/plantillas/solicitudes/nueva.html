@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1 class="titulo-pagina">{% if solicitud %}Completar borrador {{ solicitud.pk }}{% else %}Nueva solicitud{% endif %}</h1>
 
-<form method="post" class="formulario" novalidate>
+<form method="post" class="formulario formulario--secciones" novalidate>
   {% csrf_token %}
   {% if formulario.errors or vehiculos.total_error_count %}
   <p class="aviso aviso--error" role="alert">No se guardó: revise los campos marcados.</p>
@@ -18,12 +18,15 @@
   <input type="hidden" name="duplicados_confirmados" value="{{ firma_duplicados }}">
   {% endif %}
 
-  <section aria-labelledby="t-cliente">
-    <h2 class="titulo-seccion" id="t-cliente">Quien llama</h2>
+  <section class="seccion-campos" aria-labelledby="t-cliente">
+    <div>
+      <h2 class="titulo-seccion" id="t-cliente">Quien llama</h2>
+      <p class="ayuda">Con la cédula o NIT aparecen sus datos y lo último que pidió.</p>
+    </div>
     <div class="formulario">
       <div class="fila-campos">
-        {% include "parciales/campo.html" with campo=formulario.documento ayuda="Si ya es cliente, aparece al escribirla. Sin ella queda en borrador." %}
-        {% include "parciales/campo.html" with campo=formulario.telefono ayuda="También ayuda a encontrarlo si no la da." %}
+        {% include "parciales/campo.html" with campo=formulario.documento %}
+        {% include "parciales/campo.html" with campo=formulario.telefono %}
       </div>
       <div id="resultado-solicitante" aria-live="polite">
         {% include "solicitudes/parcial_cliente.html" with busqueda=solicitante %}
@@ -31,26 +34,34 @@
     </div>
   </section>
 
-  <section aria-labelledby="t-servicio">
-    <h2 class="titulo-seccion" id="t-servicio">Servicio</h2>
+  <section class="seccion-campos" aria-labelledby="t-servicio">
+    <div>
+      <h2 class="titulo-seccion" id="t-servicio">Servicio</h2>
+      <p class="ayuda">De dónde sale y a dónde llega, y quién atiende en cada punto.</p>
+    </div>
     <div class="formulario">
       {% include "parciales/campo.html" with campo=formulario.tipo %}
-      {% include "parciales/campo.html" with campo=formulario.origen %}
-      <div class="fila-campos">
-        {% include "parciales/campo.html" with campo=formulario.contacto_origen_nombre %}
-        {% include "parciales/campo.html" with campo=formulario.contacto_origen_telefono %}
-      </div>
-      {% include "parciales/campo.html" with campo=formulario.destino %}
-      <div class="fila-campos">
-        {% include "parciales/campo.html" with campo=formulario.contacto_destino_nombre %}
-        {% include "parciales/campo.html" with campo=formulario.contacto_destino_telefono %}
+      <div class="par-columnas">
+        <div>
+          {% include "parciales/campo.html" with campo=formulario.origen %}
+          {% include "parciales/campo.html" with campo=formulario.contacto_origen_nombre %}
+          {% include "parciales/campo.html" with campo=formulario.contacto_origen_telefono %}
+        </div>
+        <div>
+          {% include "parciales/campo.html" with campo=formulario.destino %}
+          {% include "parciales/campo.html" with campo=formulario.contacto_destino_nombre %}
+          {% include "parciales/campo.html" with campo=formulario.contacto_destino_telefono %}
+        </div>
       </div>
     </div>
   </section>
 
-  <section aria-labelledby="t-vehiculo">
-    <h2 class="titulo-seccion" id="t-vehiculo">Vehículos</h2>
-    <p class="ayuda">Cada vehículo es un servicio. La placa, el VIN o el número de bodega (al menos uno) se exigirán {{ momento_placa_vin }} (así está en la configuración); un desvare exige la placa.</p>
+  <section class="seccion-campos" aria-labelledby="t-vehiculo">
+    <div>
+      <h2 class="titulo-seccion" id="t-vehiculo">Vehículos</h2>
+      <p class="ayuda">Cada vehículo es un servicio. La placa, el VIN o el número de bodega (al menos uno) se exigirán {{ momento_placa_vin }} (así está en la configuración); un desvare exige la placa.</p>
+    </div>
+    <div>
     {{ vehiculos.management_form }}
     <div class="formulario" id="vehiculos">
       {% for fila in vehiculos %}
@@ -60,21 +71,27 @@
     <div class="acciones">
       {% include "solicitudes/parcial_boton_vehiculo.html" with siguiente=vehiculos.total_form_count %}
     </div>
+    </div>
   </section>
 
-  <section aria-labelledby="t-cuando">
-    <h2 class="titulo-seccion" id="t-cuando">Cuándo y quién paga</h2>
+  <section class="seccion-campos" aria-labelledby="t-cuando">
+    <div>
+      <h2 class="titulo-seccion" id="t-cuando">Cuándo y quién paga</h2>
+      <p class="ayuda">Sin fecha es inmediato. Si no escribe otro pagador, paga quien llama.</p>
+    </div>
     <div class="formulario">
       {% include "parciales/campo.html" with campo=formulario.programada_para %}
-      <fieldset class="grupo-opciones{% if formulario.tiene_regreso.errors %} campo--error{% endif %}">
+      <fieldset class="solo-evento grupo-opciones{% if formulario.tiene_regreso.errors %} campo--error{% endif %}">
         <legend>{{ formulario.tiene_regreso.label }}</legend>
+        <div class="opciones-cortas">
         {% for opcion in formulario.tiene_regreso %}
         <label class="opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
         {% endfor %}
+        </div>
         <p class="ayuda">Solo en eventos o muestras de concesionario, y obligatorio para abrirlos. Si tiene regreso, cada vehículo recibe un servicio de regreso, del destino al origen.</p>
         {% for error in formulario.tiene_regreso.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
       </fieldset>
-      {% include "parciales/campo.html" with campo=formulario.fecha_regreso %}
+      {% include "parciales/campo.html" with campo=formulario.fecha_regreso clase="solo-evento" %}
       {% if formulario.pagador_a_conservar %}
       {{ formulario.pagador_actual }}
       <p>Paga hoy <strong>{{ formulario.pagador_a_conservar.nombre }}</strong>. Se conserva salvo que escriba la cédula o NIT de otro pagador o marque la opción de abajo.</p>
@@ -87,16 +104,16 @@
     </div>
   </section>
 
-  {% if faltan %}
-  <div class="aviso aviso--advertencia" role="alert" id="faltan">
-    <p><strong>No se guardó todavía: falta {{ faltan }}.</strong> Sin eso no se le puede asignar conductor. Complételo arriba y pulse Guardar, o guárdela como borrador para terminarla después.</p>
-  </div>
-  {% endif %}
-  <div class="acciones">
+  <div class="barra-guardar">
+    {% if faltan %}
+    <div class="aviso aviso--advertencia" role="alert" id="faltan">
+      <p><strong>No se guardó todavía: falta {{ faltan }}.</strong> Sin eso no se le puede asignar conductor. Complételo arriba y pulse Guardar, o guárdela como borrador para terminarla después.</p>
+    </div>
+    {% endif %}
     <button type="submit" name="accion" value="guardar" class="boton boton--principal">Guardar</button>
-    {% if faltan %}<button type="submit" name="accion" value="borrador" class="boton boton--secundario">Guardar como borrador</button>{% endif %}
-    {% if solicitud %}<a class="boton boton--secundario" href="{% url 'detalle_solicitud' solicitud.pk %}">Volver sin guardar</a>{% endif %}
+    {% if faltan %}<button type="submit" name="accion" value="borrador" class="boton">Guardar como borrador</button>{% endif %}
+    {% if solicitud %}<a class="boton" href="{% url 'detalle_solicitud' solicitud.pk %}">Volver sin guardar</a>{% endif %}
+    <p class="ayuda">Para asignarla necesita la cédula o NIT del cliente, tipo, origen, destino (salvo en desvare), al menos un vehículo, la referencia externa si paga una aseguradora y, en un evento, si tiene regreso.</p>
   </div>
-  <p class="ayuda">Para poder asignarla necesita la cédula o NIT del cliente, tipo, origen, destino (salvo en desvare), al menos un vehículo, la referencia externa de cada vehículo si paga una aseguradora y, en un evento, la respuesta de si tiene regreso.</p>
 </form>
 {% endblock %}

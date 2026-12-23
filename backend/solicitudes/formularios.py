@@ -129,12 +129,14 @@ class FormularioSolicitud(forms.Form):
         label="Cédula o NIT",
         max_length=30,
         required=False,
+        help_text="Si ya es cliente, aparece al escribirla. Sin ella queda en borrador.",
         widget=forms.TextInput(attrs=_busqueda_htmx("solicitante", autofocus=True)),
     )
     telefono = forms.CharField(
         label="Teléfono de quien llama",
         max_length=30,
         required=False,
+        help_text="También ayuda a encontrarlo si no la da.",
         widget=forms.TextInput(attrs=_busqueda_htmx("solicitante", type="tel")),
     )
     # El cliente guardado que se eligió entre los candidatos (su número interno), o "nuevo".

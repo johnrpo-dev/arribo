@@ -153,14 +153,18 @@ class Vehiculo(models.Model):
             return f"bodega {self.numero_bodega}"
         return "Sin placa, VIN ni número de bodega"
 
+    @property
+    def descripcion(self) -> str:
+        """Marca y línea, lo que se sepa: "Mazda 3". Vacía si no hay nada."""
+        return " ".join(parte for parte in (self.marca, self.linea) if parte)
+
     def __str__(self):
         identificacion = (
             self.identificacion
             if (self.placa or self.vin or self.numero_bodega)
             else f"sin identificación (#{self.pk})"
         )
-        descripcion = " ".join(parte for parte in (self.marca, self.linea) if parte)
-        return f"{identificacion} · {descripcion}" if descripcion else identificacion
+        return f"{identificacion} · {self.descripcion}" if self.descripcion else identificacion
 
     def clean(self):
         self.placa = normalizar_placa(self.placa)

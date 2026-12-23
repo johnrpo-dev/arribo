@@ -84,6 +84,15 @@ void main() {
     });
   });
 
+  test('solo un enlace web sin nada más escrito cuenta como enlace a secas', () {
+    expect(esSoloEnlace('https://maps.app.goo.gl/abc123'), isTrue);
+    expect(esSoloEnlace('  http://maps.google.com/?q=6.2,-75.5 '), isTrue);
+    expect(esSoloEnlace('https://maps.app.goo.gl/abc123 portón azul'), isFalse);
+    expect(esSoloEnlace('Portón azul, al lado de la bomba'), isFalse);
+    expect(esSoloEnlace('6.2101,-75.5712'), isFalse);
+    expect(esSoloEnlace(''), isFalse);
+  });
+
   group('coordenadas', () {
     test('lee las formas comunes', () {
       expect(coordenadasDe('6.2101,-75.5712'), (latitud: 6.2101, longitud: -75.5712));
