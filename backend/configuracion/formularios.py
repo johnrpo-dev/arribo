@@ -1,7 +1,9 @@
 from typing import ClassVar
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 
+from nucleo.documentos import LARGO_DE_MARCA, tipo_de_archivo
 from nucleo.identificacion import DocumentoInvalido, documento_visible, normalizar_documento
 
 from .models import COSTO_MENSUAL_RETENCION, MAXIMO_FOTOS, Configuracion
@@ -14,6 +16,11 @@ UMBRALES = (
     "alerta_sin_facturar_dias",
     "alerta_sin_pagar_dias",
 )
+
+
+# Límites técnicos del logo. PNG o JPG según su contenido: un SVG puede traer código adentro.
+TAMANO_MAXIMO_LOGO = 5 * 1024 * 1024  # bytes
+EXTENSION_DE_LOGO = {"png": "png", "jpeg": "jpg"}
 
 
 class HoraInput(forms.TimeInput):
@@ -47,6 +54,7 @@ class FormularioConfiguracion(forms.ModelForm):
             "empresa_nit",
             "empresa_direccion",
             "empresa_telefono",
+            "empresa_logo",
         )
         labels: ClassVar[dict] = {
             "ven_valores_logistica": "Logística",
@@ -60,14 +68,20 @@ class FormularioConfiguracion(forms.ModelForm):
             "minimo_fotos": forms.NumberInput(attrs={"min": 0, "max": MAXIMO_FOTOS}),
             **{nombre: forms.NumberInput(attrs={"min": 1}) for nombre in UMBRALES},
             "nocturno_inicio": HoraInput,
+            "empresa_logo": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg"}),
             "nocturno_fin": HoraInput,
             "porcentaje_iva": forms.NumberInput(attrs={"min": 0, "max": 100, "step": "0.01"}),
         }
         help_texts: ClassVar[dict] = {
+            "empresa_logo": "PNG o JPG de hasta 5 MB. Sale en todas las órdenes de facturación.",
             "formato_exportacion": "Por ahora es el único formato disponible.",
             "porcentaje_iva": "Los valores de cobro son sin IVA: este porcentaje se suma al facturar.",
         }
         error_messages: ClassVar[dict] = {
+            "empresa_logo": {
+                "contradiction": "Elija un logo nuevo o quite el actual, no las dos cosas.",
+                "empty": "El archivo está vacío.",
+            },
             "minimo_fotos": {
                 "min_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
                 "max_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
@@ -88,6 +102,21 @@ class FormularioConfiguracion(forms.ModelForm):
             return documento_visible(normalizar_documento(texto))
         except DocumentoInvalido as error:
             raise forms.ValidationError(str(error)) from error
+
+    def clean_empresa_logo(self):
+        """El tipo lo dice el contenido, no el nombre. Sin archivo nuevo, se conserva el que hay."""
+        archivo = self.cleaned_data["empresa_logo"]
+        if not isinstance(archivo, UploadedFile):
+            return archivo
+        if archivo.size > TAMANO_MAXIMO_LOGO:
+            raise forms.ValidationError("El logo pesa más de 5 MB.")
+        archivo.seek(0)
+        extension = EXTENSION_DE_LOGO.get(tipo_de_archivo(archivo.read(LARGO_DE_MARCA)))
+        archivo.seek(0)
+        if extension is None:
+            raise forms.ValidationError("El logo debe ser una imagen PNG o JPG.")
+        archivo.name = f"logo.{extension}"
+        return archivo
 
     def clean(self):
         datos = super().clean()

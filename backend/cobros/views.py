@@ -34,6 +34,8 @@ from . import consultas, facturacion, operaciones
 from . import relaciones as relaciones_op
 from .exportacion import exportador_configurado
 from .formularios import (
+    NO,
+    SI,
     FormularioAnulacion,
     FormularioArmarRelacion,
     FormularioDatosFacturacion,
@@ -132,6 +134,10 @@ def detalle(request, pk, formularios=None):
             "formulario_valor": formularios.get("valor") or FormularioValor(initial=inicial),
             "formulario_factura": formulario_factura,
             "formulario_anulacion": formularios.get("anulacion") or FormularioAnulacion(),
+            "ordenes": _ordenes_de(linea) if ve_valores else [],
+            "faltan": linea.pagador.datos_de_facturacion_que_faltan(),
+            "formulario_pagador": formularios.get("pagador")
+            or FormularioDatosFacturacion(instance=linea.pagador),
             "historial": [
                 (
                     registro,
@@ -405,25 +411,87 @@ def facturar_relacion(request, pk):
     return redirect("relacion_cobro", pk=pk)
 
 
-def orden_de_facturacion(request, pk):
-    """La orden de facturación de una relación: lo que el facturador pasa a su programa, con el
-    subtotal, el IVA y el total calculados por Arribo. Se imprime desde el navegador."""
-    _exigir_valores(request)
-    relacion = get_object_or_404(RelacionCobro.objects.select_related("pagador"), pk=pk)
-    lineas = list(relaciones_op.lineas_de(relacion))
-    datos = relaciones_op.datos_para_exportar(relacion)
+def _mostrar_orden(request, *, filas, cuenta, **datos):
+    """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
+    suelta, sale de aquí con el mismo formato. Se imprime desde el navegador."""
     return render(
         request,
         "cobros/orden.html",
         {
-            "relacion": relacion,
-            "pagador": relacion.pagador,
-            "faltan": relacion.pagador.datos_de_facturacion_que_faltan(),
+            **datos,
+            "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
             "empresa": configuracion_vigente(),
-            "filas": [(fila, formato_pesos(fila.valor)) for fila in datos.filas],
-            "cuenta": _cuenta_para_mostrar(facturacion.liquidar_relacion(relacion, lineas)),
+            "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
+            "cuenta": _cuenta_para_mostrar(cuenta),
             "hoy": timezone.localdate(),
         },
+    )
+
+
+def _ordenes_de(linea):
+    """Los enlaces a la orden de una línea: (texto, ruta). Por facturar aún no se sabe si lleva IVA:
+    hay uno por respuesta."""
+    if linea.valor is None or linea.estado == EstadoCobro.NO_COBRABLE:
+        return []
+    ruta = reverse("orden_de_linea", args=[linea.pk])
+    if linea.porcentaje_iva is not None or facturacion.relacion_de(linea):
+        return [("Ver orden de facturación", ruta)]
+    return [("Orden con IVA", f"{ruta}?iva={SI}"), ("Orden sin IVA", f"{ruta}?iva={NO}")]
+
+
+def orden_de_linea(request, pk):
+    """La orden de una línea suelta. Si se factura (o se facturó) con una relación, la orden es la
+    de la relación. Facturada, sale con el IVA con que se facturó; si no se sabe, lo dice `?iva=`."""
+    _exigir_valores(request)
+    linea = get_object_or_404(
+        relaciones_op.con_fecha_de_servicio(LineaCobro.objects.all()).select_related(
+            "pagador", "servicio__vehiculo", "servicio__solicitud"
+        ),
+        pk=pk,
+    )
+    if not _ordenes_de(linea):
+        messages.error(request, "La orden sale cuando la línea tenga valor.")
+        return redirect("linea_cobro", pk=pk)
+    relacion = facturacion.relacion_de(linea)
+    if relacion is not None:
+        return redirect("orden_de_facturacion", pk=relacion.pk)
+    porcentaje = linea.porcentaje_iva
+    if porcentaje is None:
+        respuesta = request.GET.get("iva")
+        if respuesta not in (SI, NO):
+            messages.error(request, "Elija la orden con IVA o sin IVA.")
+            return redirect("linea_cobro", pk=pk)
+        porcentaje = facturacion.porcentaje_para(respuesta == SI)
+    return _mostrar_orden(
+        request,
+        titulo=f"Orden de facturación S-{linea.servicio_id}",
+        volver=(reverse("linea_cobro", args=[pk]), f"Cobro del servicio N.º {linea.servicio_id}"),
+        desde=linea.fecha_servicio,
+        hasta=linea.fecha_servicio,
+        numero_factura=linea.numero_factura,
+        pagador=linea.pagador,
+        filas=[relaciones_op.fila_de(linea)],
+        cuenta=facturacion.liquidar_lineas([linea], porcentaje),
+    )
+
+
+def orden_de_facturacion(request, pk):
+    """La orden de facturación de una relación: lo que el facturador pasa a su programa, con el
+    subtotal, el IVA y el total calculados por Arribo."""
+    _exigir_valores(request)
+    relacion = get_object_or_404(RelacionCobro.objects.select_related("pagador"), pk=pk)
+    lineas = list(relaciones_op.lineas_de(relacion))
+    return _mostrar_orden(
+        request,
+        titulo=f"Orden de facturación N.º {relacion.pk}",
+        volver=(reverse("relacion_cobro", args=[pk]), f"Relación de cobro N.º {pk}"),
+        desde=relacion.desde,
+        hasta=relacion.hasta,
+        descartada=relacion.estado == EstadoRelacion.DESCARTADA,
+        numero_factura=relacion.numero_factura,
+        pagador=relacion.pagador,
+        filas=[relaciones_op.fila_de(linea) for linea in lineas],
+        cuenta=facturacion.liquidar_relacion(relacion, lineas),
     )
 
 
@@ -438,6 +506,19 @@ def datos_facturacion_pagador(request, pk):
     formulario.save()
     messages.success(request, f"Datos de facturación de {relacion.pagador.nombre} guardados.")
     return redirect("relacion_cobro", pk=pk)
+
+
+@require_POST
+def datos_facturacion_de_linea(request, pk):
+    """Lo mismo, desde una línea suelta."""
+    _exigir_valores(request)
+    linea = get_object_or_404(LineaCobro.objects.select_related("pagador"), pk=pk)
+    formulario = FormularioDatosFacturacion(request.POST, instance=linea.pagador)
+    if not formulario.is_valid():
+        return detalle(request, pk, {"pagador": formulario})
+    formulario.save()
+    messages.success(request, f"Datos de facturación de {linea.pagador.nombre} guardados.")
+    return redirect("linea_cobro", pk=pk)
 
 
 @require_POST

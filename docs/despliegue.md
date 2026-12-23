@@ -15,6 +15,8 @@ Qué queda corriendo en el servidor (todo con Docker Compose, `despliegue/docker
 
 Las fotos y documentos quedan en el volumen `media` del servidor (fase 1a).
 
+Para una segunda empresa, ver [otra-empresa.md](otra-empresa.md).
+
 ## 1. Lo que contrata el dueño
 
 1. **Un VPS** con Ubuntu 24.04, al menos 2 GB de RAM, 2 núcleos y 40 GB de disco. Sirve cualquier
@@ -117,7 +119,7 @@ Cada vez que haya que repartir la app (exige que el servidor ya responda):
 cd conductor; powershell -ExecutionPolicy Bypass -File .\compilar-apk.ps1 -Servidor https://DOMINIO
 ```
 
-Deja `conductor\build\arribo-conductor-<versión>.apk` y muestra su huella SHA-256. Después, publicarlo:
+Deja `conductor\build\DOMINIO\arribo-conductor-<versión>.apk` y muestra su huella SHA-256. Después, publicarlo:
 
 ```bash
 cd conductor; powershell -ExecutionPolicy Bypass -File .\publicar-apk.ps1 -Servidor https://DOMINIO -Ssh root@IP-DEL-VPS

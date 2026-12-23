@@ -7,6 +7,14 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
 
 ## Abiertas
 
+### Plantilla de la orden de facturación (22/12/2026)
+
+- **2026-12-22. Decisión del dueño.** Todas las órdenes salen de una sola plantilla con el logo de la empresa.
+- **2026-12-22. ¿Quién hace la factura electrónica?** El dueño habla de «la factura» de Arribo. Asumido: la
+  orden es un soporte y la factura válida ante la DIAN se sigue haciendo en el programa de facturación
+  (fuera de alcance aquí), así que la orden lo dice al pie. Ese programa tiene su propio formato: el logo
+  se pone también allá. Falta saber qué programa usan.
+
 ### Revisión general del panel (22/12/2026)
 
 - **2026-12-22. ¿Se rechazan los PIN fáciles?** RESPONDIDA el 22/12/2026: sí. Al crear o cambiar el

@@ -9,6 +9,7 @@ Documentos de referencia:
 - `docs/arquitectura.md`: decisión aprobada, modelo de datos, máquinas de estado, opciones configurables.
 - `docs/fase-1a-tareas.md`: tareas de la fase 1a en orden de dependencia. **Trabaja una tarea por sesión.**
 - `docs/prueba-sin-senal.md`: checklist manual del modo sin señal en celular real.
+- `docs/otra-empresa.md`: cómo montar una instalación nueva para otra empresa cliente.
 - `docs/api-conductor.md`: contrato de la API de la app del conductor. Si cambia la API, cambia aquí primero.
 
 ## Arquitectura
@@ -144,6 +145,9 @@ no reimplementan la regla. Si una regla cambia, se cambia en `nucleo/` con su pr
   relación (queda guardado en ella) y al facturar una línea suelta. Al facturar se registra número y
   total de la factura: el total debe ser el de la orden (subtotal, más IVA si lo lleva) y el número
   no puede estar ya registrado (`nucleo/facturacion.py`).
+- Toda orden de facturación (de una relación o de una línea suelta) sale de una sola plantilla,
+  `plantillas/cobros/orden.html`, con el logo y los datos de Configuración. No se crean otros formatos.
+  La orden no es la factura electrónica: esa se hace en el programa de facturación.
 
 **Eventos idempotentes** (`nucleo/sincronizacion.py`). Cada toque del conductor es un evento.
 - El id (UUID) se genera en el celular. Un evento repetido no se aplica dos veces.

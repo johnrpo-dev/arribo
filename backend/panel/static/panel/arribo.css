@@ -2128,6 +2128,21 @@ body:has(#tablero select.elegido) .en-pausa {
   }
 }
 
+/* Logo guardado, en Configuración. Fondo claro: así se ve en el papel. */
+.logo-empresa {
+  align-self: flex-start;
+  justify-self: start;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 220px;
+  max-height: 120px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
 /* Orden de facturación (1a-19b): página propia, sin barra lateral, pensada para imprimirse o
    guardarse en PDF desde el navegador y entregarse al facturador. */
 .orden {
@@ -2154,7 +2169,11 @@ body:has(#tablero select.elegido) .en-pausa {
   border-bottom: 2px solid var(--texto);
   padding-bottom: 16px;
 }
-.orden-empresa { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.orden-emisor { display: flex; align-items: center; gap: 16px; }
+.orden-emisor p { margin: 0; }
+.orden-logo { width: auto; height: auto; max-width: 220px; max-height: 120px; }
+.orden-emisor .orden-empresa { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; }
+.orden-factura { font-weight: 700; }
 .orden-numero { text-align: right; }
 .orden-numero h1 { font-family: var(--rotulo); font-size: 1.5rem; margin: 0 0 4px; }
 .orden-numero p { margin: 0; }
@@ -2162,6 +2181,9 @@ body:has(#tablero select.elegido) .en-pausa {
 .orden-bloque { margin: 24px 0; }
 .orden-bloque h2 { font-size: 1rem; margin: 0 0 8px; }
 .orden-datos th { width: 34%; }
+@media screen and (max-width: 720px) {
+  .orden-bloque { overflow-x: auto; }
+}
 .tabla .orden-valor { text-align: right; }
 .orden-total th, .orden-total td { font-weight: 700; font-size: 1.05rem; }
 
@@ -2169,4 +2191,11 @@ body:has(#tablero select.elegido) .en-pausa {
   body, .orden { background: #ffffff; }
   .orden { padding: 0; max-width: none; }
   .no-imprimir, .saltar { display: none !important; }
+  .orden tr, .orden-encabezado { break-inside: avoid; }
+  /* El total va una vez, al final: un tfoot se repetiría en cada hoja. */
+  .orden tfoot { display: table-row-group; }
+  .orden { font-size: 0.8125rem; }
+  .orden .tabla { font-size: inherit; }
+  .orden .tabla th, .orden .tabla td { padding: 5px 8px; }
+  .orden-bloque { margin: 14px 0; }
 }

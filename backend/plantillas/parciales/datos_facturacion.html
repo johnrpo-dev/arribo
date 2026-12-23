@@ -1,0 +1,10 @@
+<form method="post" action="{{ accion }}" class="tarjeta tarjeta--campos">
+  {% csrf_token %}
+  <p class="ayuda">Se guardan en el cliente: la próxima orden ya los trae.</p>
+  {% include "parciales/campo.html" with campo=formulario_pagador.razon_social %}
+  {% include "parciales/campo.html" with campo=formulario_pagador.documento %}
+  {% include "parciales/campo.html" with campo=formulario_pagador.direccion %}
+  {% include "parciales/campo.html" with campo=formulario_pagador.ciudad %}
+  {% include "parciales/campo.html" with campo=formulario_pagador.correo_facturacion %}
+  <button type="submit" class="boton">Guardar datos de facturación</button>
+</form>

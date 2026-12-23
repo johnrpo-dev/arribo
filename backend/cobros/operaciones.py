@@ -159,6 +159,8 @@ def anular_factura(linea, motivo, *, actor) -> HistorialCobro:
         bloqueada = _bloquear_linea(linea)
         anulada = bloqueada.numero_factura
         nueva = cobro.anular_factura(bloqueada.como_nucleo(), motivo)
+        bloqueada.porcentaje_iva = None
+        bloqueada.save(update_fields=["porcentaje_iva"])
         registro = _guardar(
             bloqueada,
             nueva,

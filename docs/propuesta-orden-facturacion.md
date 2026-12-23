@@ -9,6 +9,8 @@ Cómo quedó el borrador, frente a lo propuesto abajo:
 - El IVA (19 %, Configuración → Facturación) se guarda en la relación al armarla.
 - Los datos de facturación del pagador se completan desde la relación y se guardan en el cliente.
 - La verificación de total y número aplica también a la línea suelta.
+- Desde el 22/12/2026 la línea suelta también tiene orden (`S-` y el número del servicio), con la misma
+  plantilla de la relación y el logo de la empresa. La línea guarda con qué IVA se facturó.
 - No se hicieron los botones de copiar cada dato: se puede seleccionar y copiar de la orden.
 
 ## El problema

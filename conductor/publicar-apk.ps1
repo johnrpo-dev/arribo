@@ -29,7 +29,8 @@ if ($Carpeta -notmatch "^/[A-Za-z0-9_./-]+$") {
 
 $version = (Select-String -Path pubspec.yaml -Pattern "^version:\s*(\d+\.\d+\.\d+\+\d+)\s*$").Matches[0].Groups[1].Value
 $nombre = "arribo-conductor-$($version -replace '\+', '-').apk"
-$apk = "build\$nombre"
+# La carpeta del servidor para el que se compiló: así no se le publica a una empresa el de otra.
+$apk = "build\$($Servidor -replace '^https://', '' -replace ':', '-')\$nombre"
 $compilacion = [int]($version -split "\+")[1]
 if (-not (Test-Path $apk)) {
     Write-Host "Falta $apk. Compile primero con .\compilar-apk.ps1 -Servidor $Servidor" -ForegroundColor Red
