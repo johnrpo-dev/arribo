@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ usuario.get_full_name|default:usuario.get_username }}{% endblock %}
 {% block contenido %}
+<p class="migas"><a href="{% url 'flota' %}">← Flota y personal</a></p>
 <h1 class="titulo-pagina">{{ usuario.get_full_name|default:usuario.get_username }}</h1>
 
 <div class="tabla-contenedor">
@@ -21,7 +22,7 @@
   <form method="post" action="{% url 'cambiar_rol' usuario.pk %}" class="formulario" novalidate>
     {% csrf_token %}
     {% include "flota/_errores.html" with formulario=formulario_rol %}
-    {% include "parciales/campo.html" with campo=formulario_rol.rol ayuda="Logística: solicitudes y asignación. Facturación: cobros. Administrador: todo el panel." %}
+    {% include "parciales/campo.html" with campo=formulario_rol.rol %}
     <div class="acciones">
       <button type="submit" class="boton boton--secundario">Guardar rol</button>
     </div>
@@ -71,8 +72,4 @@
   {% endif %}
 </section>
 {% endif %}
-
-<div class="acciones">
-  <a class="boton boton--secundario" href="{% url 'flota' %}">Volver a Flota y personal</a>
-</div>
 {% endblock %}

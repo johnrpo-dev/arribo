@@ -155,7 +155,7 @@ def panel(client, crear_usuario):
 
 def fila_del_servicio(panel, servicio):
     html = panel.get(f"/solicitudes/{servicio.solicitud_id}/").content.decode()
-    inicio = html.index(f'<td class="cifra">{servicio.pk}</td>')
+    inicio = html.index(f'<td class="cifra" data-titulo="N.º">{servicio.pk}</td>')
     return html[inicio : html.index("</tr>", inicio)]
 
 

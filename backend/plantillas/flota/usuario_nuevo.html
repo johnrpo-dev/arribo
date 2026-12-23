@@ -12,7 +12,7 @@
     {% include "parciales/campo.html" with campo=formulario.contrasena %}
     {% include "parciales/campo.html" with campo=formulario.contrasena_confirmacion %}
   </div>
-  {% include "parciales/campo.html" with campo=formulario.rol ayuda="Logística: solicitudes y asignación. Facturación: cobros. Administrador: todo el panel." %}
+  {% include "parciales/campo.html" with campo=formulario.rol %}
   <div class="acciones">
     <button type="submit" class="boton boton--principal">Crear usuario</button>
     <a class="boton boton--secundario" href="{% url 'flota' %}">Volver</a>

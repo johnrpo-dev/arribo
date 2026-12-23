@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Relación de cobro {{ relacion.pk }}{% endblock %}
 {% block contenido %}
-<p class="texto-secundario"><a href="{% url 'relaciones_cobro' %}">← Relaciones de cobro</a></p>
+<p class="migas"><a href="{% url 'relaciones_cobro' %}">← Relaciones de cobro</a></p>
 <div class="cabecera-pagina">
   <h1 class="titulo-pagina">Relación de cobro N.º {{ relacion.pk }}</h1>
   <span class="cobro cobro--{{ relacion.estado }} cobro--grande">{{ relacion.estado_etiqueta }}</span>
@@ -69,7 +69,7 @@
 
 <section class="bloque" aria-labelledby="t-pagador">
   <h2 class="titulo-seccion" id="t-pagador">Datos de facturación de {{ relacion.pagador.nombre }}</h2>
-  <form method="post" action="{% url 'datos_facturacion_pagador' relacion.pk %}" class="tarjeta">
+  <form method="post" action="{% url 'datos_facturacion_pagador' relacion.pk %}" class="tarjeta tarjeta--campos">
     {% csrf_token %}
     <p class="ayuda">Se guardan en el cliente: la próxima orden ya los trae.</p>
     {% include "parciales/campo.html" with campo=formulario_pagador.razon_social %}
@@ -84,7 +84,7 @@
 <section class="bloque" aria-labelledby="t-lineas">
   <h2 class="titulo-seccion" id="t-lineas">Líneas</h2>
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">Servicio</th>
@@ -93,19 +93,19 @@
           <th scope="col">Vehículo</th>
           <th scope="col">Tipo</th>
           <th scope="col">Estado</th>
-          <th scope="col">Valor</th>
+          <th scope="col" class="numero">Valor</th>
         </tr>
       </thead>
       <tbody>
         {% for linea, valor in lineas %}
         <tr>
-          <td><a href="{% url 'linea_cobro' linea.pk %}">N.º {{ linea.servicio_id }}</a></td>
-          <td>{{ linea.servicio.referencia_externa|default:"—" }}</td>
-          <td>{{ linea.fecha_servicio|date:"d/m/Y" }}</td>
-          <td>{{ linea.servicio.vehiculo }}</td>
-          <td>{{ linea.servicio.solicitud.get_tipo_display }}</td>
-          <td><span class="cobro cobro--{{ linea.estado }}">{{ linea.estado_etiqueta }}</span>{% if linea.numero_factura and linea.numero_factura != relacion.numero_factura %} <span class="texto-secundario">({{ linea.numero_factura }})</span>{% endif %}</td>
-          <td class="dinero">{{ valor }}</td>
+          <th scope="row"><a class="numero-fila" href="{% url 'linea_cobro' linea.pk %}">N.º {{ linea.servicio_id }}</a></th>
+          <td data-titulo="Número de caso">{{ linea.servicio.referencia_externa|default:"—" }}</td>
+          <td data-titulo="Fecha">{{ linea.fecha_servicio|date:"d/m/Y" }}</td>
+          <td data-titulo="Vehículo">{% include "parciales/vehiculo.html" with vehiculo=linea.servicio.vehiculo %}</td>
+          <td data-titulo="Tipo">{{ linea.servicio.solicitud.get_tipo_display }}</td>
+          <td data-titulo="Estado"><span class="cobro cobro--{{ linea.estado }}">{{ linea.estado_etiqueta }}</span>{% if linea.numero_factura and linea.numero_factura != relacion.numero_factura %} <span class="texto-secundario">({{ linea.numero_factura }})</span>{% endif %}</td>
+          <td class="dinero" data-titulo="Valor">{{ valor }}</td>
         </tr>
         {% endfor %}
       </tbody>

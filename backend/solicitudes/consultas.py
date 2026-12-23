@@ -39,6 +39,7 @@ from .models import (
     ResultadoEvento,
     Servicio,
     Solicitud,
+    Vehiculo,
 )
 from .registro import faltantes_de
 
@@ -198,12 +199,12 @@ class Fila:
     """Una fila de la lista de solicitudes."""
 
     solicitud: Solicitud
-    vehiculos: list[str]
+    vehiculos: list[Vehiculo]
     conductores: list[str]
 
 
 def filas(solicitudes) -> list[Fila]:
-    """Vehículos (placa, VIN o número de bodega, sin repetir los de regreso) y conductores de cada solicitud, desde
+    """Vehículos (sin repetir los de regreso) y conductores de cada solicitud, desde
     los servicios precargados."""
     resultado = []
     for solicitud in solicitudes:
@@ -212,7 +213,7 @@ def filas(solicitudes) -> list[Fila]:
             if servicio.estado == Estado.CANCELADO and servicio.regreso_de_id is None:
                 continue  # un vehículo quitado del borrador
             vehiculo = servicio.vehiculo
-            vehiculos.setdefault(vehiculo.pk, vehiculo.identificacion)
+            vehiculos.setdefault(vehiculo.pk, vehiculo)
             if servicio.conductor_id:
                 conductores.setdefault(servicio.conductor_id, servicio.conductor.nombre)
         resultado.append(Fila(solicitud, list(vehiculos.values()), list(conductores.values())))

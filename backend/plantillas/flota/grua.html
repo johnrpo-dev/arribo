@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{% if grua %}Grúa {{ grua.placa }}{% else %}Nueva grúa{% endif %}{% endblock %}
 {% block contenido %}
+<p class="migas"><a href="{% url 'flota' %}">← Flota y personal</a></p>
 <h1 class="titulo-pagina">{% if grua %}Grúa {{ grua.placa }}{% else %}Nueva grúa{% endif %}</h1>
 
 <form method="post" class="formulario" novalidate>

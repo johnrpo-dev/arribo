@@ -1,6 +1,6 @@
-<div class="campo{% if campo.errors %} campo--error{% endif %}">
+<div class="campo{% if campo.errors %} campo--error{% endif %}{% if clase %} {{ clase }}{% endif %}">
   <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
   {{ campo }}
-  {% with texto=ayuda|default:campo.help_text %}{% if texto %}<p class="ayuda" id="{{ campo.auto_id }}_helptext">{{ texto }}</p>{% endif %}{% endwith %}
-  {% for error in campo.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
+  {% if campo.help_text %}<p class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>{% endif %}
+  {% if campo.errors %}<div id="{{ campo.auto_id }}_error">{% for error in campo.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}</div>{% endif %}
 </div>

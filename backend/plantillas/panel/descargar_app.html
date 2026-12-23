@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}App para conductores{% endblock %}
 {% block cuerpo %}
-<main id="contenido" class="ingreso" tabindex="-1">
-  <p class="ingreso-marca"><span class="marca-logo" aria-hidden="true">A</span> Arribo</p>
+<main id="contenido" class="acceso" tabindex="-1">
+  {% include "parciales/marca.html" %}
+  <div class="acceso-cuerpo">
   <div class="ingreso-formulario">
-    <h1 class="titulo-seccion">App para conductores</h1>
+    <h1 class="titulo-pagina">App para conductores</h1>
     {% if apk %}
     <a class="boton boton--principal boton--ancho no-imprimir" href="{% url 'archivo_app' apk.nombre %}">Descargar la app</a>
     <p class="ayuda">Versión {{ apk.version }} · {{ tamano|filesizeformat }} · solo para celulares Android 8 o más reciente.</p>
@@ -25,6 +26,7 @@
       <div class="descarga-qr-codigo" role="img" aria-label="Código QR con la dirección de esta página">{{ qr }}</div>
       <p class="ayuda">Apunte la cámara del celular al código o escriba {{ direccion }}</p>
     </div>
+  </div>
   </div>
 </main>
 {% endblock %}

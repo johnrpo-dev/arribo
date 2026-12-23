@@ -63,6 +63,7 @@ def flota(request):
     gruas = list(Grua.objects.order_by("-activa", "placa"))
     de_conductores = documentos.estados_por_sujeto(AplicaA.CONDUCTOR, conductores, hoy)
     de_gruas = documentos.estados_por_sujeto(AplicaA.GRUA, gruas, hoy)
+    resumen_gruas = {g.pk: documentos.resumen(de_gruas[g.pk]) for g in gruas}
     todos = [e for estados in (*de_conductores.values(), *de_gruas.values()) for e in estados]
     return render(
         request,
@@ -75,15 +76,25 @@ def flota(request):
                     vigentes.get(c.pk),
                     _acceso_a_la_app(c),
                     documentos.resumen(de_conductores[c.pk]),
+                    _bloqueo_por_la_grua(vigentes.get(c.pk), resumen_gruas),
                 )
                 for c in conductores
             ],
-            "gruas": [(g, documentos.resumen(de_gruas[g.pk])) for g in gruas],
+            "gruas": [(g, resumen_gruas[g.pk]) for g in gruas],
             "usuarios": [(u, _rol(u)) for u in op.usuarios_de_oficina()],
             "vencidos": sum(e.estado == EstadoDocumento.VENCIDO for e in todos),
             "por_vencer": sum(e.estado == EstadoDocumento.POR_VENCER for e in todos),
         },
     )
+
+
+def _bloqueo_por_la_grua(grua, resumen_gruas) -> str:
+    """Los documentos vencidos de la grúa que maneja ("" si no hay): al conductor lo bloquean igual
+    que los suyos, y sin decirlo saldría «Al día» sin poder recibir servicios."""
+    resumen = resumen_gruas.get(grua.pk) if grua else None
+    if resumen is None or resumen.estado != EstadoDocumento.VENCIDO:
+        return ""
+    return ", ".join(resumen.documentos)
 
 
 # --- Conductores ---------------------------------------------------------------------------------

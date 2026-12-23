@@ -24,6 +24,54 @@
   </p>
 </section>
 
+<section class="bloque" aria-labelledby="t-placa">
+  <h2 class="titulo-seccion" id="t-placa">Placa</h2>
+  <p class="ayuda">Con lo que se reconoce un vehículo en todo el panel y en la app (<code>parciales/vehiculo.html</code>). Amarilla, la del vehículo; blanca, la de la grúa. El VIN y el número de bodega no son placas: van en caja neutra.</p>
+  <p class="fila-etiquetas">
+    <span class="vehiculo"><span class="placa">ABC123</span> <span class="vehiculo-nombre">Mazda 3</span></span>
+    <span class="placa placa--grua">GRU001</span>
+    <span class="placa placa--otra">1HGCM82633A004352</span>
+    <span class="placa placa--otra">bodega B-77</span>
+  </p>
+</section>
+
+<section class="bloque" aria-labelledby="t-puestos">
+  <h2 class="titulo-seccion" id="t-puestos">Conductor, puestos de la grúa y avance</h2>
+  <ul class="panel panel-filas">
+    <li class="conductor">
+      <div class="conductor-cabeza"><h3>Beto</h3><span class="etiqueta etiqueta--ocupado">En servicio</span></div>
+      <div class="grua">
+        <span class="placa placa--grua">GRU002</span>
+        <ul class="puestos" aria-label="Puestos de la grúa: 1 de 2 montados">
+          <li class="puesto puesto--ocupado"><span class="placa">ABC123</span></li>
+          <li class="puesto">Puesto libre</li>
+        </ul>
+      </div>
+      <div><span class="estado estado--recogido">Recogido</span><span class="avance avance--recogido" aria-hidden="true"><span></span><span></span><span></span><span></span></span></div>
+    </li>
+  </ul>
+</section>
+
+<section class="bloque" aria-labelledby="t-ruta">
+  <h2 class="titulo-seccion" id="t-ruta">Trayecto y alertas</h2>
+  <div class="columnas-iguales">
+    <ol class="ruta">
+      <li><span class="oculto">Recoger en</span> Calle 10 # 43-20, El Poblado</li>
+      <li><span class="oculto">Entregar en</span> Carrera 70 # 1-50, Belén</li>
+    </ol>
+    <ul class="panel panel-filas">
+      <li class="alerta">
+        <div><p><span class="alerta-tipo">Servicio sin asignar</span></p><p class="alerta-mensaje">Rojo: hay que atenderla ya.</p></div>
+        <div class="acciones"><a class="boton boton--chico" href="#t-ruta">Ver solicitud</a></div>
+      </li>
+      <li class="alerta alerta--documento">
+        <div><p><span class="alerta-tipo">Documento por vencer o vencido</span></p><p class="alerta-mensaje">Ámbar: tiene fecha, no urgencia.</p></div>
+        <div class="acciones"><a class="boton boton--chico" href="#t-ruta">Ver documento</a></div>
+      </li>
+    </ul>
+  </div>
+</section>
+
 <section class="bloque" aria-labelledby="t-tabla">
   <h2 class="titulo-seccion" id="t-tabla">Tabla</h2>
   <div class="tabla-contenedor">
@@ -42,7 +90,7 @@
       <tbody>
         <tr>
           <td class="cifra">1042</td>
-          <td>ABC123 · Mazda 3 gris</td>
+          <td><span class="placa">ABC123</span> <span class="vehiculo-nombre">Mazda 3 gris</span></td>
           <td>Calle 10 # 43-20, El Poblado</td>
           <td>Carrera 70 # 1-50, Belén</td>
           <td>Ana (GRU001)</td>
@@ -51,7 +99,7 @@
         </tr>
         <tr>
           <td class="cifra">1043</td>
-          <td>1HGCM82633A004352 · Renault Duster</td>
+          <td><span class="placa placa--otra">1HGCM82633A004352</span> <span class="vehiculo-nombre">Renault Duster</span></td>
           <td>Autos del Valle, Itagüí</td>
           <td>Calle 30 # 65-12, Laureles</td>
           <td>Beto (GRU002)</td>
@@ -60,7 +108,7 @@
         </tr>
         <tr>
           <td class="cifra">1044</td>
-          <td>XYZ789 · Chevrolet Spark blanco</td>
+          <td><span class="placa">XYZ789</span> <span class="vehiculo-nombre">Chevrolet Spark blanco</span></td>
           <td>Autopista Sur km 4, Envigado</td>
           <td>Taller El Rápido, Guayabal</td>
           <td class="texto-secundario">Sin asignar</td>

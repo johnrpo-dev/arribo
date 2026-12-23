@@ -16,7 +16,7 @@ from nucleo.estados import Estado
 from panel.tablero import datos_del_tablero, entregados_hoy
 from solicitudes import consultas, operaciones
 from solicitudes.models import EstadoRegistro, Servicio, Solicitud, TipoServicio
-from tests.conftest import crear_solicitud
+from tests.conftest import crear_solicitud, texto_visible
 
 pytestmark = pytest.mark.django_db
 
@@ -37,9 +37,10 @@ def test_el_inicio_y_el_tablero_muestran_lo_que_requiere_accion(client, logistic
     assert 'name="q"' in html  # la búsqueda
     for titulo in ("Por asignar", "Borradores", "Alertas sin resolver", "Conductores"):
         assert titulo in html
-    assert html.index('id="t-por-asignar"') < html.index('id="t-borradores"') < html.index(
-        'id="t-alertas"'
-    ) < html.index('id="t-conductores"')
+    # Primero lo que hay que atender ya; los borradores, de últimos (rediseño del 22/12/2026).
+    assert html.index('id="t-por-asignar"') < html.index('id="t-alertas"') < html.index(
+        'id="t-conductores"'
+    ) < html.index('id="t-borradores"')
     assert 'hx-trigger="every 60s' in html  # se actualiza solo
 
 
@@ -312,9 +313,9 @@ def test_el_regreso_por_asignar_usa_su_propia_hora_y_va_del_destino_al_origen(
     assert [s.pk for s in consultas.por_asignar()] == [ida.pk, intermedio.pk, regreso.pk]
 
     html = client.get("/").content.decode()
-    assert "Plaza Mayor → Concesionario Las Vegas" in html
+    leido = texto_visible(html)
+    assert "Recoger en Plaza Mayor Entregar en Concesionario Las Vegas" in leido
     assert f'etiqueta--regreso">Regreso del N.º {ida.pk}</span>' in html
-    assert "tarjeta--regreso" in html
 
 
 def test_el_regreso_dice_que_espera_la_ida_hasta_que_se_entregue(

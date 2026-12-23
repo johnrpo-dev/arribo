@@ -10,7 +10,7 @@ from solicitudes import operaciones
 from solicitudes.fotos import fotos_de
 from solicitudes.models import EventoEstado, Evidencia
 
-from ..conftest import crear_solicitud
+from ..conftest import crear_solicitud, texto_visible
 
 pytestmark = pytest.mark.django_db
 
@@ -69,7 +69,7 @@ def test_el_detalle_muestra_las_fotos_de_cada_servicio_con_quien_y_cuando(
     html = client.get(f"/solicitudes/{servicio.solicitud_id}/").content.decode()
 
     seccion = html[html.index('id="t-fotos"') :]
-    assert f"N.º {servicio.pk} · {servicio.vehiculo}" in seccion
+    assert f"{servicio.vehiculo.placa} N.º {servicio.pk} Ida" in texto_visible(seccion)
     assert seccion.index(url_foto(recogida)) < seccion.index(url_foto(entrega))
     assert "entregó Carlos Ruiz" in seccion  # al recoger, quien entrega el vehículo
     assert "recibió Marta Gil" in seccion  # al entregar, quien lo recibe

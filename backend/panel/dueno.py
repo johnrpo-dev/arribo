@@ -10,7 +10,7 @@
 Los totales los calcula `nucleo/resumen.py`; aquí solo se buscan los datos. Vive en `panel`
 porque junta solicitudes, cobros y documentos, como el tablero.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Case, F, When
 from django.db.models.functions import TruncDate
@@ -34,6 +34,17 @@ ESTADOS_PENDIENTES_DE_COBRO = (
     EstadoCobro.POR_FACTURAR.value,
     EstadoCobro.FACTURADO.value,
 )
+
+
+def rangos_rapidos(hoy: date) -> list[tuple[str, date, date]]:
+    """[(nombre, desde, hasta)] de los periodos que se miran siempre, para no escribir fechas."""
+    ayer = hoy - timedelta(days=1)
+    return [
+        ("Hoy", hoy, hoy),
+        ("Ayer", ayer, ayer),
+        ("Últimos 7 días", hoy - timedelta(days=6), hoy),
+        ("Este mes", hoy.replace(day=1), hoy),
+    ]
 
 
 def servicios_por_estado(desde: date, hasta: date) -> list[tuple[str, str, int]]:

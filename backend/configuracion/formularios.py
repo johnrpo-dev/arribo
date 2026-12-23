@@ -63,6 +63,10 @@ class FormularioConfiguracion(forms.ModelForm):
             "nocturno_fin": HoraInput,
             "porcentaje_iva": forms.NumberInput(attrs={"min": 0, "max": 100, "step": "0.01"}),
         }
+        help_texts: ClassVar[dict] = {
+            "formato_exportacion": "Por ahora es el único formato disponible.",
+            "porcentaje_iva": "Los valores de cobro son sin IVA: este porcentaje se suma al facturar.",
+        }
         error_messages: ClassVar[dict] = {
             "minimo_fotos": {
                 "min_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",

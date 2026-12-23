@@ -5,6 +5,7 @@ desde ayer. `crear_servicio` deja un servicio en cualquier estado guardándolo d
 operaciones), con el conductor y la grúa que ese estado exige.
 """
 import itertools
+import re
 import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -33,6 +34,12 @@ def sin_credenciales_de_firebase(settings):
     push._enviadores.clear()
     yield
     push._enviadores.clear()
+
+
+def texto_visible(html: str) -> str:
+    """El texto de la página como se lee: sin etiquetas y con los espacios juntos. Para probar lo que
+    dice una pantalla sin atarse a cómo está maquetada."""
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 def hora(minuto: int) -> datetime:

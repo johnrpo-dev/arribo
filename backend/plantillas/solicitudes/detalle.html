@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block titulo %}Solicitud {{ solicitud.pk }}{% endblock %}
 {% block contenido %}
-<h1 class="titulo-pagina">Solicitud {{ solicitud.pk }}</h1>
+<p class="migas"><a href="{% url 'solicitudes' %}">← Solicitudes</a></p>
+<div class="cabecera-pagina">
+  <div class="cabecera-titulo">
+    <h1 class="titulo-pagina">Solicitud {{ solicitud.pk }}</h1>
+    <span class="estado estado--{{ solicitud.estado }} estado--grande">{{ solicitud.estado_etiqueta }}</span>
+  </div>
+  <a class="boton icono--nueva_solicitud" href="{% url 'nueva_solicitud' %}">Registrar otra solicitud</a>
+</div>
 
 {% if solicitud.estado_registro == "borrador" %}
 {% if faltantes %}
@@ -22,42 +29,127 @@
 {% endif %}
 {% endif %}
 
-<div class="tabla-contenedor">
-  <table class="tabla">
-    <tbody>
-      <tr><th scope="row">Estado</th><td><strong>{{ solicitud.estado_etiqueta }}</strong></td></tr>
-      {% if solicitud.estado_registro == "no_concretada" %}
-      <tr><th scope="row">Motivo de no concretada</th><td>{{ solicitud.get_motivo_no_concretada_display }}{% if solicitud.detalle_no_concretada %}. {{ solicitud.detalle_no_concretada }}{% endif %}</td></tr>
-      {% endif %}
-      <tr><th scope="row">Tipo de servicio</th><td>{{ solicitud.get_tipo_display }}</td></tr>
-      <tr><th scope="row">Solicitante</th><td>{{ solicitud.solicitante }}{% if solicitud.solicitante.documento %} · {{ solicitud.solicitante.documento_visible }}{% endif %}</td></tr>
-      <tr><th scope="row">Pagador</th><td>{{ solicitud.pagador }}{% if solicitud.pagador.documento %} · {{ solicitud.pagador.documento_visible }}{% endif %}</td></tr>
-      <tr><th scope="row">Origen</th><td>{{ solicitud.origen|default:"—" }}</td></tr>
-      <tr><th scope="row">Contacto en el origen</th><td>{{ solicitud.contacto_origen|default:"—" }}</td></tr>
-      <tr><th scope="row">Destino</th><td>{{ solicitud.destino|default:"—" }}</td></tr>
-      <tr><th scope="row">Contacto en el destino</th><td>{{ solicitud.contacto_destino|default:"—" }}</td></tr>
-      <tr><th scope="row">Cuándo</th><td>{% if solicitud.programada_para %}Programada para <time datetime="{{ solicitud.programada_para|date:'c' }}">{{ solicitud.programada_para|date:"d/m/Y H:i" }}</time>{% else %}Inmediato{% endif %}</td></tr>
-      {% if solicitud.tipo == "evento" %}
-      <tr><th scope="row">Regreso</th><td>{% if solicitud.tiene_regreso %}Sí, <time datetime="{{ solicitud.fecha_regreso|date:'c' }}">{{ solicitud.fecha_regreso|date:"d/m/Y H:i" }}</time>, del destino al origen{% elif solicitud.tiene_regreso is False %}No{% else %}Sin responder{% endif %}</td></tr>
-      {% endif %}
-      <tr><th scope="row">Registrada</th><td><time datetime="{{ solicitud.creada_en|date:'c' }}">{{ solicitud.creada_en|date:"d/m/Y H:i" }}</time>{% if solicitud.creada_por %} por {{ solicitud.creada_por.get_full_name|default:solicitud.creada_por.get_username }}{% endif %}</td></tr>
-    </tbody>
-  </table>
+{% if novedades %}
+<section class="bloque" aria-labelledby="t-novedades">
+  <h2 class="titulo-seccion" id="t-novedades">Novedades por resolver</h2>
+  {% for n in novedades %}
+  <div class="aviso aviso--advertencia">
+    <p><span class="vehiculo">{% include "parciales/vehiculo.html" with vehiculo=n.servicio.vehiculo %}</span> <span class="texto-secundario">N.º {{ n.servicio.pk }}</span></p>
+    <p><strong>{{ n.evento.motivo|default:"sin motivo escrito" }}</strong></p>
+    <p>La reportó {{ n.evento.conductor|default:n.servicio.conductor }}{% if n.evento %}{% with hora=n.evento.hora_dispositivo|default:n.evento.hora_sincronizacion %} el <time datetime="{{ hora|date:'c' }}">{{ hora|date:"d/m/Y H:i" }}</time>{% endwith %}{% endif %}. El servicio está detenido en {{ n.previo }} hasta que se resuelva.{% if n.montado %} El vehículo está montado en la grúa: se reanuda o se cancela.{% endif %}</p>
+    <form method="post" action="{% url 'resolver_novedad' solicitud.pk n.servicio.pk %}" class="acciones">
+      {% csrf_token %}
+      <button type="submit" name="resolucion" value="reanudar" class="boton boton--principal">Seguir con el servicio</button>
+      {% if not n.montado %}<button type="submit" name="resolucion" value="reasignar" class="boton">Pasarlo a otro conductor</button>{% endif %}
+      <a class="boton boton--peligro" href="#t-cancelar" onclick="document.getElementById('plegable-cancelar').open = true">Cancelarlo</a>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="resumen">
+  <ol class="ruta ruta--grande">
+    <li><span class="ruta-titulo">Origen</span>{{ solicitud.origen|default:"—" }}{% if solicitud.contacto_origen %}<br><span class="texto-secundario">{{ solicitud.contacto_origen }}</span>{% endif %}</li>
+    <li><span class="ruta-titulo">Destino</span>{{ solicitud.destino|default:"—" }}{% if solicitud.contacto_destino %}<br><span class="texto-secundario">{{ solicitud.contacto_destino }}</span>{% endif %}</li>
+  </ol>
+  <dl class="datos">
+    <div><dt>Solicitante</dt><dd><strong>{{ solicitud.solicitante }}</strong>{% if solicitud.solicitante.documento %}<br>{{ solicitud.solicitante.documento_visible }}{% endif %}</dd></div>
+    <div><dt>Pagador</dt><dd>{{ solicitud.pagador }}{% if solicitud.pagador.documento %}<br>{{ solicitud.pagador.documento_visible }}{% endif %}</dd></div>
+  </dl>
+  <dl class="datos">
+    <div><dt>Tipo de servicio</dt><dd>{{ solicitud.get_tipo_display|default:"—" }}</dd></div>
+    <div><dt>Cuándo</dt><dd>{% if solicitud.programada_para %}Programada para <time datetime="{{ solicitud.programada_para|date:'c' }}">{{ solicitud.programada_para|date:"d/m/Y H:i" }}</time>{% else %}Inmediato{% endif %}</dd></div>
+    {% if solicitud.tipo == "evento" %}
+    <div><dt>Regreso</dt><dd>{% if solicitud.tiene_regreso %}Sí, <time datetime="{{ solicitud.fecha_regreso|date:'c' }}">{{ solicitud.fecha_regreso|date:"d/m/Y H:i" }}</time>, del destino al origen{% elif solicitud.tiene_regreso is False %}No{% else %}Sin responder{% endif %}</dd></div>
+    {% endif %}
+    {% if solicitud.estado_registro == "no_concretada" %}
+    <div><dt>Motivo de no concretada</dt><dd>{{ solicitud.get_motivo_no_concretada_display }}{% if solicitud.detalle_no_concretada %}. {{ solicitud.detalle_no_concretada }}{% endif %}</dd></div>
+    {% endif %}
+    <div><dt>Registrada</dt><dd><time datetime="{{ solicitud.creada_en|date:'c' }}">{{ solicitud.creada_en|date:"d/m/Y H:i" }}</time>{% if solicitud.creada_por %} por {{ solicitud.creada_por.get_full_name|default:solicitud.creada_por.get_username }}{% endif %}</dd></div>
+  </dl>
 </div>
+
+{% if solicitud.estado_registro == "borrador" %}
+<section class="bloque" aria-labelledby="t-asignar">
+  <h2 class="titulo-seccion" id="t-asignar">Asignar conductores</h2>
+  <div class="aviso aviso--advertencia">
+    {% if faltantes %}
+    <p>Todavía no se puede asignar: es un borrador y le falta {{ faltantes }}.</p>
+    <div class="acciones"><a class="boton boton--principal" href="{% url 'completar_solicitud' solicitud.pk %}">Completar ahora</a></div>
+    {% else %}
+    <p>Todavía no se puede asignar: es un borrador. Ya tiene todos los datos: ábrala con el botón de arriba.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if asignaciones %}
+<section class="bloque" aria-labelledby="t-asignar">
+  <h2 class="titulo-seccion" id="t-asignar">Asignar conductores</h2>
+  <p class="ayuda">La grúa es la que el conductor tiene hoy en Flota y queda guardada en el servicio. Un conductor puede recibir más vehículos que los puestos de su grúa: los atiende en rondas. Se reasigna solo antes de recoger el vehículo.</p>
+  <div class="panel panel-filas">
+  {% for a in asignaciones %}
+  {% url 'asignar_servicio' solicitud.pk a.servicio.pk as accion %}
+  <form method="post" action="{{ accion }}" hx-post="{{ accion }}" hx-target="#contenido" hx-select="#contenido" hx-swap="outerHTML" class="asignacion" novalidate>
+    {% csrf_token %}
+    <div class="asignacion-servicio">
+      <p>{% include "parciales/vehiculo.html" with vehiculo=a.servicio.vehiculo %}</p>
+      <p class="fila-etiquetas texto-secundario">N.º {{ a.servicio.pk }} · {% if a.servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">regreso del N.º {{ a.servicio.regreso_de_id }}</span>{% else %}ida{% endif %} · {{ a.servicio.get_estado_display }}{% if a.reasignar %} con {{ a.servicio.conductor }}{% endif %}</p>
+    </div>
+    <div class="asignacion-campos">
+      {% include "parciales/campo.html" with campo=a.formulario.conductor %}
+      {% if a.reasignar %}{% include "parciales/campo.html" with campo=a.formulario.motivo %}{% endif %}
+      <button type="submit" id="asignar-{{ a.servicio.pk }}" class="boton{% if not a.reasignar %} boton--principal{% endif %}">{% if a.reasignar %}Reasignar{% else %}Asignar{% endif %}</button>
+    </div>
+  </form>
+  {% endfor %}
+  </div>
+  {% if disponibilidades %}
+  <details class="plegable">
+    <summary id="t-conductores">Ver la disponibilidad de los conductores</summary>
+    <div class="plegable-cuerpo">
+    <table class="tabla tabla--fichas" aria-labelledby="t-conductores">
+      <thead>
+        <tr>
+          <th scope="col">Conductor</th>
+          <th scope="col">Grúa</th>
+          <th scope="col">Puestos</th>
+          <th scope="col">En ronda</th>
+          <th scope="col">Montados</th>
+          <th scope="col">Disponibilidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in disponibilidades %}
+        <tr>
+          <th scope="row">{{ d.conductor }}</th>
+          <td data-titulo="Grúa">{% if d.grua %}<span class="placa placa--grua">{{ d.grua.placa }}</span>{% else %}—{% endif %}</td>
+          <td class="cifra" data-titulo="Puestos">{{ d.grua.capacidad|default:"—" }}</td>
+          <td class="cifra" data-titulo="En ronda">{{ d.no_terminales }}</td>
+          <td class="cifra" data-titulo="Montados">{{ d.montados }}</td>
+          <td data-titulo="Disponibilidad">{% if d.bloqueado %}<strong>Bloqueado.</strong> {{ d.motivos|join:" " }}{% else %}Disponible{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="bloque" aria-labelledby="t-servicios">
   <h2 class="titulo-seccion" id="t-servicios">Servicios</h2>
   {% if servicios %}
   <div class="tabla-contenedor">
-    <table class="tabla">
+    <table class="tabla tabla--fichas">
       <thead>
         <tr>
           <th scope="col">N.º</th>
           <th scope="col">Vehículo</th>
           <th scope="col">Trayecto</th>
-          <th scope="col">Referencia</th>
           <th scope="col">Conductor</th>
-          <th scope="col">Visto por el conductor</th>
           <th scope="col">Estado</th>
           <th scope="col">Cobro</th>
         </tr>
@@ -65,14 +157,12 @@
       <tbody>
         {% for servicio in servicios %}
         <tr{% if servicio.regreso_de_id %} class="fila--regreso"{% endif %}>
-          <td class="cifra">{{ servicio.pk }}</td>
-          <td>{{ servicio.vehiculo }}{% if servicio.vehiculo.color %} {{ servicio.vehiculo.color }}{% endif %}{% if servicio.vehiculo.numero_bodega %}{% if servicio.vehiculo.placa or servicio.vehiculo.vin %} · bodega {{ servicio.vehiculo.numero_bodega }}{% endif %}{% endif %}</td>
-          <td>{% if servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }} (destino a origen)</span>{% if solicitud.fecha_regreso %} <time datetime="{{ solicitud.fecha_regreso|date:'c' }}">{{ solicitud.fecha_regreso|date:"d/m/Y H:i" }}</time>{% endif %}{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">Espera la ida</span>{% endif %}{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %}</td>
-          <td>{{ servicio.referencia_externa|default:"—" }}</td>
-          <td>{% if servicio.conductor %}{{ servicio.conductor }}{% if servicio.grua %} ({{ servicio.grua.placa }}){% endif %}{% else %}<span class="texto-secundario">Sin asignar</span>{% endif %}</td>
-          <td>{% if not servicio.conductor_id %}—{% elif servicio.visto_por_conductor_en %}<time datetime="{{ servicio.visto_por_conductor_en|date:'c' }}">{{ servicio.visto_por_conductor_en|date:"d/m/Y H:i" }}</time>{% else %}<span class="texto-secundario">Sin ver</span>{% endif %}</td>
-          <td><span class="estado estado--{{ servicio.estado }}">{{ servicio.get_estado_display }}</span></td>
-          <td>{% if servicio.cobro %}{% if ve_cobros %}<a href="{% url 'linea_cobro' servicio.cobro.pk %}" aria-label="Abrir el cobro del servicio N.º {{ servicio.pk }}">{% endif %}<span class="cobro cobro--{{ servicio.cobro.estado }}">{{ servicio.cobro.estado_etiqueta }}</span>{% if ve_cobros %}</a>{% endif %}{% if servicio.cobro_valor %} <span class="cifra dinero">{{ servicio.cobro_valor }}</span>{% endif %}{% else %}<span class="texto-secundario">—</span>{% endif %}</td>
+          <td class="cifra" data-titulo="N.º">{{ servicio.pk }}</td>
+          <td data-titulo="Vehículo"><div>{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %}{% if servicio.vehiculo.color %} {{ servicio.vehiculo.color }}{% endif %}{% if servicio.vehiculo.numero_bodega %}{% if servicio.vehiculo.placa or servicio.vehiculo.vin %} · bodega {{ servicio.vehiculo.numero_bodega }}{% endif %}{% endif %}{% if servicio.referencia_externa %}<br><span class="texto-secundario">Referencia {{ servicio.referencia_externa }}</span>{% endif %}</div></td>
+          <td data-titulo="Trayecto"><div>{% if servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }} (destino a origen)</span>{% if solicitud.fecha_regreso %} <time datetime="{{ solicitud.fecha_regreso|date:'c' }}">{{ solicitud.fecha_regreso|date:"d/m/Y H:i" }}</time>{% endif %}{% if servicio.espera_su_ida %} <span class="etiqueta etiqueta--espera-ida">Espera la ida</span>{% endif %}{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %}</div></td>
+          <td data-titulo="Conductor"><div>{% if servicio.conductor %}{{ servicio.conductor }}{% if servicio.grua %} <span class="placa placa--grua">{{ servicio.grua.placa }}</span>{% endif %}<br><span class="texto-secundario">{% if servicio.visto_por_conductor_en %}Visto por el conductor el <time datetime="{{ servicio.visto_por_conductor_en|date:'c' }}">{{ servicio.visto_por_conductor_en|date:"d/m/Y H:i" }}</time>{% else %}Sin ver{% endif %}</span>{% else %}<span class="texto-secundario">Sin asignar</span>{% endif %}</div></td>
+          <td data-titulo="Estado"><div><span class="estado estado--{{ servicio.estado }}">{{ servicio.get_estado_display }}</span>{% if servicio.estado != "cancelado" and servicio.estado != "pendiente_asignar" and servicio.estado != "novedad" %}<span class="avance avance--{{ servicio.estado }}" aria-hidden="true"><span></span><span></span><span></span><span></span></span>{% endif %}</div></td>
+          <td data-titulo="Cobro">{% if servicio.cobro %}{% if ve_cobros %}<a href="{% url 'linea_cobro' servicio.cobro.pk %}" aria-label="Abrir el cobro del servicio N.º {{ servicio.pk }}">{% endif %}<span class="cobro cobro--{{ servicio.cobro.estado }}">{{ servicio.cobro.estado_etiqueta }}</span>{% if ve_cobros %}</a>{% endif %}{% if servicio.cobro_valor %} <span class="cifra dinero">{{ servicio.cobro_valor }}</span>{% endif %}{% else %}<span class="texto-secundario">—</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -83,23 +173,41 @@
   {% endif %}
 </section>
 
-{% if novedades %}
-<section class="bloque" aria-labelledby="t-novedades">
-  <h2 class="titulo-seccion" id="t-novedades">Novedades por resolver</h2>
-  {% for n in novedades %}
-  <div class="aviso aviso--advertencia">
-    <p><strong>N.º {{ n.servicio.pk }} · {{ n.servicio.vehiculo }}: {{ n.evento.motivo|default:"sin motivo escrito" }}</strong></p>
-    <p>La reportó {{ n.evento.conductor|default:n.servicio.conductor }}{% if n.evento %}{% with hora=n.evento.hora_dispositivo|default:n.evento.hora_sincronizacion %} el <time datetime="{{ hora|date:'c' }}">{{ hora|date:"d/m/Y H:i" }}</time>{% endwith %}{% endif %}. El servicio está detenido en {{ n.previo }} hasta que se resuelva.{% if n.montado %} El vehículo está montado en la grúa: se reanuda o se cancela.{% endif %}</p>
-    <form method="post" action="{% url 'resolver_novedad' solicitud.pk n.servicio.pk %}" class="acciones">
-      {% csrf_token %}
-      <button type="submit" name="resolucion" value="reanudar" class="boton boton--principal">Seguir con el servicio</button>
-      {% if not n.montado %}<button type="submit" name="resolucion" value="reasignar" class="boton boton--secundario">Pasarlo a otro conductor</button>{% endif %}
-      <a class="boton boton--secundario" href="#t-cancelar">Cancelarlo</a>
-    </form>
+{% for r in rondas %}
+<section class="bloque" aria-labelledby="t-ronda-{{ r.conductor.pk }}">
+  <h2 class="titulo-seccion" id="t-ronda-{{ r.conductor.pk }}">Ronda de {{ r.conductor }}</h2>
+  <p class="ayuda">Orden en que atiende sus servicios, incluidos los de otras solicitudes.</p>
+  <div class="tabla-contenedor">
+    <table class="tabla tabla--fichas">
+      <thead>
+        <tr>
+          <th scope="col">Puesto</th>
+          <th scope="col">Servicio</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Orden</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in r.servicios %}
+        {% url 'mover_en_ronda' solicitud.pk s.pk as accion %}
+        <tr>
+          <td class="cifra" data-titulo="Puesto">{{ forloop.counter }}</td>
+          <td data-titulo="Servicio"><div>{% include "parciales/vehiculo.html" with vehiculo=s.vehiculo %} <span class="texto-secundario">N.º {{ s.pk }}</span> · {% if s.regreso_de_id %}<span class="etiqueta etiqueta--regreso">regreso</span>{% else %}ida{% endif %}{% if s.solicitud_id != solicitud.pk %} · <a href="{% url 'detalle_solicitud' s.solicitud_id %}">solicitud {{ s.solicitud_id }}</a>{% endif %}</div></td>
+          <td data-titulo="Estado"><span class="estado estado--{{ s.estado }}">{{ s.get_estado_display }}</span></td>
+          <td data-titulo="Orden">
+            <form method="post" action="{{ accion }}" hx-post="{{ accion }}" hx-target="#contenido" hx-select="#contenido" hx-swap="outerHTML" class="fila-etiquetas">
+              {% csrf_token %}
+              <button type="submit" name="direccion" value="subir" id="subir-{{ s.pk }}" class="boton boton--chico"{% if forloop.first %} disabled{% endif %} aria-label="Subir el servicio N.º {{ s.pk }}">Subir</button>
+              <button type="submit" name="direccion" value="bajar" id="bajar-{{ s.pk }}" class="boton boton--chico"{% if forloop.last %} disabled{% endif %} aria-label="Bajar el servicio N.º {{ s.pk }}">Bajar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
-  {% endfor %}
 </section>
-{% endif %}
+{% endfor %}
 
 {% if servicios %}
 <section class="bloque" aria-labelledby="t-fotos">
@@ -108,7 +216,7 @@
   {% for grupo in fotos %}
   {% if grupo.fotos or grupo.sin_foto %}
   <div class="fotos-servicio{% if grupo.servicio.regreso_de_id %} fotos-servicio--regreso{% endif %}">
-    <h3 class="fotos-titulo">N.º {{ grupo.servicio.pk }} · {{ grupo.servicio.vehiculo }} · {% if grupo.servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso</span>{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %} <span class="estado estado--{{ grupo.servicio.estado }}">{{ grupo.servicio.get_estado_display }}</span></h3>
+    <h3 class="fotos-titulo">{% include "parciales/vehiculo.html" with vehiculo=grupo.servicio.vehiculo %} <span class="texto-secundario">N.º {{ grupo.servicio.pk }}</span> {% if grupo.servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">Regreso</span>{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %} <span class="estado estado--{{ grupo.servicio.estado }}">{{ grupo.servicio.get_estado_display }}</span></h3>
     {% for falta in grupo.sin_foto %}
     <p class="aviso-corto">Sin foto de {{ falta.nombre_tipo }}: {{ falta.evento.conductor|default:"el conductor" }} marcó {{ falta.evento.get_destino_display }}{% if falta.evento.hora_dispositivo %} el <time datetime="{{ falta.evento.hora_dispositivo|date:'c' }}">{{ falta.evento.hora_dispositivo|date:"d/m/Y H:i" }}</time>{% endif %} y no llegó foto. Puede estar subiendo todavía desde el celular.</p>
     {% endfor %}
@@ -136,118 +244,11 @@
 </section>
 {% endif %}
 
-{% if solicitud.estado_registro == "borrador" %}
-<section class="bloque" aria-labelledby="t-asignar">
-  <h2 class="titulo-seccion" id="t-asignar">Asignar conductores</h2>
-  <div class="aviso aviso--advertencia">
-    {% if faltantes %}
-    <p>Todavía no se puede asignar: es un borrador y le falta {{ faltantes }}.</p>
-    <div class="acciones"><a class="boton boton--principal" href="{% url 'completar_solicitud' solicitud.pk %}">Completar ahora</a></div>
-    {% else %}
-    <p>Todavía no se puede asignar: es un borrador. Ya tiene todos los datos: ábrala con el botón de arriba.</p>
-    {% endif %}
-  </div>
-</section>
-{% endif %}
-
-{% if asignaciones %}
-<section class="bloque" aria-labelledby="t-asignar">
-  <h2 class="titulo-seccion" id="t-asignar">Asignar conductores</h2>
-  <p class="ayuda">La grúa es la que el conductor tiene asignada hoy en Flota y queda guardada en el servicio. Un conductor puede recibir más vehículos que los puestos de su grúa: los atiende en rondas. Se reasigna solo antes de recoger el vehículo.</p>
-  {% for a in asignaciones %}
-  {% url 'asignar_servicio' solicitud.pk a.servicio.pk as accion %}
-  <form method="post" action="{{ accion }}" hx-post="{{ accion }}" hx-target="#contenido" hx-select="#contenido" hx-swap="outerHTML" class="formulario" novalidate>
-    {% csrf_token %}
-    <fieldset class="grupo-opciones">
-      <legend>N.º {{ a.servicio.pk }} · {{ a.servicio.vehiculo }} · {% if a.servicio.regreso_de_id %}<span class="etiqueta etiqueta--regreso">regreso del N.º {{ a.servicio.regreso_de_id }}</span>{% else %}ida{% endif %} · {{ a.servicio.get_estado_display }}{% if a.reasignar %} con {{ a.servicio.conductor }}{% endif %}</legend>
-      {% include "parciales/campo.html" with campo=a.formulario.conductor %}
-      {% if a.reasignar %}{% include "parciales/campo.html" with campo=a.formulario.motivo %}{% endif %}
-    </fieldset>
-    <div class="acciones">
-      <button type="submit" class="boton {% if a.reasignar %}boton--secundario{% else %}boton--principal{% endif %}">{% if a.reasignar %}Reasignar{% else %}Asignar{% endif %}</button>
-    </div>
-  </form>
-  {% endfor %}
-</section>
-{% endif %}
-
-{% if disponibilidades %}
-<section class="bloque" aria-labelledby="t-conductores">
-  <h2 class="titulo-seccion" id="t-conductores">Conductores</h2>
-  <div class="tabla-contenedor">
-    <table class="tabla">
-      <thead>
-        <tr>
-          <th scope="col">Conductor</th>
-          <th scope="col">Grúa</th>
-          <th scope="col">Puestos</th>
-          <th scope="col">En ronda</th>
-          <th scope="col">Montados</th>
-          <th scope="col">Disponibilidad</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for d in disponibilidades %}
-        <tr>
-          <td>{{ d.conductor }}</td>
-          <td>{{ d.grua.placa|default:"—" }}</td>
-          <td class="cifra">{{ d.grua.capacidad|default:"—" }}</td>
-          <td class="cifra">{{ d.no_terminales }}</td>
-          <td class="cifra">{{ d.montados }}</td>
-          <td>{% if d.bloqueado %}<strong>Bloqueado.</strong> {{ d.motivos|join:" " }}{% else %}Disponible{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-{% endif %}
-
-{% for r in rondas %}
-<section class="bloque" aria-labelledby="t-ronda-{{ r.conductor.pk }}">
-  <h2 class="titulo-seccion" id="t-ronda-{{ r.conductor.pk }}">Ronda de {{ r.conductor }}</h2>
-  <p class="ayuda">Orden en que atiende sus servicios, incluidos los de otras solicitudes.</p>
-  <div class="tabla-contenedor">
-    <table class="tabla">
-      <thead>
-        <tr>
-          <th scope="col">Puesto</th>
-          <th scope="col">Servicio</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Orden</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in r.servicios %}
-        {% url 'mover_en_ronda' solicitud.pk s.pk as accion %}
-        <tr>
-          <td class="cifra">{{ forloop.counter }}</td>
-          <td>N.º {{ s.pk }} · {{ s.vehiculo }} · {% if s.regreso_de_id %}<span class="etiqueta etiqueta--regreso">regreso</span>{% else %}ida{% endif %}{% if s.solicitud_id != solicitud.pk %} · <a href="{% url 'detalle_solicitud' s.solicitud_id %}">solicitud {{ s.solicitud_id }}</a>{% endif %}</td>
-          <td><span class="estado estado--{{ s.estado }}">{{ s.get_estado_display }}</span></td>
-          <td>
-            <form method="post" action="{{ accion }}" hx-post="{{ accion }}" hx-target="#contenido" hx-select="#contenido" hx-swap="outerHTML" class="fila-etiquetas">
-              {% csrf_token %}
-              <button type="submit" name="direccion" value="subir" class="boton boton--secundario"{% if forloop.first %} disabled{% endif %} aria-label="Subir el servicio N.º {{ s.pk }}">Subir</button>
-              <button type="submit" name="direccion" value="bajar" class="boton boton--secundario"{% if forloop.last %} disabled{% endif %} aria-label="Bajar el servicio N.º {{ s.pk }}">Bajar</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-{% endfor %}
-
-<div class="acciones">
-  <a class="boton boton--secundario" href="{% url 'nueva_solicitud' %}">Registrar otra solicitud</a>
-  <a class="boton boton--secundario" href="{% url 'solicitudes' %}">Ver todas las solicitudes</a>
-</div>
-
 {% if formulario_cancelacion %}
 <section class="bloque" aria-labelledby="t-cancelar">
-  <h2 class="titulo-seccion" id="t-cancelar">Cancelar un servicio</h2>
-  <form method="post" action="{% url 'cancelar_servicio' solicitud.pk %}#t-cancelar" class="formulario" novalidate>
+  <details class="plegable" id="plegable-cancelar"{% if formulario_cancelacion.errors %} open{% endif %}>
+    <summary><h2 class="titulo-seccion" id="t-cancelar">Cancelar un servicio</h2></summary>
+    <form method="post" action="{% url 'cancelar_servicio' solicitud.pk %}#t-cancelar" class="formulario plegable-cuerpo" novalidate>
     {% csrf_token %}
     <p class="ayuda">Para un servicio que ya no se va a hacer. No se puede deshacer. Si la grúa alcanzó a salir y se cobra, se marca en Cobros, pestaña Cancelados.</p>
     {% include "parciales/campo.html" with campo=formulario_cancelacion.servicio %}
@@ -256,13 +257,15 @@
       <button type="submit" class="boton boton--peligro">Cancelar el servicio</button>
     </div>
   </form>
+  </details>
 </section>
 {% endif %}
 
 {% if puede_cerrar %}
 <section class="bloque" aria-labelledby="t-cierre">
-  <h2 class="titulo-seccion" id="t-cierre">Cerrar como no concretada</h2>
-  <form method="post" action="{% url 'no_concretada_solicitud' solicitud.pk %}" class="formulario" novalidate>
+  <details class="plegable"{% if formulario_cierre.errors %} open{% endif %}>
+    <summary><h2 class="titulo-seccion" id="t-cierre">Cerrar como no concretada</h2></summary>
+    <form method="post" action="{% url 'no_concretada_solicitud' solicitud.pk %}" class="formulario plegable-cuerpo" novalidate>
     {% csrf_token %}
     <p class="ayuda">Para una solicitud que no se aceptó (precio, sin grúa, el cliente desistió). Solo mientras ningún servicio se haya asignado. No se puede deshacer.</p>
     {% include "parciales/campo.html" with campo=formulario_cierre.motivo %}
@@ -271,6 +274,7 @@
       <button type="submit" class="boton boton--peligro">Cerrar como no concretada</button>
     </div>
   </form>
+  </details>
 </section>
 {% endif %}
 {% endblock %}

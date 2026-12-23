@@ -1,10 +1,10 @@
-<fieldset class="grupo-opciones" id="vehiculo-{{ numero }}">
+<fieldset class="grupo-opciones vehiculo-nuevo" id="vehiculo-{{ numero }}">
   <legend>Vehículo {{ numero }}</legend>
   {{ fila.servicio }}
   {% for error in fila.non_field_errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
   <div class="formulario">
     <div class="fila-campos">
-      {% include "parciales/campo.html" with campo=fila.placa %}
+      {% include "parciales/campo.html" with campo=fila.placa clase="campo--placa" %}
       {% include "parciales/campo.html" with campo=fila.vin %}
       {% include "parciales/campo.html" with campo=fila.numero_bodega %}
     </div>
