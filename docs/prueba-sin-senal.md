@@ -118,6 +118,9 @@ Si un punto falla, no se presenta la demo hasta corregirlo y repetir la lista co
 - Conflicto: la oficina canceló un servicio con el celular sin señal y el conductor lo marcó En camino.
   Al volver la conexión el servicio siguió cancelado, el evento quedó guardado como conflicto
   (`servicio_cancelado`) y salió una alerta a logística.
-- No se probó: modo avión, reiniciar el celular (7), cortar la señal a mitad de la subida (4 y 8), la
+- Punto 7: con 2 cambios y 4 fotos sin enviar se reinició el celular. La sesión, los cambios y las fotos
+  seguían ahí; al volver la conexión llegaron los 2 eventos en orden y las 4 fotos, idénticas a las del
+  celular, sin repetidos ni alertas.
+- No se probó: modo avión, cortar la señal a mitad de la subida (4 y 8), la
   cámara que mata la app (9b), el vehículo sin placa (9c), el conflicto por reasignación ni la jornada
   larga.
