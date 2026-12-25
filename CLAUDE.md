@@ -65,6 +65,12 @@ Datos ficticios (`backend/panel/demo.py`): `uv run python manage.py demo_cargar`
 (marcada con `es_demo`; nombres con «(demo)»); `uv run python manage.py demo_borrar` la quita sin
 tocar datos reales (pide «si»; `--noinput` para no preguntar). Nunca contra la base real con datos
 del cliente sin que el dueño lo pida.
+Respaldo de este computador (base y fotos a `D:\respaldos-arribo`; ya corre solo cada día), desde la raíz:
+
+```
+powershell -ExecutionPolicy Bypass -File .\respaldo-local.ps1    # copia ahora; con -Programar la deja diaria
+```
+
 Despliegue (guía completa en `docs/despliegue.md`; desplegar solo con permiso del dueño):
 
 ```

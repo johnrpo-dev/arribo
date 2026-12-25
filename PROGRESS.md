@@ -1996,3 +1996,14 @@ Ninguno todavía.
 - **Datos de prueba en la base:** solicitudes 9 y 10, del cliente «PRUEBA - no facturar» (placas PRU001 y
   PRU002). Quedaron entregadas, con dos cobros sin valor: no facturarlos.
 - **Pausado:** el dueño todavía no puede contratar el VPS (1a-21).
+
+### Respaldo diario en el computador (24/12/2026) · Pedido por el dueño
+
+- **Qué hace:** `respaldo-local.ps1` copia la base y las fotos a `D:\respaldos-arribo`, un disco externo USB,
+  cada día a las 12:30 p. m. (tarea de Windows «Arribo - respaldo diario»). Si el computador estaba
+  apagado, corre cuando se vuelva a encender. Guarda las últimas 14 copias de la base; las fotos solo se agregan.
+- **Si falla** (por ejemplo, con el disco desconectado) sale un aviso en pantalla.
+- **Probado:** la copia se restauró en una base aparte y las 34 tablas tienen las mismas filas; las 91
+  fotos son idénticas. También con el disco ausente y con la clave mala: no daña la copia anterior.
+- **No incluye** el `.env` ni la llave de Firebase, que son secretos.
+- **Cómo probar (1 minuto):** abra `D:\respaldos-arribo\registro.log`: hay una línea «OK» por cada copia.
