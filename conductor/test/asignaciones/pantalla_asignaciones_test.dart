@@ -99,6 +99,34 @@ void main() {
     expect(servidor.peticiones, hasLength(1));
   });
 
+  testWidgets('el nombre de quien inició sesión se ve en la lista, también sin señal', (
+    tester,
+  ) async {
+    await abrirApp(tester);
+
+    // A la vista, sin abrir el menú.
+    expect(find.text('Ana Gómez').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('un nombre muy largo con el texto al 200 % se recorta sin romper la barra', (
+    tester,
+  ) async {
+    const largo = 'María Fernanda de los Ángeles Restrepo Echavarría de Zuluaga';
+    await tester.runAsync(() async {
+      await prueba.base.escribirJson(Clave.conductor, conductorJson(nombre: largo));
+      await sesion.iniciar();
+    });
+    celularConTextoGrande(tester);
+    await abrirApp(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(largo), findsOneWidget);
+    // No se sale de la barra ni queda debajo de los botones.
+    final nombre = tester.getRect(find.text(largo));
+    expect(nombre.right, lessThanOrEqualTo(tester.getRect(find.byTooltip('Actualizar')).left));
+    expect(nombre.bottom, lessThanOrEqualTo(tester.getRect(find.byType(AppBar)).bottom));
+  });
+
   testWidgets('muestra cada servicio en el orden de la ronda con estado, tipo y hora', (
     tester,
   ) async {

@@ -197,7 +197,24 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
     final tema = widget.tema;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis servicios'),
+        // Dos líneas: el nombre de quien inició sesión queda siempre a la vista, para que nadie
+        // marque servicios con la sesión de otro conductor.
+        toolbarHeight: 68,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Mis servicios'),
+            if (nombre != null)
+              Text(
+                nombre,
+                semanticsLabel: 'Sesión de $nombre',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Actualizar',
@@ -211,7 +228,6 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
               if (opcion == 'tema' && tema != null) _elegirTema(tema);
             },
             itemBuilder: (context) => [
-              if (nombre != null) PopupMenuItem(enabled: false, child: Text(nombre)),
               if (tema != null) const PopupMenuItem(value: 'tema', child: Text('Tema')),
               const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
               const PopupMenuItem(enabled: false, child: Text('Versión $versionApp')),
