@@ -113,6 +113,11 @@ Si un punto falla, no se presenta la demo hasta corregirlo y repetir la lista co
 - Puntos 2, 3, 6 y 8, en parte: un servicio completo sin señal (En camino, Recogido y Entregado, con
   8 fotos). Siguió pendiente después de cerrar la app y, al volver la conexión, llegaron los 3
   eventos en orden y las 8 fotos, sin repetidos ni alertas.
+- Aviso de servicio nuevo con la app cerrada (proceso terminado) y el celular bloqueado: llegó, sonó y
+  al tocarlo abrió la app con el servicio.
+- Conflicto: la oficina canceló un servicio con el celular sin señal y el conductor lo marcó En camino.
+  Al volver la conexión el servicio siguió cancelado, el evento quedó guardado como conflicto
+  (`servicio_cancelado`) y salió una alerta a logística.
 - No se probó: modo avión, reiniciar el celular (7), cortar la señal a mitad de la subida (4 y 8), la
-  cámara que mata la app (9b), el vehículo sin placa (9c), los conflictos, la jornada larga ni el
-  sonido del aviso.
+  cámara que mata la app (9b), el vehículo sin placa (9c), el conflicto por reasignación ni la jornada
+  larga.
