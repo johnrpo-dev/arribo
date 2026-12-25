@@ -2007,3 +2007,10 @@ Ninguno todavía.
   fotos son idénticas. También con el disco ausente y con la clave mala: no daña la copia anterior.
 - **No incluye** el `.env` ni la llave de Firebase, que son secretos.
 - **Cómo probar (1 minuto):** abra `D:\respaldos-arribo\registro.log`: hay una línea «OK» por cada copia.
+
+### Nombre del conductor a la vista en la app (24/12/2026) · Pedido por el dueño
+
+- El nombre de quien inició sesión sale bajo «Mis servicios», también sin señal. Antes solo estaba dentro del
+  menú de los tres puntos, en gris; de ahí se quitó. No cambia la API.
+- **Cómo probar (1 minuto):** abra la app y mire la barra de arriba; cierre sesión, entre con otro conductor
+  y compruebe que cambia.
