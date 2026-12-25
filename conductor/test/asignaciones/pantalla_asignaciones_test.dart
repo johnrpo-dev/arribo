@@ -104,8 +104,13 @@ void main() {
   ) async {
     await abrirApp(tester);
 
-    // A la vista, sin abrir el menú.
+    // A la vista, sin abrir el menú: la inicial y el nombre, más grande que el título.
     expect(find.text('Ana Gómez').hitTestable(), findsOneWidget);
+    expect(find.text('A').hitTestable(), findsOneWidget);
+    expect(
+      tester.getSize(find.text('Ana Gómez')).height,
+      greaterThan(tester.getSize(find.text('Mis servicios')).height),
+    );
   });
 
   testWidgets('un nombre muy largo con el texto al 200 % se recorta sin romper la barra', (
@@ -124,7 +129,8 @@ void main() {
     // No se sale de la barra ni queda debajo de los botones.
     final nombre = tester.getRect(find.text(largo));
     expect(nombre.right, lessThanOrEqualTo(tester.getRect(find.byTooltip('Actualizar')).left));
-    expect(nombre.bottom, lessThanOrEqualTo(tester.getRect(find.byType(AppBar)).bottom));
+    final titulo = tester.getRect(find.text('Mis servicios'));
+    expect(titulo.bottom, lessThanOrEqualTo(tester.getRect(find.byType(AppBar)).bottom));
   });
 
   testWidgets('muestra cada servicio en el orden de la ronda con estado, tipo y hora', (

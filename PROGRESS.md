@@ -2010,7 +2010,9 @@ Ninguno todavía.
 
 ### Nombre del conductor a la vista en la app (24/12/2026) · Pedido por el dueño
 
-- El nombre de quien inició sesión sale bajo «Mis servicios», también sin señal. Antes solo estaba dentro del
-  menú de los tres puntos, en gris; de ahí se quitó. No cambia la API.
+- La barra de la lista muestra la inicial en un círculo amarillo y el nombre de quien inició sesión en grande,
+  con «Mis servicios» debajo (diseño elegido por el dueño entre tres). También sin señal. Antes solo estaba
+  dentro del menú de los tres puntos, en gris; de ahí se quitó. No cambia la API.
+- **Idea para después:** agregar la placa de la grúa del conductor; exige que la API la envíe.
 - **Cómo probar (1 minuto):** abra la app y mire la barra de arriba; cierre sesión, entre con otro conductor
   y compruebe que cambia.

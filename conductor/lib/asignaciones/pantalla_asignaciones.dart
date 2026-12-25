@@ -197,24 +197,8 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
     final tema = widget.tema;
     return Scaffold(
       appBar: AppBar(
-        // Dos líneas: el nombre de quien inició sesión queda siempre a la vista, para que nadie
-        // marque servicios con la sesión de otro conductor.
-        toolbarHeight: 68,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Mis servicios'),
-            if (nombre != null)
-              Text(
-                nombre,
-                semanticsLabel: 'Sesión de $nombre',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-              ),
-          ],
-        ),
+        toolbarHeight: 72,
+        title: nombre == null ? const Text('Mis servicios') : _TituloConConductor(nombre),
         actions: [
           IconButton(
             tooltip: 'Actualizar',
@@ -301,6 +285,63 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
           for (final servicio in despues) ...[tarjeta(servicio), const SizedBox(height: 12)],
         ],
       ),
+    );
+  }
+}
+
+/// La barra de la lista: la inicial y el nombre de quien inició sesión, en grande, para que nadie
+/// marque servicios con la sesión de otro conductor. Un nombre largo se recorta.
+class _TituloConConductor extends StatelessWidget {
+  const _TituloConConductor(this.nombre);
+
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    final limpio = nombre.trim();
+    return Row(
+      children: [
+        if (limpio.isNotEmpty) ...[
+          // La inicial repite el nombre: TalkBack no la lee.
+          ExcludeSemantics(
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: colorPlacaFondo, shape: BoxShape.circle),
+              child: Text(
+                limpio.characters.first.toUpperCase(),
+                style: const TextStyle(color: colorPlacaTexto),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                limpio,
+                semanticsLabel: 'Sesión de $limpio',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const Text(
+                'Mis servicios',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w400,
+                  color: colorSobreMarcaSuave,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

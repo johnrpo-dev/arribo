@@ -20,6 +20,9 @@ const Color colorPlacaTexto = Color(0xFF14161A);
 const Color colorMarca = Color(0xFF14161A);
 const Color colorSobreMarca = Color(0xFFFFFFFF);
 
+/// El texto secundario sobre la marca (contraste de 10:1).
+const Color colorSobreMarcaSuave = Color(0xFFB9C0C8);
+
 /// Texto y fondo de una etiqueta de estado.
 typedef ColoresDeEstado = ({Color texto, Color fondo});
 
