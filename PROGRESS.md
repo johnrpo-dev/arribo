@@ -1983,3 +1983,16 @@ Ninguno todavía.
   los archivos sigue exigiendo usuario.
 - CSS nuevo: `.empresa` (menú e ingreso). No hay migraciones ni cambia la app del celular.
 - **Cómo probar (1 minuto):** con el logo ya subido, mire el menú, salga y mire el ingreso.
+
+### Cambio de computador y pruebas en el celular (24/12/2026)
+
+- **Computador nuevo:** el proyecto se trabaja en `C:\Users\USER\proyectos\arribo`; el disco `D:` queda como
+  respaldo. La base anterior se recuperó y sus datos quedaron idénticos. Pasan las 2636 pruebas del servidor y
+  las 654 de la app, y el APK se instaló encima del anterior, con la misma firma.
+- **Confirmado por el dueño en el celular:** con grúa de 1 puesto la app bloquea el segundo En camino, y un
+  servicio hecho sin señal sigue pendiente al cerrar la app. Al volver la conexión llegó todo una sola vez.
+- El punto 9 de `docs/prueba-sin-senal.md` pedía algo que la regla del 26/11/2026 ya no permite; se corrigió.
+  Ahí está también lo que falta probar.
+- **Datos de prueba en la base:** solicitudes 9 y 10, del cliente «PRUEBA - no facturar» (placas PRU001 y
+  PRU002). Quedaron entregadas, con dos cobros sin valor: no facturarlos.
+- **Pausado:** el dueño todavía no puede contratar el VPS (1a-21).

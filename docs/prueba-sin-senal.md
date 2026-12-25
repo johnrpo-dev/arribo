@@ -57,10 +57,11 @@ camino y su vehículo debe tener placa o VIN.
    subida y restaurarla: las que faltan suben después (la app reintenta sola cada 30 segundos como
    máximo con la app a la vista) y en Evidencias no queda ninguna repetida. La subida solo avanza
    con la app abierta.
-9. [ ] **Capacidad.** Con el primer vehículo Recogido (grúa de capacidad 1), abrir el segundo
-   servicio, marcarlo En camino y tocar "Marcar Recogido". Esperado: no abre la pantalla de fotos;
-   dice "La grúa va llena" y, bajo "Falta marcar como Entregado:", la placa del primer vehículo.
-   Funciona igual en modo avión, también si el Recogido del primero todavía no se ha enviado.
+9. [ ] **Servicio sin finalizar.** Con el primer servicio En camino o Recogido (grúa de capacidad 1),
+   abrir el segundo e intentar marcarlo En camino. Esperado: no deja; dice "Tiene un servicio
+   iniciado y no se ha finalizado. Debe terminarlo para tomar el siguiente." y, bajo "Falta
+   terminar:", el primer servicio con su estado. Funciona igual en modo avión, también si los
+   cambios del primero todavía no se han enviado. (Regla del 26/11/2026.)
 9b. [ ] **La cámara mata la app.** En Ajustes → Opciones de desarrollador activar "No conservar
    actividades". Abrir "Marcar Entregado" en el primer servicio, tomar una foto, escribir medio
    nombre y tocar "Tomar foto" otra vez; tomar la foto y aceptarla. Esperado: la app vuelve a la
@@ -102,3 +103,16 @@ camino y su vehículo debe tener placa o VIN.
     muestra como "no visto". Al volver la señal, llega la notificación.
 
 Si un punto falla, no se presenta la demo hasta corregirlo y repetir la lista completa.
+
+## Resultados
+
+**24/12/2026**, app 1.0.0 (depuración), Motorola Edge 70 Fusion con Android 17, por cable USB con
+`sin_senal`. Prueba parcial: no reemplaza la lista completa.
+
+- Punto 9, con señal: el segundo En camino quedó bloqueado (grúa de capacidad 1).
+- Puntos 2, 3, 6 y 8, en parte: un servicio completo sin señal (En camino, Recogido y Entregado, con
+  8 fotos). Siguió pendiente después de cerrar la app y, al volver la conexión, llegaron los 3
+  eventos en orden y las 8 fotos, sin repetidos ni alertas.
+- No se probó: modo avión, reiniciar el celular (7), cortar la señal a mitad de la subida (4 y 8), la
+  cámara que mata la app (9b), el vehículo sin placa (9c), los conflictos, la jornada larga ni el
+  sonido del aviso.
