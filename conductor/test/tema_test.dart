@@ -66,6 +66,10 @@ void main() {
         expect(contraste(paleta.acento, paleta.superficie), greaterThanOrEqualTo(7.0));
       });
 
+      test('un botón suave se lee (7:1)', () {
+        expect(contraste(paleta.sobreAcentoFondo, paleta.acentoFondo), greaterThanOrEqualTo(7.0));
+      });
+
       test('el aviso sobre su fondo tiene contraste de al menos 7:1', () {
         expect(contraste(paleta.aviso, paleta.avisoFondo), greaterThanOrEqualTo(7.0));
       });
@@ -85,6 +89,28 @@ void main() {
       expect(barra.backgroundColor, colorMarca);
       expect(barra.foregroundColor, colorSobreMarca);
     }
+  });
+
+  test('el botón que manda es azul con texto blanco (7:1), de día y de noche', () {
+    expect(contraste(Colors.white, colorBoton), greaterThanOrEqualTo(7.0));
+    for (final brillo in Brightness.values) {
+      final estilo = temaArribo(brillo).filledButtonTheme.style!;
+      expect(estilo.backgroundColor!.resolve({}), colorBoton);
+      expect(estilo.foregroundColor!.resolve({}), Colors.white);
+    }
+    // De noche el azul casi no se distingue de la tarjeta: lo separa el borde.
+    final borde = temaArribo(Brightness.dark).filledButtonTheme.style!.side!.resolve({})!;
+    const oscuro = ColoresArribo.oscuro;
+    expect(contraste(borde.color, oscuro.superficie), greaterThanOrEqualTo(3.0));
+    expect(contraste(borde.color, oscuro.fondo), greaterThanOrEqualTo(3.0));
+  });
+
+  test('el texto no lleva espacio entre letras: solo la placa', () {
+    final t = temaArribo().textTheme;
+    for (final estilo in [t.titleLarge, t.titleMedium, t.bodyLarge, t.bodySmall, t.labelLarge]) {
+      expect(estilo?.letterSpacing, 0);
+    }
+    expect(estiloPlaca.letterSpacing, greaterThan(0));
   });
 
   test('en el tema oscuro, el texto de los botones llenos y de error se lee (7:1)', () {

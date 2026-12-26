@@ -2076,3 +2076,16 @@ Ninguno todavía.
 - Límites: los archivos de documentos (SOAT, pólizas) siguen abriendo en otra pestaña. El comportamiento
   se probó a mano en el navegador; la prueba automática solo revisa que la página traiga lo necesario.
 - Cómo probar: abrir una solicitud con fotos, tocar una, ampliarla y pasar a la siguiente.
+
+### Diseño más sobrio de la app, etapa 1 (26 de diciembre de 2026) · Pedido por el dueño
+- Hecho (criterio discutido con un agente de diseño y dibujo aprobado por el dueño): el azul queda para
+  lo que se toca y el amarillo solo para la placa; el estado pasa de banda a etiqueta llena, salvo en
+  Novedad y Cancelado, que conservan la banda roja; avance fino y sin color; negrita solo en lo que
+  manda; texto sin espacio entre letras; tarjetas con borde tenue y sombra leve; Llamar, Maps y Waze
+  suaves; «Reportar novedad» neutro; de noche el botón principal es azul oscuro y no celeste.
+- No cambió: pasos, textos, reglas ni la API. El contraste sigue en 7:1 y lo vigilan las pruebas.
+- Falta (etapa 2, después de que el dueño la vea al sol y de noche): recoger y entregar unidos como un
+  trayecto, cuatro casillas de fotos en fila y «Marcar» fijo abajo con la placa al lado. Aparte, un
+  ícono de grúa: el actual es un camión de reparto.
+- Cómo probar: con un servicio asignado, abrir la app al sol y de noche (menú, Tema) y mirar la lista,
+  el detalle y la pantalla de fotos.

@@ -131,7 +131,7 @@ class _AccionesState extends State<_Acciones> with MarcadorDePaso {
         );
     return Material(
       color: context.colores.superficie,
-      shape: Border(top: BorderSide(color: context.colores.borde)),
+      shape: Border(top: BorderSide(color: context.colores.bordeSuave)),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -173,6 +173,11 @@ class _AccionesState extends State<_Acciones> with MarcadorDePaso {
               if (conNovedad)
                 OutlinedButton(
                   key: const Key('marcar-novedad'),
+                  // Neutro: no compite con el botón del paso.
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: context.colores.texto,
+                    side: BorderSide(color: context.colores.pista, width: 1.5),
+                  ),
                   onPressed: ocupado ? null : () => _marcar(Estado.novedad),
                   child: const Text('Reportar novedad', textAlign: TextAlign.center),
                 ),

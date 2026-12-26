@@ -308,10 +308,10 @@ class _TituloConConductor extends StatelessWidget {
               width: 44,
               height: 44,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: colorPlacaFondo, shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: colorInicial, shape: BoxShape.circle),
               child: Text(
                 limpio.characters.first.toUpperCase(),
-                style: const TextStyle(color: colorPlacaTexto),
+                style: const TextStyle(color: colorSobreMarca),
               ),
             ),
           ),
@@ -653,7 +653,7 @@ class _PanelDeEstado extends StatelessWidget {
   }
 }
 
-/// Un servicio de la lista. La del servicio activo ([activa]) va completa: banda del color del
+/// Un servicio de la lista. La del servicio activo ([activa]) va completa: etiqueta del
 /// estado, barra de avance, placa en grande, el lugar a donde va ahora con sus botones de un toque,
 /// el otro lugar en resumen y el botón del paso que sigue. Las demás van compactas: placa, estado,
 /// hora y dónde recoger.
@@ -807,7 +807,10 @@ class TarjetaServicio extends StatelessWidget {
                 Row(
                   children: [
                     if (orden != null) ...[
-                      Text('$orden.', style: textos.titleLarge),
+                      Text(
+                        '$orden.',
+                        style: textos.titleMedium?.copyWith(color: colores.textoSecundario),
+                      ),
                       const SizedBox(width: 10),
                     ],
                     Flexible(child: PlacaVehiculo(vehiculo, compacta: true)),

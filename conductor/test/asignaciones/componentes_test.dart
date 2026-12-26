@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ayudas.dart';
+
 Future<void> mostrar(WidgetTester tester, Widget hijo, {Brightness brillo = Brightness.light}) =>
     tester.pumpWidget(
       MaterialApp(
@@ -111,10 +113,17 @@ void main() {
         expect(find.text(nombre), findsOneWidget);
         final icon = tester.widget<Icon>(find.byType(Icon));
         expect(icon.icon, icono);
-        expect(icon.color, ColoresArribo.claro.deEstado(estado).texto);
+        expect(icon.color, ColoresArribo.claro.bandaDe(estado).texto);
         expect(
           tester.widget<Text>(find.text(nombre)).style?.color,
-          ColoresArribo.claro.deEstado(estado).texto,
+          ColoresArribo.claro.bandaDe(estado).texto,
+        );
+        final caja = tester.widget<Container>(
+          find.descendant(of: find.byType(EtiquetaEstado), matching: find.byType(Container)),
+        );
+        expect(
+          (caja.decoration! as ShapeDecoration).color,
+          ColoresArribo.claro.bandaDe(estado).fondo,
         );
       });
     }
@@ -175,6 +184,37 @@ void main() {
     });
   });
 
+  group('cabecera del servicio', () {
+    const clave = Key('banda');
+    for (final (estado, conBanda) in [
+      ('asignado', false),
+      ('en_camino', false),
+      ('recogido', false),
+      ('entregado', false),
+      ('novedad', true),
+      ('cancelado', true),
+    ]) {
+      testWidgets('$estado: ${conBanda ? 'lleva' : 'no lleva'} la banda de color', (tester) async {
+        await mostrar(
+          tester,
+          CabeceraServicio(
+            servicio: Servicio.desdeJson(servicioJson(estado: estado)),
+            ahora: DateTime.utc(2026, 11, 20, 15),
+            claveDeBanda: clave,
+          ),
+        );
+
+        final etiqueta = tester.widget<EtiquetaEstado>(find.byType(EtiquetaEstado));
+        expect(
+          tester.widget<Container>(find.byKey(clave)).color,
+          conBanda ? ColoresArribo.claro.bandaDe(estado).fondo : isNull,
+        );
+        // Sobre la banda la etiqueta se invierte: si no, sería roja sobre rojo.
+        expect(etiqueta.sobreBanda, conBanda);
+      });
+    }
+  });
+
   group('barra de avance', () {
     test('cuenta los pasos cumplidos: asignado 0, en camino 1, recogido 2, entregado 3', () {
       expect(pasosCumplidos('pendiente_asignar'), 0);
@@ -191,7 +231,7 @@ void main() {
     });
 
     final vacio = ColoresArribo.claro.pista;
-    final lleno = ColoresArribo.claro.acento;
+    final lleno = ColoresArribo.claro.texto;
     final casos = {
       'asignado': [vacio, vacio, vacio],
       'en_camino': [lleno, vacio, vacio],
@@ -214,14 +254,15 @@ void main() {
       expect(coloresDeTramos(tester), [ColoresArribo.claro.peligro, vacio, vacio]);
     });
 
-    testWidgets('en el tema oscuro llena con el acento oscuro y deja vacíos con la pista oscura', (
-      tester,
-    ) async {
-      await mostrar(tester, const BarraDeAvance('en_camino'), brillo: Brightness.dark);
+    testWidgets(
+      'en el tema oscuro llena con el color del texto y deja vacíos con la pista oscura',
+      (tester) async {
+        await mostrar(tester, const BarraDeAvance('en_camino'), brillo: Brightness.dark);
 
-      const o = ColoresArribo.oscuro;
-      expect(coloresDeTramos(tester), [o.acento, o.pista, o.pista]);
-    });
+        const o = ColoresArribo.oscuro;
+        expect(coloresDeTramos(tester), [o.texto, o.pista, o.pista]);
+      },
+    );
 
     testWidgets('cancelado: no muestra la barra', (tester) async {
       final semantica = tester.ensureSemantics();
