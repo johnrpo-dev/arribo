@@ -24,6 +24,12 @@ urlpatterns = [
     path("cobros/<int:pk>/whatsapp/", _con_rol(views.celular_del_pagador), name="celular_del_pagador"),
     path("cobros/<int:pk>/orden/", _con_rol(views.orden_de_linea), name="orden_de_linea"),
     path(
+        "cobros/<int:pk>/orden/pdf/",
+        _con_rol(views.orden_de_linea),
+        {"en_pdf": True},
+        name="pdf_de_linea",
+    ),
+    path(
         "cobros/<int:pk>/pagador/",
         _con_rol(views.datos_facturacion_de_linea),
         name="datos_facturacion_de_linea",
@@ -45,6 +51,12 @@ urlpatterns = [
         "cobros/relaciones/<int:pk>/orden/",
         _con_rol(views.orden_de_facturacion),
         name="orden_de_facturacion",
+    ),
+    path(
+        "cobros/relaciones/<int:pk>/orden/pdf/",
+        _con_rol(views.orden_de_facturacion),
+        {"en_pdf": True},
+        name="pdf_de_relacion",
     ),
     path(
         "cobros/relaciones/<int:pk>/pagador/",

@@ -2130,3 +2130,16 @@ Ninguno todavía.
 - Pendiente de decidir: en una solicitud ya abierta el panel no deja corregir quién entrega o recibe.
 - Cómo probar: guardar un borrador sin quien entrega, completarlo con otro cliente y ver en la solicitud
   que el contacto del origen es el nuevo; en Flota y personal, abrir la grúa y usar los botones.
+
+### PDF de la cuenta de cobro con un botón (26 de diciembre de 2026) · Pedido por el dueño
+- Hecho (opciones revisadas con un especialista): en la cuenta ya generada, «Descargar PDF y abrir
+  WhatsApp de 300…» crea el PDF, lo descarga con un nombre claro («Cuenta de cobro CC-001 - Cliente.pdf») y
+  abre el chat de quien paga con el mensaje escrito. Adjuntar y enviar lo hace la persona: WhatsApp no
+  deja adjuntar desde un enlace.
+- Cómo: el Chrome o Edge del equipo convierte la misma plantilla de la orden, en una página sin red ni
+  scripts; sin dependencias nuevas. Mismos permisos que la cuenta; un borrador no sale en PDF.
+- Cambió: si falta el celular de quien paga, al guardarlo se vuelve a la cuenta (antes saltaba a WhatsApp).
+  El aviso de «generada» ya no sale al imprimir.
+- Falta: probarlo con un envío real. En el VPS hay que instalar Chromium (docs/despliegue.md); ahí también
+  se podrá mandar un enlace al PDF, con vencimiento, sin adjuntar nada.
+- Cómo probar: Cobros, abrir una cuenta de cobro generada, pulsar el botón, arrastrar el PDF al chat.

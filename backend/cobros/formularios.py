@@ -95,10 +95,9 @@ class FormularioDatosFacturacion(forms.ModelForm):
 
 
 class FormularioCelular(forms.Form):
-    """El celular del pagador para abrir su WhatsApp, y el mensaje que se deja escrito."""
+    """El celular del pagador, para abrir su WhatsApp."""
 
     celular = forms.CharField(max_length=30, required=False)
-    mensaje = forms.CharField(max_length=2000)
 
     def clean_celular(self):
         try:

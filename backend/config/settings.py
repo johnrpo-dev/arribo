@@ -106,6 +106,10 @@ ARRIBO_PERMITIR_RESTABLECER = (
     os.environ.get("ARRIBO_PERMITIR_RESTABLECER", "").strip() or ("1" if DEBUG else "0")
 ) == "1"
 
+# El navegador que convierte la cuenta de cobro en PDF (cobros/pdf.py). Vacío = el Chrome, Edge o
+# Chromium instalado. Si no hay ninguno, la cuenta se sigue imprimiendo desde el navegador.
+ARRIBO_NAVEGADOR_PDF = os.environ.get("ARRIBO_NAVEGADOR_PDF", "").strip()
+
 LOGIN_URL = "ingresar"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "ingresar"
