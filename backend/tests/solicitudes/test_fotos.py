@@ -3,6 +3,7 @@ agrupadas por servicio, solo con sesión y rol, y se señala el toque de la app 
 import uuid
 
 import pytest
+from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from nucleo.estados import Estado
@@ -60,6 +61,19 @@ def entregado_con_fotos(crear_servicio, evento_app):
 
 def url_foto(evidencia):
     return f"/solicitudes/{evidencia.servicio.solicitud_id}/fotos/{evidencia.pk}/"
+
+
+def test_las_fotos_se_abren_en_una_ventana_del_panel(client, logistica, entregado_con_fotos):
+    """La ventana la pone `panel/fotos.js` sobre los enlaces; sin él, la foto abre en la misma
+    pestaña. Aquí se comprueba lo que ese archivo necesita encontrar en la página."""
+    servicio, recogida, _ = entregado_con_fotos
+    html = client.get(f"/solicitudes/{servicio.solicitud_id}/").content.decode()
+    galeria = html.split('<ul class="galeria">')[1].split("</ul>")[0]
+    assert "panel/fotos.js" in html
+    assert f'<a href="{url_foto(recogida)}"' in galeria
+    assert 'class="foto"' in galeria
+    assert "_blank" not in galeria
+    assert finders.find("panel/fotos.js")
 
 
 def test_el_detalle_muestra_las_fotos_de_cada_servicio_con_quien_y_cuando(
