@@ -2089,3 +2089,16 @@ Ninguno todavía.
   ícono de grúa: el actual es un camión de reparto.
 - Cómo probar: con un servicio asignado, abrir la app al sol y de noche (menú, Tema) y mirar la lista,
   el detalle y la pantalla de fotos.
+
+### Diseño más sobrio de la app, etapa 2 (26 de diciembre de 2026) · Pedido por el dueño
+- Hecho: en la tarjeta de «Ahora», recoger y entregar van unidos por una línea, siempre en ese orden; el
+  lugar a donde va ahora sale grande con Llamar, Maps y Waze, y la recogida ya hecha lleva un visto.
+  «Marcar …» queda fijo abajo de la lista con la placa del servicio al lado (encima si la letra es muy
+  grande o si no hay placa). Las cuatro fotos caben en una fila.
+- No cambió: En camino sigue pidiendo confirmación, Recogido y Entregado siguen abriendo las fotos, y un
+  regreso que espera a su ida sigue sin ofrecer el paso.
+- Decidido: el detalle del servicio conserva primero el lugar a donde va ahora (lo exige una prueba);
+  pasarlo al mismo trayecto lo decide el dueño.
+- Falta: verlo en el celular con un servicio real, al sol y de noche. Aparte, el ícono de grúa.
+- Cómo probar: con dos servicios asignados, bajar por la lista (el botón no se mueve), marcar En camino,
+  luego Recogido con cuatro fotos, y ver que el trayecto pasa a «Entregar en».

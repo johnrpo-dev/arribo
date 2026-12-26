@@ -24,17 +24,27 @@ String identificacionDe(Vehiculo vehiculo) =>
 /// o un número de bodega va en una caja neutra: solo una placa es amarilla. El texto es siempre el
 /// de [identificacionDe]. Si no cabe (letra muy grande, un VIN), se achica entera, sin partirse.
 class PlacaVehiculo extends StatelessWidget {
-  const PlacaVehiculo(this.vehiculo, {super.key, this.compacta = false});
+  const PlacaVehiculo(this.vehiculo, {super.key, this.compacta = false, this.repetida = false});
 
   final Vehiculo vehiculo;
 
   /// Para las tarjetas de "Después".
   final bool compacta;
 
+  /// Repite una placa que ya está en la pantalla (la del botón fijo de la lista).
+  final bool repetida;
+
   @override
   Widget build(BuildContext context) {
     final colores = context.colores;
     final texto = identificacionDe(vehiculo);
+    // RichText y no Text: al buscar la placa en pantalla se encuentra la de la tarjeta y no esta.
+    Widget letras(TextStyle estilo) => repetida
+        ? RichText(
+            text: TextSpan(text: texto, style: DefaultTextStyle.of(context).style.merge(estilo)),
+            textScaler: MediaQuery.textScalerOf(context),
+          )
+        : Text(texto, style: estilo);
     if (vehiculo.placa != null) {
       return _ajustada(
         Container(
@@ -55,7 +65,12 @@ class PlacaVehiculo extends StatelessWidget {
             ),
             child: DefaultTextStyle.merge(
               style: const TextStyle(color: colorPlacaTexto),
-              child: Text(texto, style: compacta ? estiloPlacaCompacta : estiloPlaca),
+              child: Builder(
+                builder: (context) {
+                  final estilo = compacta ? estiloPlacaCompacta : estiloPlaca;
+                  return letras(repetida ? estilo.copyWith(color: colorPlacaTexto) : estilo);
+                },
+              ),
             ),
           ),
         ),
@@ -70,9 +85,8 @@ class PlacaVehiculo extends StatelessWidget {
         border: Border.all(color: colores.pista, width: 1.5),
         borderRadius: BorderRadius.all(Radius.circular(compacta ? 6 : 8)),
       ),
-      child: Text(
-        texto,
-        style: TextStyle(
+      child: letras(
+        TextStyle(
           color: colores.texto,
           fontSize: compacta ? 18 : 24,
           fontWeight: FontWeight.w700,
@@ -555,12 +569,16 @@ class SeccionLugar extends StatelessWidget {
     this.textoSinDatos = 'Sin datos.',
     this.mostrarUbicacion = false,
     this.vigente = false,
+    this.enTrayecto = false,
   });
 
   final String titulo;
   final Lugar lugar;
   final AbrirEnlace abrirEnlace;
   final String textoSinDatos;
+
+  /// Va dentro de un [Trayecto], que ya dibuja el punto: el título no lleva icono.
+  final bool enTrayecto;
 
   /// En el detalle se muestran también las indicaciones que escribió logística. Un enlace a secas
   /// no: ya lo abre el botón de Maps.
@@ -578,15 +596,22 @@ class SeccionLugar extends StatelessWidget {
     final nombre = lugar.contactoNombre;
     final telefono = lugar.contactoTelefono;
     final colorTitulo = vigente ? colores.acento : colores.textoSecundario;
+    final textoTitulo = Text(
+      titulo,
+      style: textos.labelLarge?.copyWith(color: colorTitulo, height: 1.4),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LineaConIcono(
-          icono: vigente ? Icons.place : Icons.place_outlined,
-          color: colorTitulo,
-          child: Text(titulo, style: textos.labelLarge?.copyWith(color: colorTitulo, height: 1.4)),
-        ),
+        if (enTrayecto)
+          textoTitulo
+        else
+          LineaConIcono(
+            icono: vigente ? Icons.place : Icons.place_outlined,
+            color: colorTitulo,
+            child: textoTitulo,
+          ),
         const SizedBox(height: 2),
         if (lugar.vacio)
           Text(textoSinDatos, style: secundario)
@@ -657,38 +682,145 @@ class LugarCompacto extends StatelessWidget {
     final secundario = textos.bodyMedium?.copyWith(color: colores.textoSecundario, height: 1.3);
     final nombre = lugar.contactoNombre;
     final telefono = lugar.contactoTelefono;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: colores.fondo,
-        borderRadius: const BorderRadius.all(Radius.circular(radioControl)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titulo, style: secundario),
-          if (lugar.vacio)
-            Text(textoSinDatos, style: secundario)
-          else ...[
-            Text(
-              lugar.direccion ?? 'Sin dirección',
-              style: textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.3),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(titulo, style: secundario),
+        if (lugar.vacio)
+          Text(textoSinDatos, style: secundario)
+        else ...[
+          Text(
+            lugar.direccion ?? 'Sin dirección',
+            style: textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.3),
+          ),
+          if (nombre != null || telefono != null)
+            // Juntos si caben; si no, el número pasa entero a la línea siguiente.
+            Wrap(
+              spacing: 10,
+              children: [
+                if (nombre != null) Text(nombre, style: secundario),
+                if (telefono != null) _Telefono(telefono, estilo: secundario),
+              ],
             ),
-            if (nombre != null || telefono != null)
-              // Juntos si caben; si no, el número pasa entero a la línea siguiente.
-              Wrap(
-                spacing: 10,
-                children: [
-                  if (nombre != null) Text(nombre, style: secundario),
-                  if (telefono != null) _Telefono(telefono, estilo: secundario),
-                ],
-              ),
-          ],
         ],
-      ),
+      ],
     );
   }
+}
+
+/// En qué va una parada del [Trayecto].
+enum _Parada { cumplida, vigente, pendiente }
+
+/// Recoger y entregar como un solo recorrido: siempre en ese orden, unidos por una línea. La parada
+/// a donde va ahora ([aEntregar] dice cuál) manda, con sus botones de un toque; la otra va en
+/// resumen. La de recoger, ya cumplida, lleva un visto.
+class Trayecto extends StatelessWidget {
+  const Trayecto({
+    super.key,
+    required this.servicio,
+    required this.aEntregar,
+    required this.abrirEnlace,
+  });
+
+  final Servicio servicio;
+  final bool aEntregar;
+  final AbrirEnlace abrirEnlace;
+
+  static const _sinDestino = 'Sin destino registrado.';
+
+  Widget _lugar(String titulo, Lugar lugar, {required bool vigente, String? sinDatos}) => vigente
+      ? SeccionLugar(
+          key: const Key('lugar-vigente'),
+          titulo: titulo,
+          lugar: lugar,
+          abrirEnlace: abrirEnlace,
+          textoSinDatos: sinDatos ?? 'Sin datos.',
+          vigente: true,
+          enTrayecto: true,
+        )
+      : LugarCompacto(
+          key: const Key('otro-lugar'),
+          titulo: titulo,
+          lugar: lugar,
+          textoSinDatos: sinDatos ?? 'Sin datos.',
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FilaDeParada(
+          parada: aEntregar ? _Parada.cumplida : _Parada.vigente,
+          esPrimera: true,
+          child: _lugar('Recoger en', servicio.origen, vigente: !aEntregar),
+        ),
+        _FilaDeParada(
+          parada: aEntregar ? _Parada.vigente : _Parada.pendiente,
+          esPrimera: false,
+          child: _lugar('Entregar en', servicio.destino, vigente: aEntregar, sinDatos: _sinDestino),
+        ),
+      ],
+    );
+  }
+}
+
+/// Una parada con su punto a la altura del título y el tramo de línea que la une con la otra.
+class _FilaDeParada extends StatelessWidget {
+  const _FilaDeParada({required this.parada, required this.esPrimera, required this.child});
+
+  final _Parada parada;
+  final bool esPrimera;
+  final Widget child;
+
+  static const double _riel = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final colores = context.colores;
+    final escala = MediaQuery.textScalerOf(context);
+    // La mitad de la primera línea: la del título de la parada vigente es más alta.
+    final centro = parada == _Parada.vigente ? escala.scale(18) * 0.7 : escala.scale(16) * 0.65;
+    final punto = switch (parada) {
+      _Parada.cumplida => Icon(Icons.check_circle, size: _riel, color: colores.textoSecundario),
+      _Parada.vigente => _circulo(relleno: colores.acento, borde: colores.acento),
+      _Parada.pendiente => _circulo(relleno: colores.superficie, borde: colores.pista),
+    };
+    return Stack(
+      children: [
+        Positioned(
+          left: _riel / 2 - 1,
+          width: 2,
+          // Desde el borde del punto: el visto es calado y la línea se vería por dentro.
+          top: esPrimera ? centro + 7 : 0,
+          bottom: esPrimera ? 0 : null,
+          height: esPrimera ? null : centro,
+          child: ColoredBox(color: colores.pista),
+        ),
+        Positioned(
+          left: 0,
+          top: centro - _riel / 2,
+          width: _riel,
+          height: _riel,
+          child: ExcludeSemantics(child: Center(child: punto)),
+        ),
+        Padding(
+          padding: EdgeInsets.only(left: _riel + 10, bottom: esPrimera ? 16 : 0),
+          child: SizedBox(width: double.infinity, child: child),
+        ),
+      ],
+    );
+  }
+
+  Widget _circulo({required Color relleno, required Color borde}) => Container(
+    width: 14,
+    height: 14,
+    decoration: BoxDecoration(
+      color: relleno,
+      shape: BoxShape.circle,
+      border: Border.all(color: borde, width: 2),
+    ),
+  );
 }
 
 /// Llamar, Maps y Waze: del mismo ancho y en una sola fila. Con letra tan grande que un nombre no
