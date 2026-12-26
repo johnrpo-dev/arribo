@@ -517,5 +517,5 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   (`conductor_celular_solo_digitos`). La misma regla aplica a los teléfonos de clientes y contactos,
   y la usará el ingreso por celular de la 1a-09. Decisión técnica del orquestador; el dueño puede cambiarla.
 - **2026-12-26, Nueva solicitud. Si no se escribe quién entrega, ¿el conductor llama a quien pidió el
-  servicio?** Hoy no: sin nombre y teléfono de quien entrega, la app no muestra a quién llamar en ese
-  punto. Usar por defecto a quien llama ahorraría escribirlo dos veces; lo decide el dueño.
+  servicio?** Resuelta por el dueño el mismo día: sí. Al guardar queda como quien entrega, con el
+  teléfono de esa llamada o, si no se escribió, el primero guardado. Quien recibe no se supone.

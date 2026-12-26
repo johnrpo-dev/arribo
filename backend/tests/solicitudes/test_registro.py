@@ -625,6 +625,33 @@ def test_el_formulario_pide_el_nombre_de_quien_entrega_y_de_quien_recibe(client,
     assert "Contacto en el" not in html
 
 
+SIN_QUIEN_ENTREGA = {"contacto_origen_nombre": "", "contacto_origen_telefono": ""}
+
+
+def test_sin_quien_entrega_el_conductor_llama_a_quien_pidio_al_telefono_de_esa_llamada(
+    client, logistica, con_telefono
+):
+    client.post(RUTA, datos(telefono="315 000 1122", **SIN_QUIEN_ENTREGA))
+    solicitud = Solicitud.objects.get()
+    contacto = solicitud.contacto_origen
+    assert (contacto.nombre, contacto.telefono) == (con_telefono.nombre, "3150001122")
+    assert solicitud.contacto_destino is None  # quien recibe no se supone
+
+
+def test_sin_quien_entrega_ni_telefono_de_la_llamada_se_usa_el_guardado(
+    client, logistica, con_telefono
+):
+    client.post(RUTA, datos(telefono="", **SIN_QUIEN_ENTREGA))
+    assert Solicitud.objects.get().contacto_origen.telefono == "3001234567"
+
+
+def test_sin_quien_entrega_un_cliente_nuevo_queda_como_a_quien_llamar(client, logistica):
+    client.post(RUTA, datos(documento="1037612345", telefono="310 555 0000", nuevo_nombre="Pedro",
+                            nuevo_tipo="particular", **SIN_QUIEN_ENTREGA))
+    contacto = Solicitud.objects.get().contacto_origen
+    assert (contacto.nombre, contacto.telefono) == ("Pedro", "3105550000")
+
+
 # --- Vehículo ----------------------------------------------------------------------------------
 
 

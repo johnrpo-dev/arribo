@@ -246,7 +246,7 @@ Cada servicio:
 | `espera_ida` | booleano | Desde 1.3. Regreso cuya ida todavía no está entregada: la app no deja marcar En camino, Recogido ni Entregado (Novedad sí). Ver "El regreso espera a su ida" |
 | `orden_ronda` | entero o null | Puesto en la ronda (1 primero). Puede tener huecos; la lista ya viene ordenada |
 | `vehiculo` | objeto | `placa`, `vin`, `numero_bodega` (desde 1.4), `marca`, `linea`, `color`; cada uno texto o null |
-| `origen` | objeto | Dónde se recoge el vehículo: `direccion` (texto), `ubicacion` (enlace o coordenadas, sin geocodificar) y `contacto` (`nombre`, `telefono` solo dígitos, o null) |
+| `origen` | objeto | Dónde se recoge el vehículo: `direccion` (texto), `ubicacion` (enlace o coordenadas, sin geocodificar) y `contacto` (`nombre`, `telefono` solo dígitos, o null). Si la oficina no escribe quién entrega, llega quien pidió el servicio |
 | `destino` | objeto | Dónde se entrega; misma forma. En un desvare suele venir todo en null |
 | `referencia_externa` | texto o null | Número de caso de la aseguradora o del concesionario |
 | `programada_para` | fecha o null | null = inmediato. En un regreso es la fecha de regreso |

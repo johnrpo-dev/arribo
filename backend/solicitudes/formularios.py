@@ -55,7 +55,8 @@ SI, NO = "si", "no"
 CLIENTE_NUEVO = "nuevo"
 MAXIMO_CANDIDATOS = 30
 QUIEN_ATIENDE = {"origen": "quien entrega", "destino": "quien recibe"}
-AYUDA_QUIEN = "Opcional. El conductor lo llama desde la app."
+AYUDA_ENTREGA = "Si lo deja vacío, el conductor llama a quien pide el servicio."
+AYUDA_RECIBE = "Opcional. El conductor lo llama desde la app."
 # Lo que se manda al buscar, para que el fragmento conserve lo ya elegido o digitado.
 CAMPOS_BUSQUEDA = {
     "solicitante": ("documento", "telefono", "cliente", "nuevo_nombre", "nuevo_tipo"),
@@ -155,12 +156,12 @@ class FormularioSolicitud(forms.Form):
         choices=[("", "Elija el tipo")] + OPCIONES_TIPO_SERVICIO,
     )
     origen = _texto("Origen", 300)
-    contacto_origen_nombre = _texto("Nombre de quien entrega", 120, help_text=AYUDA_QUIEN)
+    contacto_origen_nombre = _texto("Nombre de quien entrega", 120, help_text=AYUDA_ENTREGA)
     contacto_origen_telefono = _texto(
         "Teléfono de quien entrega", 30, widget=forms.TextInput(attrs={"type": "tel"})
     )
     destino = _texto("Destino", 300, help_text="Opcional en un desvare.")
-    contacto_destino_nombre = _texto("Nombre de quien recibe", 120, help_text=AYUDA_QUIEN)
+    contacto_destino_nombre = _texto("Nombre de quien recibe", 120, help_text=AYUDA_RECIBE)
     contacto_destino_telefono = _texto(
         "Teléfono de quien recibe", 30, widget=forms.TextInput(attrs={"type": "tel"})
     )
