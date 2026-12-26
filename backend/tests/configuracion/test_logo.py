@@ -109,6 +109,32 @@ def test_el_ingreso_y_el_menu_muestran_el_logo_y_el_nombre(client, admin, crear_
         assert ">Arribo</" in html
 
 
+def encabezado_del_menu(html: str) -> str:
+    """El enlace de arriba del menú, que lleva al inicio."""
+    return html.split('<a class="marca" href="/">')[1].split("</a>")[0]
+
+
+@pytest.mark.parametrize("cambios", [{"nombre": "logo.png"}, {"empresa_nombre": "Grúas del Valle"}])
+def test_la_empresa_encabeza_el_menu_y_arribo_firma_al_pie(client, admin, cambios):
+    if "nombre" in cambios:
+        subir(client, **cambios)
+    else:
+        client.post(RUTA, datos_validos(**cambios))
+    html = client.get(RUTA).content.decode()
+    encabezado = encabezado_del_menu(html)
+    assert "empresa--menu" in encabezado
+    assert "Ir al inicio" in encabezado
+    assert "Arribo" not in encabezado
+    assert html.count('class="firma"') == 1
+
+
+def test_sin_logo_ni_nombre_arribo_encabeza_el_menu_y_no_firma(client, admin):
+    html = client.get(RUTA).content.decode()
+    assert ">Arribo</span>" in encabezado_del_menu(html)
+    assert "empresa--menu" not in html
+    assert 'class="firma"' not in html
+
+
 def test_el_logo_se_ve_sin_ingresar_pero_la_configuracion_no(client, admin):
     """Sale en el ingreso (decisión del dueño): es lo único de la configuración que es público."""
     subir(client)

@@ -216,6 +216,8 @@ a.vehiculo:hover .vehiculo-nombre {
 
 /* La marca es una placa. */
 .marca {
+  position: relative;
+  border-radius: var(--radio);
   align-self: flex-start;
   margin-left: var(--e2);
   color: inherit;
@@ -247,14 +249,44 @@ a.vehiculo:hover .vehiculo-nombre {
   height: auto;
 }
 .empresa--menu {
-  margin: calc(var(--e4) * -1) var(--e2) 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e2);
 }
 .empresa--menu img {
-  max-width: 72px;
-  max-height: 44px;
+  max-width: 188px;
+  max-height: 112px;
+  border-radius: var(--radio);
+  mix-blend-mode: lighten; /* funde el fondo negro de un JPG con el menú */
 }
 .empresa--menu p {
+  max-width: 188px;
+  color: #ffffff;
   font-size: 14px;
+}
+.empresa--menu p:only-child {
+  font-family: var(--rotulo);
+  font-size: 20px;
+}
+/* Con la empresa al frente, Arribo firma al pie del menú. */
+.firma {
+  grid-column: 1 / -1;
+  margin: var(--e3) 0 0;
+  font-size: 11px;
+  line-height: 1;
+}
+.firma .placa {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@media (min-width: 800px) and (max-height: 700px) {
+  .lateral {
+    gap: var(--e4);
+    padding-top: var(--e4);
+  }
+  .empresa--menu img {
+    max-height: 88px;
+  }
 }
 .empresa--acceso {
   flex-direction: column;
@@ -1913,15 +1945,19 @@ body:has(#tablero select.elegido) .en-pausa {
     font-size: 19px;
   }
   /* En el celular basta el logo; el nombre no cabe junto a la sesión. */
-  .empresa--menu {
-    margin: 0;
+  .empresa--menu img {
+    max-width: 120px;
+    max-height: 52px;
   }
   .empresa--menu:has(img) p {
     display: none;
   }
-  .empresa--menu p {
+  .empresa--menu p:only-child {
     max-width: 14ch;
-    font-size: 13px;
+    font-size: 15px;
+  }
+  .firma {
+    display: none;
   }
   .empresa--acceso {
     flex-direction: row;
