@@ -1,46 +1,55 @@
-{% extends "base.html" %}
+{% extends base %}
+{% load static %}
 {% block titulo %}{{ titulo }}{% endblock %}
+{% block scripts %}{% if whatsapp %}<script src="{% static 'panel/cuenta-pdf.js' %}?v=1" defer></script>{% endif %}{% endblock %}
 {% block cuerpo %}
 {# La única plantilla de la orden de facturación: cobros/views.py (_mostrar_orden). #}
 <main id="contenido" class="orden" tabindex="-1">
   <div class="orden-barra no-imprimir">
     <a href="{{ volver.0 }}">← {{ volver.1 }}</a>
-    <button type="button" class="boton boton--principal" onclick="window.print()">Imprimir o guardar en PDF</button>
+    <button type="button" class="boton{% if not whatsapp %} boton--principal{% endif %}" onclick="window.print()">Imprimir o guardar en PDF</button>
   </div>
   {% include "parciales/mensajes.html" %}
   {% if whatsapp %}
   <section class="tarjeta no-imprimir bloque" aria-labelledby="t-whatsapp">
     <h2 class="tarjeta-titulo" id="t-whatsapp">Enviar por WhatsApp a {{ pagador.nombre }}</h2>
     {% if whatsapp.chats %}
-    <p class="ayuda">Guarde primero el PDF. El botón abre el chat con el mensaje escrito: adjunte ahí el PDF y envíe.</p>
+    <p class="ayuda">El botón descarga el PDF y abre el chat con el mensaje escrito. Arrastre el PDF al chat y envíe: WhatsApp no deja adjuntarlo solo.</p>
+    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-nombre="{{ whatsapp.nombre_pdf }}">
     <div class="acciones">
       {% for numero, ruta in whatsapp.chats %}
-      <a class="boton{% if forloop.first %} boton--principal{% endif %}" href="{{ ruta }}" target="_blank" rel="noopener noreferrer">Enviar al {{ numero }}</a>
+      <a class="boton{% if forloop.first %} boton--principal{% endif %}" href="{{ ruta }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y abrir WhatsApp de {{ numero }}</a>
       {% endfor %}
-      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">Otro contacto</a>
+      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y elegir otro contacto</a>
+    </div>
+    <p class="aviso" role="status" data-pdf-aviso hidden></p>
     </div>
     {% else %}
     <p class="aviso aviso--advertencia">No tiene un celular válido registrado. Escríbalo una vez y queda guardado en el cliente.</p>
-    <form method="post" action="{% url 'celular_del_pagador' whatsapp.linea %}" class="formulario" target="_blank">
+    <form method="post" action="{% url 'celular_del_pagador' whatsapp.linea %}" class="formulario">
       {% csrf_token %}
-      <input type="hidden" name="mensaje" value="{{ whatsapp.mensaje }}">
       <div class="campo">
         <label for="id_celular">Celular de {{ pagador.nombre }}</label>
         <input type="tel" name="celular" id="id_celular" maxlength="30" required autocomplete="off" aria-describedby="id_celular_ayuda">
-        <p class="ayuda" id="id_celular_ayuda">10 dígitos, por ejemplo 300 123 4567. Guarde primero el PDF: se adjunta en el chat.</p>
+        <p class="ayuda" id="id_celular_ayuda">10 dígitos, por ejemplo 300 123 4567.</p>
       </div>
       <div class="acciones">
-        <button type="submit" class="boton boton--principal">Guardar y abrir su WhatsApp</button>
-        <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">Otro contacto</a>
+        <button type="submit" class="boton boton--principal">Guardar celular</button>
       </div>
     </form>
+    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-nombre="{{ whatsapp.nombre_pdf }}">
+      <div class="acciones">
+        <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y elegir otro contacto</a>
+      </div>
+      <p class="aviso" role="status" data-pdf-aviso hidden></p>
+    </div>
     {% endif %}
   </section>
   {% endif %}
 
   <header class="orden-encabezado">
     <div class="orden-emisor">
-      {% if empresa.empresa_logo %}<img class="orden-logo" src="{% url 'logo_empresa' %}?v={{ empresa.empresa_logo.name|urlencode:'' }}" alt="">{% endif %}
+      {% if logo_adentro %}<img class="orden-logo" src="{{ logo_adentro }}" alt="">{% elif base == "base.html" %}{% if empresa.empresa_logo %}<img class="orden-logo" src="{% url 'logo_empresa' %}?v={{ empresa.empresa_logo.name|urlencode:'' }}" alt="">{% endif %}{% endif %}
       <div>
         {% if empresa.empresa_nombre %}
         <p class="orden-empresa">{{ empresa.empresa_nombre }}</p>

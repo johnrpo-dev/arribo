@@ -7,16 +7,18 @@
 - Las vistas solo validan lo digitado y llaman a `cobros/operaciones.py`, que aplica
   `nucleo/cobro.py` y deja el historial.
 """
+import logging
 from decimal import Decimal
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
@@ -33,6 +35,7 @@ from nucleo.whatsapp import enlace, es_celular, mensaje_de_cuenta
 from solicitudes.models import EventoEstado, Servicio
 
 from . import consultas, facturacion, operaciones
+from . import pdf as pdf_op
 from . import relaciones as relaciones_op
 from .exportacion import exportador_configurado
 from .formularios import (
@@ -49,6 +52,8 @@ from .formularios import (
     FormularioValor,
 )
 from .models import LineaCobro, RelacionCobro
+
+registro = logging.getLogger(__name__)
 
 
 def lista(request):
@@ -498,7 +503,7 @@ def anular_cuenta_relacion(request, pk):
     return redirect("relacion_cobro", pk=pk)
 
 
-def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada):
+def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada, ruta_pdf):
     """Los enlaces para mandar la cuenta: directo a cada celular del pagador y uno para elegir otro
     contacto en WhatsApp. `linea` es una de las que cobra la cuenta: con ella se guarda el celular
     del pagador si falta."""
@@ -516,18 +521,24 @@ def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada):
         "chats": [(n, enlace(mensaje, n)) for n in celulares],
         "linea": linea,
         "otro": enlace(mensaje),
-        "mensaje": mensaje,
+        "pdf": ruta_pdf,
+        "nombre_pdf": pdf_op.nombre_de_archivo(datos["titulo"], datos["pagador"].nombre),
     }
 
 
-def _mostrar_orden(request, *, filas, cuenta, linea, pagada=False, **datos):
+def _mostrar_orden(
+    request, *, filas, cuenta, linea, ruta_pdf, en_pdf=False, pagada=False, **datos
+):
     """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
-    suelta, sale de aquí con el mismo formato. Se imprime desde el navegador.
+    suelta, sale de aquí con el mismo formato. Se imprime desde el navegador; la cuenta de cobro ya
+    emitida también sale en PDF (`en_pdf`), de la misma plantilla.
 
     Si la empresa cobra con cuenta de cobro, la misma plantilla es la cuenta (o su borrador, antes
     de generarla). La ya emitida lleva la fecha en que se emitió."""
     numero = datos["numero_factura"]
     emitida = facturacion.cuenta_de_cobro(numero)
+    if en_pdf and not emitida:
+        raise Http404("Solo la cuenta de cobro ya generada sale en PDF.")
     es_cuenta = relaciones_op.es_cuenta_de_cobro(numero, cuenta.porcentaje_iva)
     if es_cuenta:
         datos["titulo"] = (
@@ -535,23 +546,38 @@ def _mostrar_orden(request, *, filas, cuenta, linea, pagada=False, **datos):
         )
     empresa = configuracion_vigente()
     total = formato_pesos(cuenta.total)
-    return render(
-        request,
-        "cobros/orden.html",
-        {
-            **datos,
-            "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
-            "empresa": empresa,
-            "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada)
-            if emitida
-            else None,
-            "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
-            "cuenta": _cuenta_para_mostrar(cuenta),
-            "hoy": timezone.localdate(emitida.emitida_en) if emitida else timezone.localdate(),
-            "es_cuenta": es_cuenta,
-            "emitida": emitida,
-        },
-    )
+    contexto = {
+        **datos,
+        "base": "base.html",
+        "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
+        "empresa": empresa,
+        "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada, ruta_pdf)
+        if emitida
+        else None,
+        "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
+        "cuenta": _cuenta_para_mostrar(cuenta),
+        "hoy": timezone.localdate(emitida.emitida_en) if emitida else timezone.localdate(),
+        "es_cuenta": es_cuenta,
+        "emitida": emitida,
+    }
+    if en_pdf:
+        return _en_pdf(contexto)
+    return render(request, "cobros/orden.html", contexto)
+
+
+def _en_pdf(contexto):
+    """Descarga la cuenta. Si el equipo no puede crear el PDF, 503: la pantalla ofrece imprimir."""
+    logo = relaciones_op.emisor_configurado().logo
+    try:
+        contenido = pdf_op.crear_pdf(pdf_op.pagina_autonoma(contexto, logo))
+    except pdf_op.PdfNoDisponible as error:
+        registro.warning("No se creó el PDF de %s: %s", contexto["titulo"], error)
+        return HttpResponse(str(error), status=503, content_type="text/plain; charset=utf-8")
+    respuesta = HttpResponse(contenido, content_type="application/pdf")
+    nombre = contexto["whatsapp"]["nombre_pdf"]
+    respuesta["Content-Disposition"] = content_disposition_header(True, nombre)
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
 
 
 def _ordenes_de(linea):
@@ -569,7 +595,7 @@ def _ordenes_de(linea):
     return [("Orden con IVA", f"{ruta}?iva={SI}"), ("Orden sin IVA", f"{ruta}?iva={NO}")]
 
 
-def orden_de_linea(request, pk):
+def orden_de_linea(request, pk, en_pdf=False):
     """La orden de una línea suelta. Si se factura (o se facturó) con una relación, la orden es la
     de la relación. Facturada, sale con el IVA con que se facturó; si no se sabe, lo dice `?iva=`."""
     _exigir_valores(request)
@@ -584,7 +610,7 @@ def orden_de_linea(request, pk):
         return redirect("linea_cobro", pk=pk)
     relacion = facturacion.relacion_de(linea)
     if relacion is not None:
-        return redirect("orden_de_facturacion", pk=relacion.pk)
+        return redirect("pdf_de_relacion" if en_pdf else "orden_de_facturacion", pk=relacion.pk)
     porcentaje = linea.porcentaje_iva
     if porcentaje is None:
         respuesta = request.GET.get("iva")
@@ -603,11 +629,13 @@ def orden_de_linea(request, pk):
         filas=[relaciones_op.fila_de(linea)],
         cuenta=facturacion.liquidar_lineas([linea], porcentaje),
         linea=linea.pk,
+        ruta_pdf=reverse("pdf_de_linea", args=[pk]),
+        en_pdf=en_pdf,
         pagada=linea.estado == EstadoCobro.PAGADO,
     )
 
 
-def orden_de_facturacion(request, pk):
+def orden_de_facturacion(request, pk, en_pdf=False):
     """La orden de facturación de una relación: lo que el facturador pasa a su programa, con el
     subtotal, el IVA y el total calculados por Arribo."""
     _exigir_valores(request)
@@ -625,13 +653,15 @@ def orden_de_facturacion(request, pk):
         filas=[relaciones_op.fila_de(linea) for linea in lineas],
         cuenta=facturacion.liquidar_relacion(relacion, lineas),
         linea=lineas[0].pk,
+        ruta_pdf=reverse("pdf_de_relacion", args=[pk]),
+        en_pdf=en_pdf,
         pagada=relacion.estado == EstadoRelacion.PAGADA,
     )
 
 
 @require_POST
 def celular_del_pagador(request, pk):
-    """Guarda el celular de quien paga y abre su WhatsApp con el mensaje de la cuenta."""
+    """Guarda el celular de quien paga y vuelve a la cuenta, que ya ofrece abrir su WhatsApp."""
     _exigir_valores(request)
     linea = get_object_or_404(LineaCobro.objects.select_related("pagador"), pk=pk)
     formulario = FormularioCelular(request.POST)
@@ -641,7 +671,8 @@ def celular_del_pagador(request, pk):
         return redirect("orden_de_linea", pk=pk)
     numero = formulario.cleaned_data["celular"]
     linea.pagador.telefonos.get_or_create(numero=numero)
-    return redirect(enlace(formulario.cleaned_data["mensaje"], numero))
+    messages.success(request, f"Celular {numero} guardado. Ya puede enviarle la cuenta.")
+    return redirect("orden_de_linea", pk=pk)
 
 
 @require_POST

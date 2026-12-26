@@ -1,0 +1,13 @@
+<!doctype html>
+{# Página autónoma de la que sale el PDF (cobros/pdf.py): sin red, sin scripts y sin menú. #}
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+  <title>{{ titulo }}</title>
+  <style>{{ estilos }}</style>
+</head>
+<body>
+  {% block cuerpo %}{% endblock %}
+</body>
+</html>

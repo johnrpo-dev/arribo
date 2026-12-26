@@ -2375,7 +2375,7 @@ body:has(#tablero select.elegido) .en-pausa {
 @media print {
   body, .orden { background: #ffffff; }
   .orden { padding: 0; max-width: none; }
-  .no-imprimir, .saltar { display: none !important; }
+  .no-imprimir, .saltar, .mensajes { display: none !important; }
   .orden tr, .orden-encabezado { break-inside: avoid; }
   /* El total va una vez, al final: un tfoot se repetiría en cada hoja. */
   .orden tfoot { display: table-row-group; }

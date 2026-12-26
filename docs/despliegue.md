@@ -167,6 +167,13 @@ Restaurar un respaldo (borra la base actual; pendiente de ensayo con restauraci�
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U arribo -d arribo < /opt/arribo/respaldos/arribo-AAAA-MM-DD.dump
 ```
 
+## PDF de la cuenta de cobro
+
+El botón «Descargar PDF y abrir WhatsApp» crea el PDF con el Chrome, Edge o Chromium del equipo
+(`backend/cobros/pdf.py`; `ARRIBO_NAVEGADOR_PDF` para indicar otro). La imagen del servidor todavía no
+trae Chromium: sin él, la pantalla lo dice y queda «Imprimir o guardar en PDF». Al desplegar hay que
+agregarlo a `despliegue/Dockerfile` y probar ahí su memoria y su aislamiento sin usuario root.
+
 ## Lo que no cubre la fase 1a
 
 - Copia de los respaldos y de las fotos fuera del servidor, y restauración probada (fase 3).
