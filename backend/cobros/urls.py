@@ -21,6 +21,7 @@ urlpatterns = [
     path("cobros/<int:pk>/cuenta/", _con_rol(views.emitir_cuenta), name="emitir_cuenta"),
     path("cobros/<int:pk>/pagar/", _con_rol(views.pagar), name="pagar_cobro"),
     path("cobros/<int:pk>/anular/", _con_rol(views.anular_factura), name="anular_factura_cobro"),
+    path("cobros/<int:pk>/whatsapp/", _con_rol(views.celular_del_pagador), name="celular_del_pagador"),
     path("cobros/<int:pk>/orden/", _con_rol(views.orden_de_linea), name="orden_de_linea"),
     path(
         "cobros/<int:pk>/pagador/",

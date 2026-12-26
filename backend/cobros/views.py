@@ -40,6 +40,7 @@ from .formularios import (
     SI,
     FormularioAnulacion,
     FormularioArmarRelacion,
+    FormularioCelular,
     FormularioDatosFacturacion,
     FormularioDescarte,
     FormularioFactura,
@@ -497,9 +498,10 @@ def anular_cuenta_relacion(request, pk):
     return redirect("relacion_cobro", pk=pk)
 
 
-def _envio_por_whatsapp(numero, empresa, total, datos, destinatarios):
-    """Los enlaces para mandar la cuenta: uno por celular del pagador (y de quien pidió el servicio)
-    y uno para elegir otro contacto en WhatsApp."""
+def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada):
+    """Los enlaces para mandar la cuenta: directo a cada celular del pagador y uno para elegir otro
+    contacto en WhatsApp. `linea` es una de las que cobra la cuenta: con ella se guarda el celular
+    del pagador si falta."""
     mensaje = mensaje_de_cuenta(
         numero=numero,
         empresa=empresa.empresa_nombre,
@@ -507,20 +509,18 @@ def _envio_por_whatsapp(numero, empresa, total, datos, destinatarios):
         desde=datos["desde"],
         hasta=datos["hasta"],
         pagar_a=empresa.empresa_datos_pago,
+        pagada=pagada,
     )
-    celulares = {}  # el mismo número puede estar en los dos clientes: sale una vez
-    for cliente in destinatarios:
-        for telefono in cliente.telefonos.all():
-            if es_celular(telefono.numero):
-                celulares.setdefault(telefono.numero, cliente.nombre)
+    celulares = [t.numero for t in datos["pagador"].telefonos.all() if es_celular(t.numero)]
     return {
-        "chats": [(nombre, n, enlace(mensaje, n)) for n, nombre in celulares.items()],
+        "chats": [(n, enlace(mensaje, n)) for n in celulares],
+        "linea": linea,
         "otro": enlace(mensaje),
         "mensaje": mensaje,
     }
 
 
-def _mostrar_orden(request, *, filas, cuenta, destinatarios=(), pagada=False, **datos):
+def _mostrar_orden(request, *, filas, cuenta, linea, pagada=False, **datos):
     """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
     suelta, sale de aquí con el mismo formato. Se imprime desde el navegador.
 
@@ -542,8 +542,8 @@ def _mostrar_orden(request, *, filas, cuenta, destinatarios=(), pagada=False, **
             **datos,
             "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
             "empresa": empresa,
-            "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, destinatarios)
-            if emitida and not pagada
+            "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada)
+            if emitida
             else None,
             "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
             "cuenta": _cuenta_para_mostrar(cuenta),
@@ -575,7 +575,7 @@ def orden_de_linea(request, pk):
     _exigir_valores(request)
     linea = get_object_or_404(
         relaciones_op.con_fecha_de_servicio(LineaCobro.objects.all()).select_related(
-            "pagador", "servicio__vehiculo", "servicio__solicitud__solicitante"
+            "pagador", "servicio__vehiculo", "servicio__solicitud"
         ),
         pk=pk,
     )
@@ -602,7 +602,7 @@ def orden_de_linea(request, pk):
         pagador=linea.pagador,
         filas=[relaciones_op.fila_de(linea)],
         cuenta=facturacion.liquidar_lineas([linea], porcentaje),
-        destinatarios=(linea.pagador, linea.servicio.solicitud.solicitante),
+        linea=linea.pk,
         pagada=linea.estado == EstadoCobro.PAGADO,
     )
 
@@ -624,9 +624,24 @@ def orden_de_facturacion(request, pk):
         pagador=relacion.pagador,
         filas=[relaciones_op.fila_de(linea) for linea in lineas],
         cuenta=facturacion.liquidar_relacion(relacion, lineas),
-        destinatarios=(relacion.pagador,),
+        linea=lineas[0].pk,
         pagada=relacion.estado == EstadoRelacion.PAGADA,
     )
+
+
+@require_POST
+def celular_del_pagador(request, pk):
+    """Guarda el celular de quien paga y abre su WhatsApp con el mensaje de la cuenta."""
+    _exigir_valores(request)
+    linea = get_object_or_404(LineaCobro.objects.select_related("pagador"), pk=pk)
+    formulario = FormularioCelular(request.POST)
+    if not formulario.is_valid():
+        for errores in formulario.errors.values():
+            messages.error(request, errores[0])
+        return redirect("orden_de_linea", pk=pk)
+    numero = formulario.cleaned_data["celular"]
+    linea.pagador.telefonos.get_or_create(numero=numero)
+    return redirect(enlace(formulario.cleaned_data["mensaje"], numero))
 
 
 @require_POST

@@ -5,6 +5,8 @@ from django import forms
 
 from clientes.models import Cliente
 from nucleo.cobro import CobroInvalido, leer_pesos
+from nucleo.identificacion import TelefonoInvalido, normalizar_telefono
+from nucleo.whatsapp import es_celular
 
 SI, NO = "si", "no"
 
@@ -90,6 +92,24 @@ class FormularioDatosFacturacion(forms.ModelForm):
     class Meta:
         model = Cliente
         fields = ("razon_social", "documento", "direccion", "ciudad", "correo_facturacion")
+
+
+class FormularioCelular(forms.Form):
+    """El celular del pagador para abrir su WhatsApp, y el mensaje que se deja escrito."""
+
+    celular = forms.CharField(max_length=30, required=False)
+    mensaje = forms.CharField(max_length=2000)
+
+    def clean_celular(self):
+        try:
+            numero = normalizar_telefono(self.cleaned_data["celular"])
+        except TelefonoInvalido:
+            numero = ""
+        if not es_celular(numero):
+            raise forms.ValidationError(
+                "El celular debe tener 10 dígitos y empezar por 3, por ejemplo 300 123 4567."
+            )
+        return numero
 
 
 class FormularioAnulacion(forms.Form):
