@@ -94,6 +94,20 @@ void main() {
   Finder tarjeta(int id) => find.byKey(ValueKey('tarjeta-$id'));
   Finder en(int id, Finder finder) => find.descendant(of: tarjeta(id), matching: finder);
 
+  /// El botón del paso va fijo abajo, al lado de la placa del servicio que marca.
+  final barra = find.byKey(const Key('barra-del-paso'));
+  void esperaPasoDe(String placa, String destino) {
+    expect(find.byKey(Key('tarjeta-marcar-$destino')), findsOneWidget);
+    expect(
+      find.descendant(of: barra, matching: find.byKey(Key('tarjeta-marcar-$destino'))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: barra, matching: find.text(placa, findRichText: true)),
+      findsOneWidget,
+    );
+  }
+
   Future<List<Map<String, Object?>>> cola(WidgetTester tester) async => (await tester.runAsync(
     () => prueba.base.db.query('eventos_pendientes', orderBy: 'secuencia'),
   ))!;
@@ -111,9 +125,8 @@ void main() {
         lessThan(tester.getTopLeft(tarjeta(42)).dy),
       );
       expect(tester.getTopLeft(tarjeta(41)).dy, lessThan(tester.getTopLeft(tarjeta(42)).dy));
-      // Solo la tarjeta activa tiene el botón del paso, la franja y la barra de avance.
-      expect(find.byKey(const Key('tarjeta-marcar-en_camino')), findsOneWidget);
-      expect(en(41, find.byKey(const Key('tarjeta-marcar-en_camino'))), findsOneWidget);
+      // El botón del paso es el del activo. Solo su tarjeta tiene la franja y la barra de avance.
+      esperaPasoDe('ABC123', 'en_camino');
       expect(en(41, find.byKey(const Key('franja-activa'))), findsOneWidget);
       expect(find.byKey(const Key('franja-activa')), findsOneWidget);
       expect(en(41, find.byType(BarraDeAvance)), findsOneWidget);
@@ -139,7 +152,7 @@ void main() {
       pantallaAlta(tester);
       await abrirApp(tester);
 
-      expect(en(42, find.byKey(const Key('tarjeta-marcar-recogido'))), findsOneWidget);
+      esperaPasoDe('XYZ789', 'recogido');
       expect(find.byKey(const Key('tarjeta-marcar-en_camino')), findsNothing);
       expect(tester.getTopLeft(tarjeta(42)).dy, lessThan(tester.getTopLeft(tarjeta(41)).dy));
     });
@@ -171,8 +184,7 @@ void main() {
       pantallaAlta(tester);
       await abrirApp(tester);
 
-      expect(find.byKey(const Key('tarjeta-marcar-en_camino')), findsOneWidget);
-      expect(en(43, find.byKey(const Key('tarjeta-marcar-en_camino'))), findsOneWidget);
+      esperaPasoDe('QWE456', 'en_camino');
       expect(en(41, find.textContaining('Marcar')), findsNothing);
       expect(en(42, find.textContaining('Marcar')), findsNothing);
     });
@@ -193,7 +205,6 @@ void main() {
                 abrirEnlace: (_) async => true,
                 alTocar: () {},
                 activa: true,
-                lista: lista,
               ),
             ),
           ),
@@ -228,7 +239,7 @@ void main() {
       // La tarjeta sigue arriba, ya en camino, con el paso que ahora sigue.
       expect(en(41, find.text('En camino')), findsOneWidget);
       expect(en(41, find.text('Pendiente por enviar')), findsOneWidget);
-      expect(en(41, find.byKey(const Key('tarjeta-marcar-recogido'))), findsOneWidget);
+      esperaPasoDe('ABC123', 'recogido');
     });
 
     testWidgets('cancelar la confirmación no guarda nada', (tester) async {
@@ -327,15 +338,33 @@ void main() {
       expect(find.text('Servicio N.º 41'), findsOneWidget);
     });
 
-    testWidgets('entre "Marcar …" y "Ver detalle" de la tarjeta activa hay 12 dp', (tester) async {
-      pantallaAlta(tester);
+    testWidgets('"Marcar …" sigue a la vista, con su placa, al bajar por la lista', (tester) async {
+      await guardar([
+        for (var i = 0; i < 6; i++)
+          servicioJson(id: 41 + i, ordenRonda: i + 1, placa: i == 0 ? 'ABC123' : 'XYZ78$i'),
+      ]);
+      tester.view.physicalSize = const Size(1080, 2100);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       await abrirApp(tester);
+      final boton = find.byKey(const Key('tarjeta-marcar-en_camino'));
+      final antes = tester.getRect(boton);
 
-      final marcar = tester.getRect(find.byKey(const Key('tarjeta-marcar-en_camino')));
-      final detalle = tester.getRect(
-        find.ancestor(of: en(41, find.text('Ver detalle')), matching: find.byType(TextButton)),
-      );
-      expect(detalle.top - marcar.bottom, 12);
+      await tester.drag(desplazableDelContenido, const Offset(0, -900));
+      await tester.pumpAndSettle();
+
+      expect(tarjeta(41).hitTestable(), findsNothing);
+      expect(tester.getRect(boton), antes);
+      esperaPasoDe('ABC123', 'en_camino');
+      expect(boton.hitTestable(), findsOneWidget);
+      expect(antes.height, greaterThanOrEqualTo(64));
+    });
+
+    testWidgets('un regreso que espera a su ida no ofrece paso', (tester) async {
+      final regreso = servicioJson(id: 42, esperaIda: true, regresoDe: 41, tipo: 'evento');
+      expect(pasoOfrecido(Servicio.desdeJson(regreso)), isNull);
+      expect(pasoOfrecido(Servicio.desdeJson(servicioJson())), 'en_camino');
+      expect(pasoOfrecido(Servicio.desdeJson(servicioJson(estado: 'novedad'))), isNull);
     });
 
     testWidgets('una compacta se abre al tocarla en cualquier parte', (tester) async {
@@ -434,8 +463,14 @@ void main() {
     await abrirApp(tester);
     expect(tester.takeException(), isNull);
 
+    // La placa va encima del botón: al lado no cabe.
+    final boton = tester.getRect(find.byKey(const Key('tarjeta-marcar-en_camino')));
+    final placa = tester.getRect(
+      find.descendant(of: barra, matching: find.byKey(const Key('placa-amarilla'))),
+    );
+    expect(placa.bottom, lessThan(boton.top));
     await tester.scrollUntilVisible(
-      find.byKey(const Key('tarjeta-marcar-en_camino')),
+      find.text('Ver detalle').first,
       300,
       scrollable: desplazableDelContenido,
     );

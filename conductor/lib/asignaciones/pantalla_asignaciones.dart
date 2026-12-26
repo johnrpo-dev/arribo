@@ -196,6 +196,7 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
     final nombre = widget.sesion.conductor?.nombre;
     final tema = widget.tema;
     return Scaffold(
+      bottomNavigationBar: _BarraDelPaso(lista: widget.lista),
       appBar: AppBar(
         toolbarHeight: 72,
         title: nombre == null ? const Text('Mis servicios') : _TituloConConductor(nombre),
@@ -255,7 +256,6 @@ class _PantallaAsignacionesState extends State<PantallaAsignaciones> {
       ahora: ahora,
       abrirEnlace: widget.abrirEnlace,
       activa: activa,
-      lista: activa ? lista : null,
       alTocar: () =>
           Navigator.of(context).restorablePushNamed(rutaServicio, arguments: servicio.id),
     );
@@ -653,9 +653,20 @@ class _PanelDeEstado extends StatelessWidget {
   }
 }
 
+/// El paso que se le ofrece al conductor para [servicio], o null. Un regreso que espera a su ida no
+/// lo ofrece: la etiqueta "Espera la ida" dice por qué.
+String? pasoOfrecido(Servicio servicio) {
+  final siguiente = siguientePaso(servicio.estado);
+  if (siguiente == null) return null;
+  final espera =
+      servicio.esperaIda &&
+      regresoBloqueado(esRegreso: servicio.esRegreso, idaEntregada: false, destino: siguiente);
+  return espera ? null : siguiente;
+}
+
 /// Un servicio de la lista. La del servicio activo ([activa]) va completa: etiqueta del
-/// estado, barra de avance, placa en grande, el lugar a donde va ahora con sus botones de un toque,
-/// el otro lugar en resumen y el botón del paso que sigue. Las demás van compactas: placa, estado,
+/// estado, barra de avance, placa en grande y el [Trayecto]. El botón del paso que sigue va fijo
+/// abajo de la pantalla ([_BarraDelPaso]). Las demás van compactas: placa, estado,
 /// hora y dónde recoger.
 class TarjetaServicio extends StatelessWidget {
   const TarjetaServicio({
@@ -667,7 +678,6 @@ class TarjetaServicio extends StatelessWidget {
     this.pendiente = false,
     this.fotosPendientes = 0,
     this.activa = false,
-    this.lista,
   });
 
   final Servicio servicio;
@@ -684,33 +694,12 @@ class TarjetaServicio extends StatelessWidget {
   /// Es el servicio que el conductor está atendiendo ([servicioActivo]).
   final bool activa;
 
-  /// Con ella la tarjeta activa ofrece el botón del paso que sigue.
-  final ListaAsignaciones? lista;
-
   @override
   Widget build(BuildContext context) {
     return activa ? _activa(context) : _compacta(context);
   }
 
   Widget _activa(BuildContext context) {
-    final siguiente = siguientePaso(servicio.estado);
-    final lista = this.lista;
-    // Un regreso que espera a su ida no ofrece el paso: la etiqueta "Espera la ida" dice por qué.
-    final conBoton =
-        lista != null &&
-        siguiente != null &&
-        !(servicio.esperaIda &&
-            regresoBloqueado(
-              esRegreso: servicio.esRegreso,
-              idaEntregada: false,
-              destino: siguiente,
-            ));
-    // El lugar a donde va ahora manda; el otro queda en resumen, sin botones (están en el detalle).
-    final entrega = vaAEntregar(servicio);
-    const recoger = 'Recoger en';
-    const entregar = 'Entregar en';
-    const sinDestino = 'Sin destino registrado.';
-
     // La activa no se abre al tocarla en cualquier parte (un roce con guantes al desplazar):
     // solo con "Ver detalle". Y TalkBack lee cada parte por separado.
     return Card(
@@ -731,46 +720,11 @@ class TarjetaServicio extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Divider(height: 21),
-                if (entrega)
-                  SeccionLugar(
-                    key: const Key('lugar-vigente'),
-                    titulo: entregar,
-                    lugar: servicio.destino,
-                    abrirEnlace: abrirEnlace,
-                    textoSinDatos: sinDestino,
-                    vigente: true,
-                  )
-                else
-                  SeccionLugar(
-                    key: const Key('lugar-vigente'),
-                    titulo: recoger,
-                    lugar: servicio.origen,
-                    abrirEnlace: abrirEnlace,
-                    vigente: true,
-                  ),
-                const SizedBox(height: 12),
-                if (entrega)
-                  LugarCompacto(
-                    key: const Key('otro-lugar'),
-                    titulo: recoger,
-                    lugar: servicio.origen,
-                  )
-                else
-                  LugarCompacto(
-                    key: const Key('otro-lugar'),
-                    titulo: entregar,
-                    lugar: servicio.destino,
-                    textoSinDatos: sinDestino,
-                  ),
-                if (conBoton) ...[
-                  const SizedBox(height: 14),
-                  _BotonDelPaso(
-                    key: ValueKey('paso-${servicio.id}-$siguiente'),
-                    servicio: servicio,
-                    destino: siguiente,
-                    lista: lista,
-                  ),
-                ],
+                Trayecto(
+                  servicio: servicio,
+                  aEntregar: vaAEntregar(servicio),
+                  abrirEnlace: abrirEnlace,
+                ),
                 const SizedBox(height: 12),
                 TextButton(onPressed: alTocar, child: const _VerDetalle()),
               ],
@@ -875,7 +829,63 @@ class _VerDetalle extends StatelessWidget {
   );
 }
 
-/// "Marcar En camino" (o Recogido, o Entregado) en la tarjeta activa: el mismo recorrido que el
+/// Fijo abajo de la lista, al alcance del pulgar: el botón del paso que sigue en el servicio activo,
+/// con su placa al lado, porque la tarjeta puede no estar a la vista. Sin servicio activo no está.
+class _BarraDelPaso extends StatelessWidget {
+  const _BarraDelPaso({required this.lista});
+
+  final ListaAsignaciones lista;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: lista,
+    builder: (context, _) {
+      final activo = lista.cargada ? servicioActivo(lista.servicios) : null;
+      final destino = activo == null ? null : pasoOfrecido(activo);
+      if (activo == null || destino == null) return const SizedBox.shrink();
+      final boton = _BotonDelPaso(
+        key: ValueKey('paso-${activo.id}-$destino'),
+        servicio: activo,
+        destino: destino,
+        lista: lista,
+      );
+      final placa = PlacaVehiculo(activo.vehiculo, compacta: true, repetida: true);
+      // Un VIN, o la letra muy grande, no dejan sitio para el botón al lado: va debajo.
+      final alLado =
+          activo.vehiculo.placa != null && MediaQuery.textScalerOf(context).scale(20) <= 24;
+      return Material(
+        key: const Key('barra-del-paso'),
+        color: context.colores.superficie,
+        shape: Border(top: BorderSide(color: context.colores.bordeSuave)),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: alLado
+                ? Row(
+                    children: [
+                      placa,
+                      const SizedBox(width: 12),
+                      Expanded(child: boton),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(alignment: Alignment.centerLeft, child: placa),
+                      const SizedBox(height: 8),
+                      boton,
+                    ],
+                  ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// "Marcar En camino" (o Recogido, o Entregado) del servicio activo: el mismo recorrido que el
 /// botón del detalle ([marcarPaso]), con la misma protección contra dos toques.
 class _BotonDelPaso extends StatefulWidget {
   const _BotonDelPaso({
@@ -898,7 +908,8 @@ class _BotonDelPasoState extends State<_BotonDelPaso> with MarcadorDePaso {
   Widget build(BuildContext context) {
     return FilledButton(
       key: Key('tarjeta-marcar-${widget.destino}'),
-      style: estiloBotonPrincipal(context),
+      style: estiloBotonPrincipal(context)
+          .copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.all(12))),
       onPressed: ocupado
           ? null
           : () => marcarUnaVez(

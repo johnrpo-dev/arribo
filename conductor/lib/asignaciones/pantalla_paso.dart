@@ -478,11 +478,15 @@ class _Contenido extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PlacaVehiculo(servicio.vehiculo),
-          if (descripcion != null) ...[
-            const SizedBox(height: 6),
-            Text(descripcion, style: textos.titleMedium),
-          ],
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PlacaVehiculo(servicio.vehiculo, compacta: true),
+              if (descripcion != null) Text(descripcion, style: textos.titleMedium),
+            ],
+          ),
           const SizedBox(height: 16),
           if (porDigitar != null) ...[
             Text('Identificación del vehículo', style: textos.titleMedium),
@@ -523,20 +527,31 @@ class _Contenido extends StatelessWidget {
           ),
           if (fotos.isNotEmpty || minimoFotos > 0) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (posicion, foto) in fotos.indexed)
-                  MiniaturaFoto(
-                    key: ValueKey(foto.id),
-                    foto: foto,
-                    numero: posicion + 1,
-                    alTocar: ocupado ? null : () => alQuitarFoto(foto, posicion + 1),
-                  ),
-                for (var numero = fotos.length + 1; numero <= minimoFotos; numero++)
-                  CasillaDeFoto(numero, sigue: numero == fotos.length + 1),
-              ],
+            // Cuatro por fila (el mínimo de siempre), sin que ninguna quede sola en la siguiente.
+            LayoutBuilder(
+              builder: (context, medidas) {
+                const separacion = 8.0;
+                final lado = ((medidas.maxWidth - separacion * 3) / 4).floorToDouble().clamp(
+                  0.0,
+                  MiniaturaFoto.ladoMaximo,
+                );
+                return Wrap(
+                  spacing: separacion,
+                  runSpacing: separacion,
+                  children: [
+                    for (final (posicion, foto) in fotos.indexed)
+                      MiniaturaFoto(
+                        key: ValueKey(foto.id),
+                        foto: foto,
+                        numero: posicion + 1,
+                        lado: lado,
+                        alTocar: ocupado ? null : () => alQuitarFoto(foto, posicion + 1),
+                      ),
+                    for (var numero = fotos.length + 1; numero <= minimoFotos; numero++)
+                      CasillaDeFoto(numero, lado: lado, sigue: numero == fotos.length + 1),
+                  ],
+                );
+              },
             ),
           ],
           const SizedBox(height: 16),
@@ -634,10 +649,19 @@ String textoDeFotos(int fotos, int minimoFotos) {
 /// Una foto en pequeño. La imagen se decodifica ya reducida al tamaño en que se muestra
 /// (`cacheWidth`): la foto completa nunca se carga en memoria.
 class MiniaturaFoto extends StatelessWidget {
-  const MiniaturaFoto({super.key, required this.foto, required this.numero, this.alTocar});
+  const MiniaturaFoto({
+    super.key,
+    required this.foto,
+    required this.numero,
+    this.lado = ladoMaximo,
+    this.alTocar,
+  });
 
-  /// Lado de la miniatura, en puntos de pantalla.
-  static const double lado = 96;
+  /// Lado más grande de una miniatura, en puntos de pantalla: al que se decodifica la foto.
+  static const double ladoMaximo = 96;
+
+  /// Lado con que se muestra.
+  final double lado;
 
   final FotoLocal foto;
   final int numero;
@@ -645,7 +669,7 @@ class MiniaturaFoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pixeles = (lado * MediaQuery.devicePixelRatioOf(context)).round();
+    final pixeles = (ladoMaximo * MediaQuery.devicePixelRatioOf(context)).round();
     return Semantics(
       button: alTocar != null,
       label: 'Foto $numero. Toque para quitarla.',
@@ -714,9 +738,15 @@ class MiniaturaFoto extends StatelessWidget {
 /// El lugar de una foto que falta, del tamaño de su miniatura y con su número. [sigue]: es la
 /// próxima en llenarse (borde del color de acento). No se toca: las fotos se toman con el botón.
 class CasillaDeFoto extends StatelessWidget {
-  const CasillaDeFoto(this.numero, {super.key, this.sigue = false});
+  const CasillaDeFoto(
+    this.numero, {
+    super.key,
+    this.lado = MiniaturaFoto.ladoMaximo,
+    this.sigue = false,
+  });
 
   final int numero;
+  final double lado;
   final bool sigue;
 
   @override
@@ -726,8 +756,8 @@ class CasillaDeFoto extends StatelessWidget {
     // TalkBack ya lee cuántas faltan en "Lleva 2 de 4 fotos.".
     return ExcludeSemantics(
       child: Container(
-        width: MiniaturaFoto.lado,
-        height: MiniaturaFoto.lado,
+        width: lado,
+        height: lado,
         decoration: BoxDecoration(
           color: colores.superficie,
           border: Border.all(color: sigue ? colores.acento : colores.pista, width: sigue ? 2 : 1.5),
@@ -736,7 +766,7 @@ class CasillaDeFoto extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.photo_outlined, size: 32, color: color),
+            Icon(Icons.photo_outlined, size: 28, color: color),
             const SizedBox(height: 2),
             _NumeroDeFoto(numero, color: color),
           ],

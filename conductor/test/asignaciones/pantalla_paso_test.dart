@@ -512,6 +512,27 @@ void main() {
       expect(File(antes.first['ruta']! as String).existsSync(), isFalse);
     });
 
+    for (final ancho in [360.0, 390.0]) {
+      testWidgets('las cuatro van en una fila en ${ancho.round()} dp, tomadas o por tomar', (
+        tester,
+      ) async {
+        await abrirPaso(tester);
+        tester.view.physicalSize = Size(ancho * 3, 7200);
+        await tomarFotos(tester, 2);
+
+        final casillas = [
+          ...tester.widgetList(find.byType(MiniaturaFoto)),
+          ...tester.widgetList(find.byType(CasillaDeFoto)),
+        ].map((w) => tester.getRect(find.byWidget(w))).toList();
+        expect(casillas, hasLength(4));
+        expect({for (final c in casillas) c.top}, hasLength(1));
+        for (final c in casillas) {
+          expect(c.width, greaterThanOrEqualTo(72));
+          expect(c.width, closeTo(c.height, 0.01));
+        }
+      });
+    }
+
     testWidgets('las miniaturas se decodifican en pequeño, nunca la imagen completa', (
       tester,
     ) async {
@@ -526,7 +547,7 @@ void main() {
         // 96 puntos de pantalla a 3 píxeles por punto.
         expect((proveedor as ResizeImage).width, 288);
         expect(proveedor.imageProvider, isA<FileImage>());
-        expect(imagen.width, MiniaturaFoto.lado);
+        expect(imagen.width, lessThanOrEqualTo(MiniaturaFoto.ladoMaximo));
       }
     });
   });

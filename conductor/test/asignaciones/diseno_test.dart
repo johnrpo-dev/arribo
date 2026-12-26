@@ -166,6 +166,23 @@ void main() {
       });
     }
 
+    for (final estado in ['asignado', 'en_camino', 'recogido']) {
+      testWidgets('$estado: en la tarjeta siempre va recoger arriba y entregar abajo', (
+        tester,
+      ) async {
+        celular(tester);
+        await abrirCon(tester, [servicioJson(estado: estado)]);
+
+        double arriba(String texto) => tester.getTopLeft(find.text(texto)).dy;
+        expect(arriba('Recoger en'), lessThan(arriba('Entregar en')));
+        // El visto de la recogida, solo cuando ya se recogió.
+        expect(
+          find.byIcon(Icons.check_circle),
+          estado == 'recogido' ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
     testWidgets('en el detalle va primero, antes de los datos del vehículo', (tester) async {
       celular(tester, alto: 2400);
       await abrirCon(tester, [servicioJson(estado: 'recogido')]);
