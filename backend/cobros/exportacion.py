@@ -2,10 +2,12 @@
 configuración tiene su implementación de `nucleo.exportacion.Exportador`; agregar uno es agregar la
 opción en la configuración y su implementación aquí."""
 from configuracion.models import FormatoExportacion, configuracion_vigente
+from nucleo.excel import ExcelConDiseno
 from nucleo.exportacion import CsvGenerico, Exportador
 
 EXPORTADORES: dict[str, Exportador] = {
     FormatoExportacion.CSV_GENERICO.value: CsvGenerico(),
+    FormatoExportacion.EXCEL_DISENO.value: ExcelConDiseno(),
 }
 
 

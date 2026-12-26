@@ -48,6 +48,7 @@ COSTO_MENSUAL_RETENCION = {
 class FormatoExportacion(models.TextChoices):
     # Los adaptadores por software de facturación llegan después; se agregan aquí como opciones.
     CSV_GENERICO = "csv_generico", "Excel/CSV genérico"
+    EXCEL_DISENO = "excel_diseno", "Excel con diseño"
 
 
 def _umbral(etiqueta, defecto):

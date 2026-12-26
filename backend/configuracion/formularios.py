@@ -74,7 +74,7 @@ class FormularioConfiguracion(forms.ModelForm):
         }
         help_texts: ClassVar[dict] = {
             "empresa_logo": "PNG o JPG de hasta 5 MB. Sale en el panel, en el ingreso y en las órdenes de facturación.",
-            "formato_exportacion": "Por ahora es el único formato disponible.",
+            "formato_exportacion": "Excel con diseño: con logo, resumen y totales, para enviarlo al pagador. Excel/CSV genérico: solo los datos, para importarlos en un programa contable.",
             "porcentaje_iva": "Los valores de cobro son sin IVA: este porcentaje se suma al facturar.",
         }
         error_messages: ClassVar[dict] = {

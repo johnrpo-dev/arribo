@@ -22,7 +22,7 @@ from nucleo import facturacion as reglas_facturacion
 from nucleo import relacion as reglas
 from nucleo.cobro import CobroInvalido, EstadoCobro
 from nucleo.estados import Estado
-from nucleo.exportacion import DatosRelacion, FilaRelacion
+from nucleo.exportacion import DatosRelacion, Emisor, FilaRelacion
 from nucleo.trayecto import puntos_del_servicio
 from solicitudes.models import EventoEstado
 
@@ -191,6 +191,29 @@ def datos_para_exportar(relacion) -> DatosRelacion:
         numero_factura=relacion.numero_factura,
         filas=tuple(fila_de(linea) for linea in lineas_de(relacion)),
         porcentaje_iva=porcentaje_iva_de(relacion),
+        nombre_para_facturar=relacion.pagador.nombre_para_facturar,
+        descartada=relacion.estado == reglas.EstadoRelacion.DESCARTADA.value,
+        emisor=emisor_configurado(),
+    )
+
+
+def emisor_configurado() -> Emisor:
+    """Los datos y el logo de la empresa, de Configuración. Si el archivo del logo no está en el
+    disco, sale sin logo: no impide descargar la relación."""
+    empresa = configuracion_vigente()
+    logo = b""
+    if empresa.empresa_logo:
+        try:
+            with empresa.empresa_logo.open("rb") as archivo:
+                logo = archivo.read()
+        except OSError:
+            pass
+    return Emisor(
+        nombre=empresa.empresa_nombre,
+        nit=empresa.empresa_nit,
+        direccion=empresa.empresa_direccion,
+        telefono=empresa.empresa_telefono,
+        logo=logo,
     )
 
 

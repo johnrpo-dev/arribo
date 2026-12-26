@@ -13,10 +13,12 @@ dependencies = [
     "requests>=2.34.2",              # cliente HTTP del push (y transporte de google-auth)
     "gunicorn>=27.0.1",              # servidor de la app en producción (despliegue, 1a-21)
     "segno>=1.6.6",                  # QR de la página de descarga de la app (Python puro)
+    "xlsxwriter>=3.2",               # Excel con diseño de la relación de cobro (Python puro)
 ]
 
 [dependency-groups]
 dev = [
+    "openpyxl>=3.1",                 # solo en pruebas: leer el Excel generado
     "pytest>=8",
     "pytest-django>=4.14",
     "ruff",

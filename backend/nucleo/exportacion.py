@@ -1,7 +1,7 @@
 """Exportar una relación de cobro a un archivo (1a-17).
 
-Una sola interfaz (`Exportador`) y, por ahora, una implementación: `CsvGenerico`, que se abre
-directo en Excel en español. Otros formatos (el de un software de facturación, por ejemplo) se
+Una sola interfaz (`Exportador`) y dos implementaciones: `CsvGenerico`, aquí, que se abre directo
+en Excel en español y sirve para importar datos, y `nucleo.excel.ExcelConDiseno`, para el pagador. Otros formatos (el de un software de facturación, por ejemplo) se
 agregan después como otra implementación, sin tocar quien la usa. Cuál se usa lo dice la
 configuración (`formato_exportacion`).
 
@@ -43,6 +43,17 @@ class FilaRelacion:
 
 
 @dataclass(frozen=True)
+class Emisor:
+    """La empresa que cobra: el encabezado del archivo con diseño."""
+
+    nombre: str = ""
+    nit: str = ""
+    direccion: str = ""
+    telefono: str = ""
+    logo: bytes = b""  # PNG o JPG; vacío si no hay
+
+
+@dataclass(frozen=True)
 class DatosRelacion:
     numero: int
     pagador: str
@@ -52,6 +63,10 @@ class DatosRelacion:
     numero_factura: str
     filas: tuple[FilaRelacion, ...]
     porcentaje_iva: Decimal = Decimal(0)
+    # Solo los usa el archivo con diseño.
+    nombre_para_facturar: str = ""  # la razón social, si el pagador la tiene
+    descartada: bool = False
+    emisor: Emisor = Emisor()
 
     @property
     def liquidacion(self) -> Liquidacion:
