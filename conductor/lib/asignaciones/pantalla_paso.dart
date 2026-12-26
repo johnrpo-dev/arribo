@@ -370,7 +370,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
               ? null
               : Material(
                   color: context.colores.superficie,
-                  shape: Border(top: BorderSide(color: context.colores.borde)),
+                  shape: Border(top: BorderSide(color: context.colores.bordeSuave)),
                   child: SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),

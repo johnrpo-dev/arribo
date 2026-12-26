@@ -105,7 +105,8 @@ IconData iconoDeEstado(String estado) => switch (estado) {
   _ => Icons.help_outline,
 };
 
-/// La forma común de las etiquetas: pastilla con borde, icono y texto del mismo color.
+/// La forma común de las etiquetas: pastilla con icono y texto del mismo color. El borde también,
+/// salvo que se dé otro.
 class _Pastilla extends StatelessWidget {
   const _Pastilla({
     super.key,
@@ -113,12 +114,14 @@ class _Pastilla extends StatelessWidget {
     required this.texto,
     required this.color,
     required this.fondo,
+    this.borde,
   });
 
   final IconData icono;
   final String texto;
   final Color color;
   final Color fondo;
+  final Color? borde;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +129,7 @@ class _Pastilla extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: ShapeDecoration(
         color: fondo,
-        shape: StadiumBorder(side: BorderSide(color: color, width: 1.5)),
+        shape: StadiumBorder(side: BorderSide(color: borde ?? color, width: 1.5)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -145,14 +148,18 @@ class _Pastilla extends StatelessWidget {
   }
 }
 
+/// El estado de un servicio, en una pastilla llena de su color.
 class EtiquetaEstado extends StatelessWidget {
-  const EtiquetaEstado(this.estado, {super.key});
+  const EtiquetaEstado(this.estado, {super.key, this.sobreBanda = false});
 
   final String estado;
 
+  /// Va sobre la banda de una novedad o un cancelado, que ya es de ese color: se invierte.
+  final bool sobreBanda;
+
   @override
   Widget build(BuildContext context) {
-    final colores = context.colores.deEstado(estado);
+    final colores = sobreBanda ? context.colores.deEstado(estado) : context.colores.bandaDe(estado);
     final nombre = nombreEstado(estado);
     // TalkBack la lee una sola vez, como "Estado: En camino".
     return Semantics(
@@ -163,6 +170,7 @@ class EtiquetaEstado extends StatelessWidget {
         texto: nombre,
         color: colores.texto,
         fondo: colores.fondo,
+        borde: sobreBanda ? null : colores.fondo,
       ),
     );
   }
@@ -226,8 +234,8 @@ int pasosCumplidos(String estado, {String? estadoPrevio}) {
   return pasosDeAvance.indexOf(base ?? '') + 1;
 }
 
-/// El avance del servicio en tres tramos: En camino, Recogido, Entregado. En una novedad se
-/// pinta en rojo hasta donde iba; un servicio cancelado no la muestra.
+/// El avance del servicio en tres tramos: En camino, Recogido, Entregado. Es fina y sin color,
+/// porque el estado ya lo dice la etiqueta: esto muestra qué sigue. En una novedad se pinta en rojo hasta donde iba; un servicio cancelado no la muestra.
 class BarraDeAvance extends StatelessWidget {
   const BarraDeAvance(this.estado, {super.key, this.estadoPrevio});
 
@@ -242,7 +250,7 @@ class BarraDeAvance extends StatelessWidget {
     final conNovedad = estado == Estado.novedad;
     final cumplidos = pasosCumplidos(estado, estadoPrevio: estadoPrevio);
     final colores = context.colores;
-    final lleno = conNovedad ? colores.peligro : colores.acento;
+    final lleno = conNovedad ? colores.peligro : colores.texto;
     final estilo = Theme.of(context).textTheme.bodySmall;
     // Con letra muy grande cada nombre se achica para caber en su tercio, en una sola línea:
     // nunca se parte una palabra. TalkBack igual lee la etiqueta completa de la barra.
@@ -266,10 +274,10 @@ class BarraDeAvance extends StatelessWidget {
                 children: [
                   Container(
                     key: Key('avance-$i'),
-                    height: 8,
+                    height: 4,
                     decoration: BoxDecoration(
                       color: i < cumplidos ? lleno : colores.pista,
-                      borderRadius: const BorderRadius.all(Radius.circular(4)),
+                      borderRadius: const BorderRadius.all(Radius.circular(2)),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -285,7 +293,7 @@ class BarraDeAvance extends StatelessWidget {
                       text: TextSpan(
                         text: nombreEstado(pasosDeAvance[i]),
                         style: i == cumplidos - 1
-                            ? estilo?.copyWith(color: colores.texto, fontWeight: FontWeight.w700)
+                            ? estilo?.copyWith(color: colores.texto, fontWeight: FontWeight.w500)
                             : estilo?.copyWith(color: colores.textoSecundario),
                       ),
                     ),
@@ -408,8 +416,9 @@ class AvisoDeEvento extends StatelessWidget {
   }
 }
 
-/// Lo que siempre va arriba de un servicio, en la tarjeta activa y en el detalle: la banda del color
-/// del estado a todo el ancho, el avance, la placa en grande, qué vehículo es y la hora.
+/// Lo que siempre va arriba de un servicio, en la tarjeta activa y en el detalle: el estado, el
+/// avance, la placa en grande, qué vehículo es y la hora. Una novedad o un cancelado llevan además
+/// una banda roja a todo el ancho: son los únicos que piden atención.
 class CabeceraServicio extends StatelessWidget {
   const CabeceraServicio({
     super.key,
@@ -437,7 +446,10 @@ class CabeceraServicio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
-    final banda = context.colores.bandaDe(servicio.estado);
+    final colores = context.colores;
+    final conBanda = servicio.estado == Estado.novedad || servicio.estado == Estado.cancelado;
+    final banda = conBanda ? colores.bandaDe(servicio.estado) : null;
+    final colorTexto = banda?.texto ?? colores.textoSecundario;
     final descripcion = servicio.vehiculo.descripcion;
     final orden = servicio.ordenRonda;
     return Column(
@@ -445,8 +457,8 @@ class CabeceraServicio extends StatelessWidget {
       children: [
         Container(
           key: claveDeBanda,
-          color: banda.fondo,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          color: banda?.fondo,
+          padding: EdgeInsets.fromLTRB(16, conBanda ? 10 : 14, 16, conBanda ? 10 : 0),
           child: Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -455,20 +467,14 @@ class CabeceraServicio extends StatelessWidget {
               if (orden != null)
                 Text(
                   '$orden.',
-                  style: textos.titleLarge?.copyWith(
-                    color: banda.texto,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: textos.titleMedium?.copyWith(color: colorTexto),
                   semanticsLabel: 'Puesto $orden en la ronda',
                 ),
-              EtiquetaEstado(servicio.estado),
+              EtiquetaEstado(servicio.estado, sobreBanda: conBanda),
               if (pendiente) const EtiquetaPendiente(),
               if (fotosPendientes > 0) EtiquetaFotosPendientes(fotosPendientes),
               if (servicio.esperaIda) const EtiquetaEsperaIda(),
-              Text(
-                tipoDe(servicio),
-                style: textos.bodyLarge?.copyWith(color: banda.texto, fontWeight: FontWeight.w600),
-              ),
+              Text(tipoDe(servicio), style: textos.bodyLarge?.copyWith(color: colorTexto)),
             ],
           ),
         ),
@@ -522,9 +528,9 @@ class LineaConIcono extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final escala = MediaQuery.textScalerOf(context);
-    // Crece con la letra (hasta 32 dp) y queda centrado en la primera línea (18 de alto 1,4).
+    // Crece con la letra (hasta 32 dp) y queda centrado en la primera línea (alto 1,4).
     final lado = escala.scale(20).clamp(20.0, 32.0);
-    final arriba = (escala.scale(18) * 1.4 - lado) / 2;
+    final arriba = (escala.scale(tamanoCuerpo) * 1.4 - lado) / 2;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -587,7 +593,10 @@ class SeccionLugar extends StatelessWidget {
         else ...[
           Text(
             lugar.direccion ?? 'Sin dirección',
-            style: textos.titleMedium?.copyWith(fontSize: 20, height: 1.25),
+            // La dirección a donde va ahora es lo que más pesa después de la placa.
+            style: vigente
+                ? textos.titleLarge?.copyWith(fontSize: 22)
+                : textos.titleMedium?.copyWith(height: 1.25),
           ),
           if (mostrarUbicacion && ubicacion != null && !esSoloEnlace(ubicacion)) ...[
             const SizedBox(height: 4),
@@ -620,7 +629,7 @@ class _Telefono extends StatelessWidget {
       maxLines: 1,
       softWrap: false,
       style: estilo?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         height: 1.3,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
@@ -658,13 +667,13 @@ class LugarCompacto extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(titulo, style: secundario?.copyWith(fontWeight: FontWeight.w600)),
+          Text(titulo, style: secundario),
           if (lugar.vacio)
             Text(textoSinDatos, style: secundario)
           else ...[
             Text(
               lugar.direccion ?? 'Sin dirección',
-              style: textos.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+              style: textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.3),
             ),
             if (nombre != null || telefono != null)
               // Juntos si caben; si no, el número pasa entero a la línea siguiente.
@@ -786,8 +795,13 @@ class _BotonEnlace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colores = context.colores;
     return OutlinedButton(
+      // Suave y sin borde: el azul lleno es solo del botón que marca el paso.
       style: OutlinedButton.styleFrom(
+        backgroundColor: colores.acentoFondo,
+        foregroundColor: colores.sobreAcentoFondo,
+        side: BorderSide.none,
         minimumSize: const Size(72, 60),
         padding: _margen,
         textStyle: _estilo(context),
