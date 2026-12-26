@@ -2267,6 +2267,9 @@ body:has(#tablero select.elegido) .en-pausa {
   flex-wrap: wrap;
   margin-bottom: 24px;
 }
+.tarjeta + .orden-encabezado {
+  margin-top: var(--e6, 24px);
+}
 .orden-encabezado {
   display: flex;
   justify-content: space-between;

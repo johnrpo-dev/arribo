@@ -29,6 +29,7 @@ from nucleo.estados import Estado
 from nucleo.facturacion import etiqueta_iva, formato_porcentaje, liquidar
 from nucleo.relacion import EstadoRelacion
 from nucleo.trayecto import puntos_del_servicio
+from nucleo.whatsapp import enlace, es_celular, mensaje_de_cuenta
 from solicitudes.models import EventoEstado, Servicio
 
 from . import consultas, facturacion, operaciones
@@ -496,7 +497,30 @@ def anular_cuenta_relacion(request, pk):
     return redirect("relacion_cobro", pk=pk)
 
 
-def _mostrar_orden(request, *, filas, cuenta, **datos):
+def _envio_por_whatsapp(numero, empresa, total, datos, destinatarios):
+    """Los enlaces para mandar la cuenta: uno por celular del pagador (y de quien pidió el servicio)
+    y uno para elegir otro contacto en WhatsApp."""
+    mensaje = mensaje_de_cuenta(
+        numero=numero,
+        empresa=empresa.empresa_nombre,
+        total=total,
+        desde=datos["desde"],
+        hasta=datos["hasta"],
+        pagar_a=empresa.empresa_datos_pago,
+    )
+    celulares = {}  # el mismo número puede estar en los dos clientes: sale una vez
+    for cliente in destinatarios:
+        for telefono in cliente.telefonos.all():
+            if es_celular(telefono.numero):
+                celulares.setdefault(telefono.numero, cliente.nombre)
+    return {
+        "chats": [(nombre, n, enlace(mensaje, n)) for n, nombre in celulares.items()],
+        "otro": enlace(mensaje),
+        "mensaje": mensaje,
+    }
+
+
+def _mostrar_orden(request, *, filas, cuenta, destinatarios=(), pagada=False, **datos):
     """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
     suelta, sale de aquí con el mismo formato. Se imprime desde el navegador.
 
@@ -509,13 +533,18 @@ def _mostrar_orden(request, *, filas, cuenta, **datos):
         datos["titulo"] = (
             f"Cuenta de cobro {numero}" if emitida else "Borrador de cuenta de cobro"
         )
+    empresa = configuracion_vigente()
+    total = formato_pesos(cuenta.total)
     return render(
         request,
         "cobros/orden.html",
         {
             **datos,
             "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
-            "empresa": configuracion_vigente(),
+            "empresa": empresa,
+            "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, destinatarios)
+            if emitida and not pagada
+            else None,
             "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
             "cuenta": _cuenta_para_mostrar(cuenta),
             "hoy": timezone.localdate(emitida.emitida_en) if emitida else timezone.localdate(),
@@ -546,7 +575,7 @@ def orden_de_linea(request, pk):
     _exigir_valores(request)
     linea = get_object_or_404(
         relaciones_op.con_fecha_de_servicio(LineaCobro.objects.all()).select_related(
-            "pagador", "servicio__vehiculo", "servicio__solicitud"
+            "pagador", "servicio__vehiculo", "servicio__solicitud__solicitante"
         ),
         pk=pk,
     )
@@ -573,6 +602,8 @@ def orden_de_linea(request, pk):
         pagador=linea.pagador,
         filas=[relaciones_op.fila_de(linea)],
         cuenta=facturacion.liquidar_lineas([linea], porcentaje),
+        destinatarios=(linea.pagador, linea.servicio.solicitud.solicitante),
+        pagada=linea.estado == EstadoCobro.PAGADO,
     )
 
 
@@ -593,6 +624,8 @@ def orden_de_facturacion(request, pk):
         pagador=relacion.pagador,
         filas=[relaciones_op.fila_de(linea) for linea in lineas],
         cuenta=facturacion.liquidar_relacion(relacion, lineas),
+        destinatarios=(relacion.pagador,),
+        pagada=relacion.estado == EstadoRelacion.PAGADA,
     )
 
 

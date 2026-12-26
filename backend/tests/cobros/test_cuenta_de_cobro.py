@@ -220,3 +220,45 @@ def test_logistica_no_genera_cuentas(client, con_cuenta, por_facturar, crear_usu
     linea = por_facturar()
     client.force_login(crear_usuario("logistica"))
     assert client.post(f"/cobros/{linea.pk}/cuenta/").status_code == 403
+
+
+# --- Enviar por WhatsApp -----------------------------------------------------------------------
+
+
+def test_la_cuenta_se_envia_a_los_celulares_del_pagador_y_de_quien_pidio(
+    client, con_cuenta, por_facturar, cliente, otro_cliente
+):
+    linea = por_facturar()
+    solicitud = linea.servicio.solicitud
+    solicitud.solicitante = otro_cliente
+    solicitud.save(update_fields=["solicitante"])
+    cliente.telefonos.create(numero="3001234567")
+    cliente.telefonos.create(numero="6044441234")  # un fijo no tiene WhatsApp
+    otro_cliente.telefonos.create(numero="3019876543")
+    otro_cliente.telefonos.create(numero="3001234567")  # repetido: sale una vez
+    orden = f"/cobros/{linea.pk}/orden/?iva=no"
+    assert "wa.me" not in client.get(orden).content.decode()  # el borrador no se envía
+
+    client.post(f"/cobros/{linea.pk}/cuenta/")
+    html = client.get(orden).content.decode()
+    assert html.count("https://wa.me/573001234567?text=") == 1
+    assert html.count("https://wa.me/573019876543?text=") == 1
+    assert "6044441234" not in html
+    assert "CC-001" in html.split("https://wa.me/573001234567?text=")[1].split('"')[0]
+
+    client.post(f"/cobros/{linea.pk}/pagar/")
+    assert "wa.me" not in client.get(orden).content.decode()
+
+
+def test_sin_celular_se_elige_el_contacto(client, con_cuenta, por_facturar, cliente):
+    por_facturar()
+    relacion = armar_por_pantalla(client, cliente)
+    client.post(f"/cobros/relaciones/{relacion.pk}/cuenta/")
+    html = client.get(f"/cobros/relaciones/{relacion.pk}/orden/").content.decode()
+    assert "https://wa.me/?text=" in html
+    assert "no tiene un celular registrado" in html
+
+
+def test_una_orden_de_factura_no_ofrece_whatsapp(client, por_facturar):
+    linea = por_facturar()
+    assert "wa.me" not in client.get(f"/cobros/{linea.pk}/orden/?iva=no").content.decode()

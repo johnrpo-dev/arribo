@@ -2050,3 +2050,11 @@ Ninguno todavía.
   abrir el documento: guardar el PDF que se envía.
 - Cómo probar: en Configuración elegir «Cuenta de cobro» y llenar nombre y NIT o cédula; abrir un
   cobro con valor, ver el borrador, generar la cuenta, imprimirla y anularla.
+
+### Enviar la cuenta de cobro por WhatsApp (26 de diciembre de 2026)
+- Hecho: la cuenta de cobro ya generada y sin pagar trae botones que abren WhatsApp con el mensaje
+  escrito: uno por cada celular del pagador y, si es de un solo servicio, de quien lo pidió; y otro para
+  elegir el contacto.
+- Límites: el PDF se adjunta a mano y Arribo no sabe si se envió. Para que salga solo haría falta el
+  servicio de WhatsApp para empresas, con costo y trámite.
+- Cómo probar: generar una cuenta, abrir «Ver cuenta de cobro» y tocar el botón.
