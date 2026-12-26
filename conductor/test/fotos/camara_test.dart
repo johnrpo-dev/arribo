@@ -46,7 +46,7 @@ void main() {
   }
 
   test(
-    'pide la foto a la cámara del sistema, achicada a 1600 px y en JPEG de calidad 80',
+    'pide la foto a la cámara del sistema, achicada a 2048 px y en JPEG de calidad 85',
     () async {
       final foto = fotoEnCache();
       responder = (_) => foto.comprimida.path;
@@ -59,11 +59,11 @@ void main() {
       final argumentos = llamada.arguments as Map<Object?, Object?>;
       // 0 es la cámara; 1 sería la galería.
       expect(argumentos['source'], 0);
-      expect(argumentos['maxWidth'], 1600);
-      expect(argumentos['maxHeight'], 1600);
-      expect(argumentos['imageQuality'], 80);
-      expect(ladoMaximoFoto, 1600);
-      expect(calidadJpeg, 80);
+      expect(argumentos['maxWidth'], 2048);
+      expect(argumentos['maxHeight'], 2048);
+      expect(argumentos['imageQuality'], 85);
+      expect(ladoMaximoFoto, 2048);
+      expect(calidadJpeg, 85);
     },
   );
 

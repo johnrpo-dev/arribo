@@ -2059,3 +2059,11 @@ Ninguno todavía.
 - Límites: el PDF se adjunta a mano y Arribo no sabe si se envió. Para que salga solo haría falta el
   servicio de WhatsApp para empresas, con costo y trámite.
 - Cómo probar: generar una cuenta, abrir «Ver cuenta de cobro» y tocar el botón.
+
+### Fotos con más calidad (26 de diciembre de 2026)
+- Hecho: la app guarda las fotos de hasta 2048 px de lado y JPEG 85 (antes 1600 y 80): 60 % más puntos
+  para ampliar un daño. El peso estimado es de unos 350 KB por foto (antes, 170 KB de mediana en 111
+  fotos); con 50 servicios al día y 8 fotos cada uno, unos 4 GB al mes, lo previsto.
+- Decidido: no subir más, porque duplicaría otra vez el peso, la subida con poca señal y el disco del
+  VPS. La foto original no se guarda. Las fotos ya tomadas no cambian.
+- Cómo probar: con la app nueva, tomar una foto de cerca de un rayón y ampliarla en el panel.

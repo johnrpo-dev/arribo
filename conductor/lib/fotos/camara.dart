@@ -15,13 +15,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Lado más largo de la foto comprimida, en píxeles. Suficiente para leer una placa o ver un
-/// rayón, y con [calidadJpeg] deja la foto en unos cientos de KB: muy por debajo de los 5 MB que
-/// acepta el servidor.
-const double ladoMaximoFoto = 1600;
+/// Lado más largo de la foto comprimida, en píxeles. Permite ampliar un daño sin que la foto pese
+/// tanto que se quede represada con poca señal: con [calidadJpeg], unos 350 KB (estimado), muy por
+/// debajo de los 5 MB que acepta el servidor.
+const double ladoMaximoFoto = 2048;
 
 /// Calidad del JPEG comprimido (0 a 100).
-const int calidadJpeg = 80;
+const int calidadJpeg = 85;
 
 /// La cámara no se pudo abrir o falló. [mensaje] es el texto para el conductor.
 class ErrorDeCamara implements Exception {
