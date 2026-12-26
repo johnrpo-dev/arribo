@@ -2028,3 +2028,11 @@ Ninguno todavía.
 - Cómo probar (menos de 5 minutos): en Configuración → Exportación elegir «Excel con diseño» y guardar; en
   Facturación, escribir los datos de la empresa y subir el logo. En Cobros → Relaciones de cobro abrir una
   relación y tocar «Descargar (Excel con diseño)».
+
+### La empresa encabeza el menú del panel (26 de diciembre de 2026)
+- Hecho: el logo de la empresa va grande arriba del menú (112 px; antes 44) y lleva al inicio; Arribo pasa a
+  ser una firma pequeña al pie. Con solo el nombre, va el nombre; sin logo ni nombre, todo sigue como antes.
+  El fondo negro de un JPG se funde con el menú (`mix-blend-mode`), sin recortar el logo.
+- Decidido por el dueño sobre una maqueta. Límite: un logo transparente de letras oscuras no se lee sobre el
+  menú oscuro; la ayuda del campo pide subirlo con fondo blanco.
+- Cómo probar: abrir el panel en el computador y en el celular, y tocar el logo: vuelve al inicio.
