@@ -71,7 +71,9 @@ Respaldo de este computador (base y fotos a `D:\respaldos-arribo`; ya corre solo
 powershell -ExecutionPolicy Bypass -File .\respaldo-local.ps1    # copia ahora; con -Programar la deja diaria
 ```
 
-Despliegue (guía completa en `docs/despliegue.md`; desplegar solo con permiso del dueño):
+Respaldo del servidor hacia este computador (`docs/guia-beta.md`): `respaldo-servidor.ps1 -Ssh root@IP -Puerto 22022`.
+
+Despliegue (guía completa en `docs/despliegue.md`, la de la beta en `docs/guia-beta.md`; desplegar solo con permiso del dueño):
 
 ```
 cd /opt/arribo/codigo/despliegue && ./desplegar.sh          # en el VPS: trae main, reconstruye, migra y comprueba /salud/

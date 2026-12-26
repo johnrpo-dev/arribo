@@ -7,6 +7,7 @@ from urllib.parse import unquote
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.management import CommandError, call_command
 
 from cobros import pdf
 from configuracion.models import configuracion_vigente
@@ -168,3 +169,28 @@ def test_conversion_real_con_el_navegador_del_equipo(client, emitida):
     assert respuesta.status_code == 200
     assert respuesta.content.startswith(b"%PDF-")
     assert len(re.findall(rb"/Type\s*/Page\b", respuesta.content)) == 1
+
+
+@pytest.mark.parametrize("en_contenedor", [True, False])
+def test_el_aislamiento_del_navegador_solo_se_quita_dentro_del_servidor(
+    monkeypatch, settings, en_contenedor
+):
+    ordenes = []
+    settings.ARRIBO_NAVEGADOR_EN_CONTENEDOR = en_contenedor
+    monkeypatch.setattr(pdf, "buscar_navegador", lambda: "navegador")
+    monkeypatch.setattr(pdf.subprocess, "run", lambda orden, **k: ordenes.append(orden))
+    with pytest.raises(pdf.PdfNoDisponible):
+        pdf.crear_pdf("<p>x</p>")
+    assert ("--no-sandbox" in ordenes[0]) is en_contenedor
+
+
+def test_comprobar_pdf_dice_si_funciona_o_por_que_no(monkeypatch, capsys, paginas):
+    call_command("comprobar_pdf")
+    assert "El PDF funciona" in capsys.readouterr().out
+
+    def falla(html):
+        raise pdf.PdfNoDisponible("No hay navegador.")
+
+    monkeypatch.setattr(pdf, "crear_pdf", falla)
+    with pytest.raises(CommandError, match="No hay navegador"):
+        call_command("comprobar_pdf")

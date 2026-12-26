@@ -110,6 +110,8 @@ ARRIBO_PERMITIR_RESTABLECER = (
 # El navegador que convierte la cuenta de cobro en PDF (cobros/pdf.py). Vacío = el Chrome, Edge o
 # Chromium instalado. Si no hay ninguno, la cuenta se sigue imprimiendo desde el navegador.
 ARRIBO_NAVEGADOR_PDF = os.environ.get("ARRIBO_NAVEGADOR_PDF", "").strip()
+# Lo pone la imagen del servidor (despliegue/Dockerfile): ajusta el navegador a correr en Docker.
+ARRIBO_NAVEGADOR_EN_CONTENEDOR = os.environ.get("ARRIBO_NAVEGADOR_EN_CONTENEDOR", "0") == "1"
 
 
 def _carpeta_documentos() -> str:

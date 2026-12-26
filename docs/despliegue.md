@@ -15,11 +15,15 @@ Qué queda corriendo en el servidor (todo con Docker Compose, `despliegue/docker
 
 Las fotos y documentos quedan en el volumen `media` del servidor (fase 1a).
 
+**Para la beta (una persona, una grúa, Spaceship) siga [guia-beta.md](guia-beta.md):** hace lo mismo que los
+pasos 1 a 5 con menos comandos. `despliegue/preparar-servidor.sh` reemplaza el paso 2 en cualquier proveedor.
+
 Para una segunda empresa, ver [otra-empresa.md](otra-empresa.md).
 
 ## 1. Lo que contrata el dueño
 
-1. **Un VPS** con Ubuntu 24.04, al menos 2 GB de RAM, 2 núcleos y 40 GB de disco. Sirve cualquier
+1. **Un VPS** con Ubuntu 24.04, al menos 2 núcleos, 4 GB de RAM y 60 GB de disco para unas 10
+   grúas (la beta va en 1 núcleo, 2 GB y 25 GB). Son cálculos, sin prueba de carga. Sirve cualquier
    proveedor (Hetzner, DigitalOcean, Vultr, Contabo...). Al crearlo, agregue su llave SSH. Anote
    la IP pública.
 2. **Un dominio** (o un subdominio de uno que ya tenga), por ejemplo `arribo.suempresa.co`. En el
@@ -35,7 +39,7 @@ curl -fsSL https://get.docker.com | sh
 ```
 
 ```bash
-ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
+ufw allow PUERTO_SSH/tcp && ufw allow 80 && ufw allow 443 && ufw --force enable
 ```
 
 ```bash
@@ -77,8 +81,8 @@ Complete:
 - `POSTGRES_PASSWORD`: el resultado de `openssl rand -hex 24`.
 - `ARRIBO_FIREBASE_CREDENCIALES=/run/secretos/cuenta-de-servicio.json` (o vacío, sin push).
 
-Guarde una copia de ese `.env` fuera del servidor (gestor de contraseñas): sin la clave de la base
-no se recuperan los respaldos.
+Guarde una copia de ese `.env` fuera del servidor (gestor de contraseñas). Los respaldos se pueden
+restaurar sin él en un servidor nuevo, con claves nuevas.
 
 ## 3. Desplegar
 
@@ -167,12 +171,21 @@ Restaurar un respaldo (borra la base actual; pendiente de ensayo con restauraci�
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U arribo -d arribo < /opt/arribo/respaldos/arribo-AAAA-MM-DD.dump
 ```
 
+La copia fuera del servidor la baja cada día `respaldo-servidor.ps1` al computador del dueño: `base\` y
+`media\`. En un servidor nuevo se lleva el `.dump` a `/opt/arribo/respaldos` y `media` a `/root/media` con
+`scp`, se restaura la base con el comando de arriba y después las fotos:
+
+```bash
+docker compose cp /root/media/. web:/datos/media/ && docker compose exec -u 0 web chown -R 10001 /datos/media
+```
+
 ## PDF de la cuenta de cobro
 
 El botón «Descargar PDF y abrir WhatsApp» crea el PDF con el Chrome, Edge o Chromium del equipo
-(`backend/cobros/pdf.py`; `ARRIBO_NAVEGADOR_PDF` para indicar otro). La imagen del servidor todavía no
-trae Chromium: sin él, la pantalla lo dice y queda «Imprimir o guardar en PDF». Al desplegar hay que
-agregarlo a `despliegue/Dockerfile` y probar ahí su memoria y su aislamiento sin usuario root.
+(`backend/cobros/pdf.py`; `ARRIBO_NAVEGADOR_PDF` para indicar otro). La imagen del
+servidor trae Chromium. Ahí corre sin su aislamiento propio (`--no-sandbox`), que un contenedor sin
+privilegios no permite: la página que convierte es nuestra y no lleva scripts ni red. `desplegar.sh` lo
+comprueba con `manage.py comprobar_pdf`; si falla, avisa y queda «Imprimir o guardar en PDF».
 
 La carpeta con los PDF y el copiado para Ctrl + V (`backend/cobros/carpeta.py`) son solo para Arribo
 corriendo en el computador de la oficina. En el servidor `ARRIBO_CARPETA_CUENTAS` va sin definir: el
@@ -180,6 +193,6 @@ botón descarga el PDF por el navegador.
 
 ## Lo que no cubre la fase 1a
 
-- Copia de los respaldos y de las fotos fuera del servidor, y restauración probada (fase 3).
+- Restauración probada en un servidor (fase 3).
 - Fotos en Cloudflare R2 (fase 1b).
 - Correo de alertas.

@@ -8,7 +8,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Servidor,
     [Parameter(Mandatory = $true)][string]$Ssh,
-    [string]$Carpeta = "/opt/arribo/app"
+    [string]$Carpeta = "/opt/arribo/app",
+    [int]$Puerto = 22   # el de SSH; Spaceship usa el 22022
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
@@ -49,12 +50,12 @@ if ($publicada -and $compilacion -le $publicada.compilacion) {
     exit 1
 }
 
-scp $apk "${Ssh}:$Carpeta/$nombre.subiendo"
+scp -P $Puerto $apk "${Ssh}:$Carpeta/$nombre.subiendo"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "No se pudo copiar. Revise el acceso por SSH y que exista $Carpeta en el servidor." -ForegroundColor Red
     exit 1
 }
-ssh $Ssh "chmod 644 $Carpeta/$nombre.subiendo && mv $Carpeta/$nombre.subiendo $Carpeta/$nombre"
+ssh -p $Puerto $Ssh "chmod 644 $Carpeta/$nombre.subiendo && mv $Carpeta/$nombre.subiendo $Carpeta/$nombre"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Se copió, pero no se pudo publicar. Corra este script de nuevo." -ForegroundColor Red
     exit 1

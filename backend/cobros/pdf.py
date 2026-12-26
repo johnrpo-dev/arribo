@@ -18,7 +18,12 @@ from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 from django.utils.safestring import mark_safe
 
-SEGUNDOS_MAXIMOS = 15
+# Un servidor pequeño, con un solo núcleo, abre el navegador despacio la primera vez.
+SEGUNDOS_MAXIMOS = 30
+# Dentro de un contenedor el navegador no puede crear su propio aislamiento (pide permisos de
+# administrador) ni usar /dev/shm, que Docker deja en 64 MB. Se acepta porque la página es nuestra, no
+# corre scripts ni sale a la red, y el contenedor corre con un usuario sin privilegios.
+OPCIONES_EN_CONTENEDOR = ("--no-sandbox", "--disable-dev-shm-usage")
 NAVEGADORES_WINDOWS = (
     ("PROGRAMFILES", "Google/Chrome/Application/chrome.exe"),
     ("PROGRAMFILES(X86)", "Google/Chrome/Application/chrome.exe"),
@@ -83,6 +88,7 @@ def crear_pdf(html: str) -> bytes:
     navegador = buscar_navegador()
     if navegador is None:
         raise PdfNoDisponible("No se encontró Chrome ni Edge en este equipo.")
+    en_contenedor = OPCIONES_EN_CONTENEDOR if settings.ARRIBO_NAVEGADOR_EN_CONTENEDOR else ()
     with tempfile.TemporaryDirectory(prefix="arribo-pdf-", ignore_cleanup_errors=True) as carpeta:
         pagina, salida = Path(carpeta) / "cuenta.html", Path(carpeta) / "cuenta.pdf"
         pagina.write_text(html, encoding="utf-8")
@@ -94,11 +100,14 @@ def crear_pdf(html: str) -> bytes:
                     "--disable-gpu",
                     "--disable-extensions",
                     "--no-first-run",
+                    *en_contenedor,
                     "--no-pdf-header-footer",
                     f"--user-data-dir={Path(carpeta) / 'perfil'}",
                     f"--print-to-pdf={salida}",
                     pagina.as_uri(),
                 ],
+                # El usuario del contenedor no tiene carpeta propia y Chromium escribe en ella.
+                env={**os.environ, "HOME": carpeta},
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
