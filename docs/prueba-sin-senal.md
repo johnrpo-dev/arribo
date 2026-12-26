@@ -121,6 +121,9 @@ Si un punto falla, no se presenta la demo hasta corregirlo y repetir la lista co
 - Punto 7: con 2 cambios y 4 fotos sin enviar se reinició el celular. La sesión, los cambios y las fotos
   seguían ahí; al volver la conexión llegaron los 2 eventos en orden y las 4 fotos, idénticas a las del
   celular, sin repetidos ni alertas.
-- No se probó: modo avión, cortar la señal a mitad de la subida (4 y 8), la
-  cámara que mata la app (9b), el vehículo sin placa (9c), el conflicto por reasignación ni la jornada
-  larga.
+- Punto 9c (26/12/2026), salvo repetirlo con una placa ya registrada: la app exigió la placa o el VIN
+  para marcar Recogido. Con la placa digitada sin señal, al volver la conexión el vehículo quedó con
+  esa placa en la oficina, con los 2 eventos y las 4 fotos, sin alertas. Un vehículo con solo VIN y
+  otro con solo número de bodega se distinguen en la lista.
+- No se probó: modo avión, cortar la señal a mitad de la subida (4 y 8), la cámara que mata la app
+  (9b), la placa repetida (9c), el conflicto por reasignación ni la jornada larga.
