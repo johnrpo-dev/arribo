@@ -2102,3 +2102,12 @@ Ninguno todavía.
 - Falta: verlo en el celular con un servicio real, al sol y de noche. Aparte, el ícono de grúa.
 - Cómo probar: con dos servicios asignados, bajar por la lista (el botón no se mueve), marcar En camino,
   luego Recogido con cuatro fotos, y ver que el trayecto pasa a «Entregar en».
+
+### Nueva solicitud más clara y regreso a la grúa (26 de diciembre de 2026) · Pedido por el dueño
+- Hecho: «Contacto en el origen» y «Contacto en el destino» pasan a «Nombre de quien entrega» y «Nombre
+  de quien recibe», con su teléfono, marcados como opcionales y diciendo para qué sirven. No cambian los
+  datos guardados ni la API.
+- Hecho: al registrar un documento (SOAT, tecnomecánica, licencia) se vuelve a la página de la grúa o del
+  conductor. «Reemplaza al anterior» sale solo si había uno.
+- Cómo probar: abrir Nueva solicitud y mirar «Servicio»; en Flota y personal, abrir la grúa, pulsar el
+  estado del SOAT y registrarlo: debe volver a la grúa con el SOAT vigente.

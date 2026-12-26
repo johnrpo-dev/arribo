@@ -30,6 +30,10 @@ def documento_de_conductor(request, pk, tipo_pk):
     return _documento(request, get_object_or_404(Conductor, pk=pk), tipo_pk, AplicaA.CONDUCTOR)
 
 
+def _mensaje_de_registro(tipo, reemplaza):
+    return f"{tipo}: registro guardado." + (" Reemplaza al anterior." if reemplaza else "")
+
+
 def _documento(request, sujeto, tipo_pk, aplica_a):
     """Estado e historial de un tipo de documento de una grúa o un conductor; registrar uno nuevo."""
     tipo = get_object_or_404(TipoDocumento, pk=tipo_pk, aplica_a=aplica_a)
@@ -42,6 +46,7 @@ def _documento(request, sujeto, tipo_pk, aplica_a):
         )
         if request.method == "POST" and formulario.is_valid():
             datos = formulario.cleaned_data
+            reemplaza = historial(tipo, sujeto).exists()
             try:
                 registrar_documento(
                     tipo=tipo,
@@ -56,8 +61,10 @@ def _documento(request, sujeto, tipo_pk, aplica_a):
             except DocumentoInvalido as error:
                 formulario.add_error(None, str(error))
             else:
-                messages.success(request, f"{tipo} registrado. Reemplaza al anterior.")
-                return redirect(request.path)
+                messages.success(request, _mensaje_de_registro(tipo, reemplaza))
+                # A la página de la grúa o del conductor, donde está lo que falta por registrar.
+                pagina = "editar_grua" if aplica_a == AplicaA.GRUA else "conductor_personal"
+                return redirect(pagina, sujeto.pk)
     elif request.method == "POST":
         messages.error(request, f"El tipo {tipo} está inactivo: no se registran documentos de él.")
     return render(
