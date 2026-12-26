@@ -179,3 +179,46 @@ def test_la_imagen_no_lleva_entornos_ni_datos_locales():
     excluidos = (RAIZ / ".dockerignore").read_text(encoding="utf-8").splitlines()
     for patron in ("**/.env", "**/.env.*", "backend/media", "conductor", ".git"):
         assert patron in excluidos
+
+
+@pytest.mark.parametrize("script", ["desplegar.sh", "preparar-servidor.sh"])
+def test_los_scripts_que_corre_el_dueno_llegan_ejecutables_al_servidor(script):
+    """Windows no guarda ese permiso: lo lleva git. Sin él, `./desplegar.sh` no arranca."""
+    assert git("ls-files", "-s", f"despliegue/{script}").stdout.startswith("100755")
+
+
+def sh():
+    """El de Linux o el que trae Git para Windows (no el de WSL, que no ve estas rutas)."""
+    de_git = Path(os.environ.get("PROGRAMFILES", "")) / "Git" / "bin" / "sh.exe"
+    return str(de_git) if de_git.is_file() else "sh"
+
+
+@pytest.mark.parametrize("script", sorted(p.name for p in DESPLIEGUE.glob("*.sh")))
+def test_los_scripts_del_servidor_no_tienen_errores_de_escritura(script):
+    resultado = subprocess.run([sh(), "-n", script], cwd=DESPLIEGUE, capture_output=True,
+                               check=False)
+    assert resultado.returncode == 0, resultado.stderr
+
+
+@pytest.mark.parametrize("pedido", [
+    "", "sh", "cat .env", "hora; id", "fotos", "fotos ;id", "fotos $(id)", "fotos 1x", "base2",
+])
+def test_la_llave_de_los_respaldos_no_sirve_para_nada_mas(pedido):
+    resultado = subprocess.run(
+        [sh(), "entregar-respaldo.sh"], cwd=DESPLIEGUE, capture_output=True, check=False,
+        env={**os.environ, "SSH_ORIGINAL_COMMAND": pedido},
+    )
+    assert resultado.returncode == 2
+    assert resultado.stdout == b""
+
+
+def test_la_copia_diaria_registra_su_llave_solo_para_entregar_respaldos():
+    copia = (RAIZ / "respaldo-servidor.ps1").read_text(encoding="ascii")
+    assert 'command="sh /opt/arribo/codigo/despliegue/entregar-respaldo.sh",restrict ' in copia
+
+
+def test_la_imagen_trae_el_navegador_que_crea_los_pdf_y_el_despliegue_lo_comprueba():
+    imagen = (DESPLIEGUE / "Dockerfile").read_text(encoding="utf-8")
+    assert "chromium" in imagen
+    assert "ARRIBO_NAVEGADOR_EN_CONTENEDOR=1" in imagen
+    assert "manage.py comprobar_pdf" in (DESPLIEGUE / "desplegar.sh").read_text(encoding="utf-8")

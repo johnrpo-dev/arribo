@@ -1,4 +1,4 @@
-# Crea la llave con la que se firma el APK de los conductores (tarea 1a-21). Se corre UNA sola vez,
+﻿# Crea la llave con la que se firma el APK de los conductores (tarea 1a-21). Se corre UNA sola vez,
 # en el PC donde se compila, desde conductor/:
 #
 #   powershell -ExecutionPolicy Bypass -File .\crear-llave.ps1

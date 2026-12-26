@@ -1,4 +1,4 @@
-# Compila el APK firmado que se instala a los conductores, apuntando al servidor (tarea 1a-21).
+﻿# Compila el APK firmado que se instala a los conductores, apuntando al servidor (tarea 1a-21).
 # Desde conductor/:
 #
 #   powershell -ExecutionPolicy Bypass -File .\compilar-apk.ps1 -Servidor https://arribo.suempresa.co

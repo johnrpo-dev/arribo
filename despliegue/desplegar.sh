@@ -19,7 +19,9 @@ fi
 git pull --ff-only origin main
 docker compose build
 docker compose up -d --wait
+# Lo que queda de versiones anteriores llena un disco pequeño.
 docker image prune -f > /dev/null
+docker builder prune -f --filter until=240h > /dev/null
 
 echo "Comprobando https://$dominio/salud/ ..."
 intentos=0
@@ -33,4 +35,7 @@ until curl -fsS "https://$dominio/salud/"; do
     sleep 5
 done
 echo
+# Sin el PDF, Arribo funciona igual: se avisa y no se da por fallido el despliegue.
+docker compose exec -T web python manage.py comprobar_pdf \
+    || echo "OJO: el PDF de la cuenta de cobro no funciona; queda «Imprimir o guardar en PDF»."
 echo "Arribo desplegado en https://$dominio/"

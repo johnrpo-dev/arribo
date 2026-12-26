@@ -2156,3 +2156,17 @@ Ninguno todavía.
 - Las cuentas generadas antes de este cambio entran a la carpeta la primera vez que se envían.
 - Cómo probar: Cobros, generar una cuenta, mirar la carpeta, abrir la cuenta, «Enviar por WhatsApp al 300…»,
   Ctrl + V en el chat.
+
+### Instalación para un servidor pequeño (26 de diciembre de 2026) · Pedido por el dueño para la beta
+- Hecho: guía paso a paso ([docs/guia-beta.md](docs/guia-beta.md)) para el servidor de 1 núcleo y 2 GB. Un solo
+  programa (`despliegue/preparar-servidor.sh`) pone memoria de intercambio, Docker, cortafuegos, código y
+  claves. La imagen trae Chromium para el PDF y `desplegar.sh` comprueba que funcione.
+- Hecho: `respaldo-servidor.ps1` baja cada día la base y las fotos nuevas al computador del dueño, con una
+  llave que solo sirve para eso.
+- Corregido: los scripts del servidor iban al repositorio sin permiso de ejecución; `./desplegar.sh` habría
+  fallado. `publicar-apk.ps1` acepta otro puerto SSH (Spaceship usa el 22022).
+- Comprobado aquí con un servidor simulado: la preparación, repetirla sin perder las claves, y la copia
+  (archivos idénticos, solo lo nuevo la segunda vez, y falla si el servidor no responde).
+- Falta, porque aquí no hay Docker: construir la imagen, medir la memoria con 2 GB y crear el PDF dentro del
+  contenedor. Se comprueba en los pasos 4 y 7 de la guía, al contratar el servidor.
+- Cómo probar: leer la guía; `uv run python manage.py comprobar_pdf` responde «El PDF funciona».

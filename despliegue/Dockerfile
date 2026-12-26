@@ -4,6 +4,12 @@ FROM python:3.14-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
 
+# Chromium convierte la cuenta de cobro en PDF (backend/cobros/pdf.py). La letra es la que usan los
+# estilos cuando no está la de Windows.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends chromium fonts-roboto-unhinted \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -11,6 +17,7 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH \
     ARRIBO_DEBUG=0 \
+    ARRIBO_NAVEGADOR_EN_CONTENEDOR=1 \
     ARRIBO_MEDIA_ROOT=/datos/media \
     ARRIBO_STATIC_ROOT=/datos/estaticos \
     ARRIBO_APP_ROOT=/datos/app
