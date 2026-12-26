@@ -2071,7 +2071,8 @@ Ninguno todavía.
 ### Las fotos se abren dentro del panel (26 de diciembre de 2026)
 - Hecho: en el detalle de la solicitud, una foto se abre en una ventana sobre la misma página, con
   Anterior, Siguiente y Ampliar (`panel/static/panel/fotos.js`, sin dependencias). Se cierra con Cerrar,
-  Esc o tocando afuera. Recorre las fotos de ese servicio.
+  Esc o tocando afuera. Recorre las fotos de ese servicio. Ampliada, la foto se mueve sosteniendo el
+  botón del mouse; un clic corto la vuelve a mostrar completa.
 - Límites: los archivos de documentos (SOAT, pólizas) siguen abriendo en otra pestaña. El comportamiento
   se probó a mano en el navegador; la prueba automática solo revisa que la página traiga lo necesario.
 - Cómo probar: abrir una solicitud con fotos, tocar una, ampliarla y pasar a la siguiente.
