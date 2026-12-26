@@ -88,6 +88,8 @@ Implementadas en `backend/nucleo/` con sus pruebas. Resumen en `CLAUDE.md`.
 | Horario nocturno | 7 p. m. a 6 a. m.; las alertas van también al administrador | Global |
 | Exportación de la relación de cobro | Excel/CSV genérico (opción: Excel con diseño) | Adaptadores después |
 | IVA | 19 %, se suma al subtotal al facturar (los valores son sin IVA) si se responde que lo lleva: se pregunta al armar la relación y al facturar una línea suelta | Global; fijo en cada relación al armarla (cero si no lleva) |
+| Con qué cobra la empresa | Factura electrónica (hecha en otro programa). La otra opción es cuenta de cobro: la hace y numera Arribo, sin IVA | Global |
+| A dónde le pagan | Vacío; sale en la cuenta de cobro | Global |
 | Datos de la empresa en la orden de facturación | Vacíos: nombre, NIT, dirección y teléfono | Global |
 
 En la fase 1a, firma y horario nocturno se pueden editar pero aún no tienen efecto.

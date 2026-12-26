@@ -24,6 +24,7 @@ from clientes.models import Cliente, tarifa_propuesta
 from configuracion.models import configuracion_vigente
 from configuracion.operaciones import puede_ver_valores
 from nucleo.cobro import CobroInvalido, EstadoCobro, formato_pesos
+from nucleo.cuenta_cobro import faltan_del_emisor
 from nucleo.estados import Estado
 from nucleo.facturacion import etiqueta_iva, formato_porcentaje, liquidar
 from nucleo.relacion import EstadoRelacion
@@ -65,6 +66,7 @@ def lista(request):
         "nombre_filtro": consultas.FILTROS[filtro][0],
         "texto": texto,
         "ve_valores": ve_valores,
+        "documento": _nombre_del_documento(),
     }
     if filtro == "cancelados":
         cancelados = list(consultas.cancelados_sin_cobro())
@@ -106,6 +108,7 @@ def detalle(request, pk, formularios=None):
     propuesto = tarifa or (linea.valor if ve_valores else None)
     inicial = {"valor": formato_pesos(propuesto).removeprefix("$ ")} if propuesto else {}
 
+    cuenta = facturacion.cuenta_de_cobro(linea.numero_factura)
     historial = list(linea.historial.select_related("usuario"))
     reserva = linea.inclusiones.filter(reservada=True).first()
     formulario_factura = formularios.get("factura") or FormularioFacturaLinea()
@@ -130,6 +133,10 @@ def detalle(request, pk, formularios=None):
             and estado in (EstadoCobro.SIN_VALOR, EstadoCobro.POR_FACTURAR),
             "puede_facturar": estado == EstadoCobro.POR_FACTURAR and reserva is None,
             "puede_pagar": estado == EstadoCobro.FACTURADO,
+            "cuenta": cuenta,
+            "documento": _nombre_del_documento(cuenta, linea.numero_factura),
+            "relacion_de_la_cuenta": operaciones.relacion_de_la_cuenta(linea) if cuenta else None,
+            **_contexto_cuenta(),
             "en_relacion": reserva.relacion_id if reserva else None,
             "formulario_valor": formularios.get("valor") or FormularioValor(initial=inicial),
             "formulario_factura": formulario_factura,
@@ -231,6 +238,34 @@ def marcar_cobrable(request, servicio_pk):
     return redirect("linea_cobro", pk=linea.pk)
 
 
+@require_POST
+def emitir_cuenta(request, pk):
+    """Genera la cuenta de cobro de una línea suelta. El número lo pone Arribo."""
+    linea = get_object_or_404(LineaCobro, pk=pk)
+    try:
+        cuenta = facturacion.emitir_cuenta_de_linea(linea, actor=request.user)
+    except CobroInvalido as error:
+        messages.error(request, f"No se generó: {error}.")
+    else:
+        messages.success(request, f"Cuenta de cobro {cuenta.numero} generada.")
+    return redirect("linea_cobro", pk=pk)
+
+
+def _contexto_cuenta():
+    """Si la empresa cobra con cuenta de cobro y qué le falta para emitirla."""
+    empresa = configuracion_vigente()
+    return {
+        "cobra_con_cuenta": empresa.cobra_con_cuenta,
+        "faltan_empresa": faltan_del_emisor(empresa.empresa_nombre, empresa.empresa_nit),
+    }
+
+
+def _nombre_del_documento(cuenta=None, numero=""):
+    """Cómo se llama el documento: el ya emitido o, si no hay, el que usa la empresa."""
+    es_cuenta = cuenta is not None if numero else configuracion_vigente().cobra_con_cuenta
+    return "Cuenta de cobro" if es_cuenta else "Factura"
+
+
 def _aplicar(request, linea, operacion, exito):
     try:
         operacion()
@@ -330,6 +365,8 @@ def relaciones(request, formulario=None, formulario_armar=None):
             "hay_pagadores": pagadores.exists(),
             "vista_previa": vista_previa,
             "relaciones": [(r, formato_pesos(r.total)) for r in lista],
+            "documento": _nombre_del_documento(),
+            **_contexto_cuenta(),
         },
     )
 
@@ -338,14 +375,24 @@ def relaciones(request, formulario=None, formulario_armar=None):
 def armar_relacion(request):
     _exigir_valores(request)
     pagadores = _pagadores_con_pendientes()
-    formulario = FormularioArmarRelacion(request.POST, pagadores=pagadores)
+    con_cuenta = configuracion_vigente().cobra_con_cuenta  # no lleva IVA: no se pregunta
+    clase = FormularioRelacion if con_cuenta else FormularioArmarRelacion
+    formulario = clase(request.POST, pagadores=pagadores)
     if not formulario.is_valid():
         # Vuelve a mostrar las líneas que entrarían, con el error junto a la pregunta.
-        return relaciones(request, FormularioRelacion(request.POST, pagadores=pagadores), formulario)
+        return relaciones(
+            request,
+            FormularioRelacion(request.POST, pagadores=pagadores),
+            None if con_cuenta else formulario,
+        )
     d = formulario.cleaned_data
     try:
         relacion = relaciones_op.armar(
-            d["pagador"], d["desde"], d["hasta"], actor=request.user, lleva_iva=d["lleva_iva"]
+            d["pagador"],
+            d["desde"],
+            d["hasta"],
+            actor=request.user,
+            lleva_iva=False if con_cuenta else d["lleva_iva"],
         )
     except CobroInvalido as error:
         messages.error(request, f"No se armó: {error}.")
@@ -362,6 +409,7 @@ def ver_relacion(request, pk, formularios=None):
     lineas = list(relaciones_op.lineas_de(relacion))
     formularios = formularios or {}
     estado = EstadoRelacion(relacion.estado)
+    cuenta_cobro = facturacion.cuenta_de_cobro(relacion.numero_factura)
     return render(
         request,
         "cobros/relacion.html",
@@ -373,6 +421,11 @@ def ver_relacion(request, pk, formularios=None):
             "formulario_pagador": formularios.get("pagador")
             or FormularioDatosFacturacion(instance=relacion.pagador),
             "exportador": exportador_configurado(),
+            "cuenta_cobro": cuenta_cobro,
+            "documento": _nombre_del_documento(cuenta_cobro, relacion.numero_factura),
+            **_contexto_cuenta(),
+            "armada_con_iva": relaciones_op.porcentaje_iva_de(relacion) > 0,
+            "formulario_anulacion": formularios.get("anulacion") or FormularioAnulacion(),
             "puede_facturar": estado == EstadoRelacion.ARMADA,
             "puede_pagar": estado == EstadoRelacion.FACTURADA,
             "formulario_factura": formularios.get("factura") or FormularioFactura(),
@@ -411,9 +464,51 @@ def facturar_relacion(request, pk):
     return redirect("relacion_cobro", pk=pk)
 
 
+@require_POST
+def emitir_cuenta_relacion(request, pk):
+    _exigir_valores(request)
+    relacion = get_object_or_404(RelacionCobro, pk=pk)
+    try:
+        cuenta = facturacion.emitir_cuenta_de_relacion(relacion, actor=request.user)
+    except CobroInvalido as error:
+        messages.error(request, f"No se generó: {error}.")
+    else:
+        messages.success(request, f"Cuenta de cobro {cuenta.numero} generada con todas las líneas.")
+    return redirect("relacion_cobro", pk=pk)
+
+
+@require_POST
+def anular_cuenta_relacion(request, pk):
+    _exigir_valores(request)
+    relacion = get_object_or_404(RelacionCobro, pk=pk)
+    formulario = FormularioAnulacion(request.POST)
+    if not formulario.is_valid():
+        return ver_relacion(request, pk, {"anulacion": formulario})
+    numero = relacion.numero_factura
+    try:
+        facturacion.anular_cuenta_de_relacion(
+            relacion, formulario.cleaned_data["motivo"], actor=request.user
+        )
+    except CobroInvalido as error:
+        messages.error(request, f"No se anuló: {error}.")
+    else:
+        messages.success(request, f"Cuenta de cobro {numero} anulada: sus líneas quedaron libres.")
+    return redirect("relacion_cobro", pk=pk)
+
+
 def _mostrar_orden(request, *, filas, cuenta, **datos):
     """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
-    suelta, sale de aquí con el mismo formato. Se imprime desde el navegador."""
+    suelta, sale de aquí con el mismo formato. Se imprime desde el navegador.
+
+    Si la empresa cobra con cuenta de cobro, la misma plantilla es la cuenta (o su borrador, antes
+    de generarla). La ya emitida lleva la fecha en que se emitió."""
+    numero = datos["numero_factura"]
+    emitida = facturacion.cuenta_de_cobro(numero)
+    es_cuenta = relaciones_op.es_cuenta_de_cobro(numero, cuenta.porcentaje_iva)
+    if es_cuenta:
+        datos["titulo"] = (
+            f"Cuenta de cobro {numero}" if emitida else "Borrador de cuenta de cobro"
+        )
     return render(
         request,
         "cobros/orden.html",
@@ -423,7 +518,9 @@ def _mostrar_orden(request, *, filas, cuenta, **datos):
             "empresa": configuracion_vigente(),
             "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
             "cuenta": _cuenta_para_mostrar(cuenta),
-            "hoy": timezone.localdate(),
+            "hoy": timezone.localdate(emitida.emitida_en) if emitida else timezone.localdate(),
+            "es_cuenta": es_cuenta,
+            "emitida": emitida,
         },
     )
 
@@ -434,6 +531,10 @@ def _ordenes_de(linea):
     if linea.valor is None or linea.estado == EstadoCobro.NO_COBRABLE:
         return []
     ruta = reverse("orden_de_linea", args=[linea.pk])
+    if facturacion.cuenta_de_cobro(linea.numero_factura):
+        return [("Ver cuenta de cobro", ruta)]
+    if not linea.numero_factura and configuracion_vigente().cobra_con_cuenta:
+        return [("Ver borrador de la cuenta de cobro", f"{ruta}?iva={NO}")]
     if linea.porcentaje_iva is not None or facturacion.relacion_de(linea):
         return [("Ver orden de facturación", ruta)]
     return [("Orden con IVA", f"{ruta}?iva={SI}"), ("Orden sin IVA", f"{ruta}?iva={NO}")]

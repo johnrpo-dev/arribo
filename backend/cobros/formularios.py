@@ -96,7 +96,7 @@ class FormularioAnulacion(forms.Form):
     motivo = forms.CharField(
         label="Motivo de la anulación",
         max_length=500,
-        error_messages={"required": "Escriba por qué se anula la factura."},
+        error_messages={"required": "Escriba por qué se anula."},
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 

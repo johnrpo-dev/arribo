@@ -154,6 +154,10 @@ no reimplementan la regla. Si una regla cambia, se cambia en `nucleo/` con su pr
 - Toda orden de facturación (de una relación o de una línea suelta) sale de una sola plantilla,
   `plantillas/cobros/orden.html`, con el logo y los datos de Configuración. No se crean otros formatos.
   La orden no es la factura electrónica: esa se hace en el programa de facturación.
+- La empresa cobra con factura electrónica (por defecto) o con cuenta de cobro, según Configuración
+  (`nucleo/cuenta_cobro.py`). La cuenta la numera Arribo (CC-001…), sin IVA; exige nombre y documento
+  de la empresa; el número anulado no se repite; la de una relación se anula entera. Usa la misma
+  plantilla de la orden, nunca se llama factura, y su número va en `numero_factura`.
 
 **Eventos idempotentes** (`nucleo/sincronizacion.py`). Cada toque del conductor es un evento.
 - El id (UUID) se genera en el celular. Un evento repetido no se aplica dos veces.

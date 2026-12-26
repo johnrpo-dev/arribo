@@ -16,7 +16,7 @@ El nombre de la empresa no está en el código: se escribe en el panel de su ins
 3. **Los datos de la empresa.** Entre al panel como administrador → Configuración → Facturación:
    nombre, NIT, dirección, teléfono y logo. Con eso salen el panel, el ingreso y todas sus
    órdenes de facturación. Revise
-   también el resto de la configuración (IVA, fotos, alertas, horario nocturno).
+   también el resto de la configuración (con qué cobra la empresa, IVA, fotos, alertas, horario nocturno).
 4. **Usuarios, grúas y conductores**, desde Flota y personal.
 5. **La app de sus conductores.** Se compila una vez por empresa, porque la app lleva por dentro la
    dirección del servidor:
