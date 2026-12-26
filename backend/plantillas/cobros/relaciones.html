@@ -58,6 +58,7 @@
     <input type="hidden" name="pagador" value="{{ vista_previa.datos.pagador.pk }}">
     <input type="hidden" name="desde" value="{{ vista_previa.datos.desde|date:'Y-m-d' }}">
     <input type="hidden" name="hasta" value="{{ vista_previa.datos.hasta|date:'Y-m-d' }}">
+    {% if not cobra_con_cuenta %}
     <fieldset class="grupo-opciones{% if vista_previa.formulario_armar.lleva_iva.errors %} campo--error{% endif %}">
       <legend>¿Lleva IVA?</legend>
       <div class="opciones-cortas">
@@ -67,6 +68,7 @@
       </div>
       {% for error in vista_previa.formulario_armar.lleva_iva.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
     </fieldset>
+    {% endif %}
     <div><button type="submit" class="boton boton--principal">Armar la relación</button></div>
   </form>
   {% else %}
@@ -91,7 +93,7 @@
           <th scope="col" class="numero">Líneas</th>
           <th scope="col" class="numero">Total</th>
           <th scope="col">Estado</th>
-          <th scope="col">Factura</th>
+          <th scope="col">{{ documento }}</th>
         </tr>
       </thead>
       <tbody>
@@ -103,7 +105,7 @@
           <td class="numero" data-titulo="Líneas">{{ relacion.cuantas }}</td>
           <td class="dinero" data-titulo="Total">{{ total }}</td>
           <td data-titulo="Estado"><span class="cobro cobro--{{ relacion.estado }}">{{ relacion.estado_etiqueta }}</span></td>
-          <td data-titulo="Factura">{{ relacion.numero_factura|default:"—" }}</td>
+          <td data-titulo="{{ documento }}">{{ relacion.numero_factura|default:"—" }}</td>
         </tr>
         {% endfor %}
       </tbody>

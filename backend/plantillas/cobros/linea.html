@@ -13,7 +13,7 @@
       <tbody>
         <tr><th scope="row">Pagador</th><td><strong>{{ linea.pagador.nombre }}</strong></td></tr>
         {% if ve_valores %}<tr><th scope="row">Valor{% if linea.valor is not None %} (sin IVA){% endif %}</th><td class="cobro-valor">{{ valor }}</td></tr>{% endif %}
-        <tr><th scope="row">Factura</th><td>{{ linea.numero_factura|default:"—" }}</td></tr>
+        <tr><th scope="row">{{ documento }}</th><td>{{ linea.numero_factura|default:"—" }}</td></tr>
         <tr><th scope="row">Servicio</th><td>{{ solicitud.get_tipo_display }} · solicitud {{ solicitud.pk }} · {% if es_regreso %}<span class="etiqueta etiqueta--regreso">Regreso del N.º {{ servicio.regreso_de_id }}</span>{% else %}<span class="etiqueta etiqueta--ida">Ida</span>{% endif %}</td></tr>
         <tr><th scope="row">Pidió</th><td>{{ solicitud.solicitante.nombre }}</td></tr>
         <tr><th scope="row">Vehículo</th><td>{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %}{% if servicio.vehiculo.color %} {{ servicio.vehiculo.color }}{% endif %}</td></tr>
@@ -34,7 +34,7 @@
   {% for texto, ruta in ordenes %}<a class="boton" href="{{ ruta }}">{{ texto }}</a>{% endfor %}
 </div>
 {% if faltan %}
-<p class="aviso aviso--advertencia">A {{ linea.pagador.nombre }} le falta: {{ faltan|join:", " }}. Complételo abajo para que la orden salga completa.</p>
+<p class="aviso aviso--advertencia">A {{ linea.pagador.nombre }} le falta: {{ faltan|join:", " }}. Complételo abajo para que el documento salga completo.</p>
 {% endif %}
 {% endif %}
 
@@ -52,7 +52,18 @@
       <p class="ayuda">Queda en el historial quién lo cambió, cuándo y el valor anterior. Después de facturar ya no cambia.</p>
     </form>
     {% endif %}
-    {% if puede_facturar %}
+    {% if puede_facturar and cobra_con_cuenta %}
+    <form method="post" action="{% url 'emitir_cuenta' linea.pk %}" class="tarjeta">
+      {% csrf_token %}
+      <h3 class="tarjeta-titulo">Generar la cuenta de cobro</h3>
+      {% if faltan_empresa %}
+      <p class="aviso aviso--advertencia">Falta {{ faltan_empresa|join:" y " }} de su empresa. El administrador lo escribe en Configuración → Facturación.</p>
+      {% else %}
+      <p class="ayuda">Arribo le pone el número siguiente y la fecha de hoy. Después de generarla el valor ya no cambia.</p>
+      <button type="submit" class="boton boton--principal">Generar cuenta de cobro</button>
+      {% endif %}
+    </form>
+    {% elif puede_facturar %}
     <form method="post" action="{% url 'facturar_cobro' linea.pk %}" class="tarjeta">
       {% csrf_token %}
       <h3 class="tarjeta-titulo">Facturar</h3>
@@ -75,16 +86,23 @@
     <form method="post" action="{% url 'pagar_cobro' linea.pk %}" class="tarjeta">
       {% csrf_token %}
       <h3 class="tarjeta-titulo">Pago</h3>
-      <p>Factura {{ linea.numero_factura }}.</p>
+      <p>{{ documento }} {{ linea.numero_factura }}.</p>
       <button type="submit" class="boton boton--principal">Marcar pagada</button>
     </form>
+    {% if relacion_de_la_cuenta %}
+    <div class="tarjeta">
+      <h3 class="tarjeta-titulo">Anular la cuenta de cobro</h3>
+      <p class="ayuda">Incluye otros servicios: se anula entera desde la <a href="{% url 'relacion_cobro' relacion_de_la_cuenta %}">relación de cobro N.º {{ relacion_de_la_cuenta }}</a>.</p>
+    </div>
+    {% else %}
     <form method="post" action="{% url 'anular_factura_cobro' linea.pk %}" class="tarjeta">
       {% csrf_token %}
-      <h3 class="tarjeta-titulo">Anular la factura</h3>
+      <h3 class="tarjeta-titulo">Anular la {{ documento|lower }}</h3>
       <p class="ayuda">La línea vuelve a por facturar y el número anulado queda en el historial.</p>
       {% include "parciales/campo.html" with campo=formulario_anulacion.motivo %}
-      <button type="submit" class="boton boton--peligro">Anular factura</button>
+      <button type="submit" class="boton boton--peligro">Anular {{ documento|lower }}</button>
     </form>
+    {% endif %}
     {% endif %}
   </div>
 </section>
@@ -107,7 +125,7 @@
           <th scope="col">Cuándo</th>
           <th scope="col">Qué</th>
           {% if ve_valores %}<th scope="col">Valor</th>{% endif %}
-          <th scope="col">Factura</th>
+          <th scope="col">Factura o cuenta</th>
           <th scope="col">Motivo</th>
           <th scope="col">Quién</th>
         </tr>

@@ -27,7 +27,7 @@ from nucleo.trayecto import puntos_del_servicio
 from solicitudes.models import EventoEstado
 
 from . import operaciones
-from .models import LineaCobro, LineaEnRelacion, RelacionCobro
+from .models import CuentaDeCobro, LineaCobro, LineaEnRelacion, RelacionCobro
 
 
 def con_fecha_de_servicio(lineas):
@@ -148,6 +148,19 @@ def descartar(relacion, motivo, *, actor) -> RelacionCobro:
     return _refrescado(relacion)
 
 
+def anular_cuenta(relacion, motivo, *, actor) -> RelacionCobro:
+    """Anula la cuenta de cobro de la relación: todas sus líneas vuelven a por facturar y la relación
+    queda descartada. Si alguna línea ya está pagada, no se anula nada."""
+    with transaction.atomic():
+        bloqueada = _bloquear(relacion)
+        nueva = reglas.anular_cuenta(bloqueada.como_nucleo(), motivo)
+        lineas = bloqueada.lineas.filter(numero_factura=bloqueada.numero_factura)
+        for linea in lineas.order_by("servicio_id"):
+            operaciones.anular_factura(linea, motivo, actor=actor, desde_relacion=True)
+        _cerrar(bloqueada, nueva, actor)
+    return _refrescado(relacion)
+
+
 def lineas_de(relacion):
     """Todas las líneas que entraron en la relación, con su fecha de servicio."""
     return (
@@ -194,7 +207,15 @@ def datos_para_exportar(relacion) -> DatosRelacion:
         nombre_para_facturar=relacion.pagador.nombre_para_facturar,
         descartada=relacion.estado == reglas.EstadoRelacion.DESCARTADA.value,
         emisor=emisor_configurado(),
+        es_cuenta_de_cobro=es_cuenta_de_cobro(relacion.numero_factura, porcentaje_iva_de(relacion)),
     )
+
+
+def es_cuenta_de_cobro(numero: str, porcentaje_iva: Decimal) -> bool:
+    """Si el documento es una cuenta de cobro: la ya emitida, o la que saldría hoy."""
+    if numero:
+        return CuentaDeCobro.objects.filter(numero=numero).exists()
+    return porcentaje_iva == 0 and configuracion_vigente().cobra_con_cuenta
 
 
 def emisor_configurado() -> Emisor:

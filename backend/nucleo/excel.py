@@ -98,6 +98,7 @@ class _Hoja:
         ]
         self.ultima = len(self.columnas) - 1
         self.cuenta = datos.liquidacion
+        self.total_a = "Total a pagar" if datos.es_cuenta_de_cobro else "Total a facturar"
         # Con centavos en algún valor, todos los muestran; si no, pesos enteros.
         valores = (self.cuenta.subtotal, self.cuenta.iva, self.cuenta.total,
                    *(f.valor for f in datos.filas))
@@ -147,10 +148,11 @@ class _Hoja:
         periodo = f"{datos.desde:%d/%m/%Y}"
         if datos.desde != datos.hasta:
             periodo = f"{periodo} al {datos.hasta:%d/%m/%Y}"
+        documento = "Cuenta de cobro" if datos.es_cuenta_de_cobro else "Factura"
         derecha = [
             (f"Relación de cobro N.º {datos.numero}", {"bold": True, "font_size": 18}),
             (f"Servicios del {periodo}", {"font_color": GRIS}),
-            (f"Factura {datos.numero_factura}" if datos.numero_factura else "", {"bold": True}),
+            (f"{documento} {datos.numero_factura}" if datos.numero_factura else "", {"bold": True}),
             ("DESCARTADA: no se cobra" if datos.descartada else "",
              {"bold": True, "font_color": ROJO}),
         ]
@@ -187,7 +189,7 @@ class _Hoja:
         fondo = self.formato(bg_color=SUAVE)
         numero = {"bg_color": SUAVE, "align": "right", "indent": 1}
         izquierda = [
-            ("Facturar a", datos.nombre_para_facturar or datos.pagador, {"bold": True}),
+            ("Cobrar a" if datos.es_cuenta_de_cobro else "Facturar a", datos.nombre_para_facturar or datos.pagador, {"bold": True}),
             ("Cédula o NIT", datos.documento_pagador or "—", {}),
             ("Servicios", str(len(datos.filas)), {}),
             ("", "", {}),
@@ -195,7 +197,7 @@ class _Hoja:
         derecha = [
             ("Subtotal", cuenta.subtotal, {}),
             (etiqueta_iva(cuenta.porcentaje_iva), cuenta.iva, {}),
-            ("Total a facturar", cuenta.total, {"bold": True, "font_size": 15}),
+            (self.total_a, cuenta.total, {"bold": True, "font_size": 15}),
             ("", None, {}),
         ]
         for i, (a, b) in enumerate(zip(izquierda, derecha, strict=True)):
@@ -270,7 +272,7 @@ class _Hoja:
         for texto, valor, estilo in (
             ("Subtotal", cuenta.subtotal, {}),
             (etiqueta_iva(cuenta.porcentaje_iva), cuenta.iva, {}),
-            ("Total a facturar", cuenta.total,
+            (self.total_a, cuenta.total,
              {"bold": True, "font_size": 13, "top": 2, "top_color": OSCURO, "bg_color": ACENTO}),
         ):
             self.hoja.set_row(fila, 24 if estilo else 20)
@@ -284,7 +286,9 @@ class _Hoja:
             fila += 1
         self.hoja.write_string(
             fila + 1, 0,
-            "Soporte de los servicios cobrados. No es una factura: la factura electrónica se "
+            "Soporte de los servicios cobrados. No es una factura."
+            if self.datos.es_cuenta_de_cobro
+            else "Soporte de los servicios cobrados. No es una factura: la factura electrónica se "
             "emite en el programa de facturación.",
             self.formato(italic=True, font_size=9, font_color=GRIS),
         )

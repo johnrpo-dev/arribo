@@ -10,6 +10,9 @@ Reglas:
 - Una relación sin líneas no se arma.
 - Estados: Armada → Facturada (número obligatorio) → Pagada. Una armada se puede descartar con
   motivo; no se borra. Facturada, Pagada y Descartada no vuelven atrás.
+- Con cuenta de cobro (`nucleo/cuenta_cobro.py`), una Facturada sin pagar se puede anular entera, con
+  motivo: queda Descartada y sus líneas libres. El documento lo hizo Arribo y cobra todas las líneas:
+  no se anula una sola.
 """
 from dataclasses import dataclass, replace
 from datetime import date
@@ -81,3 +84,16 @@ def descartar(relacion: Relacion, motivo: str) -> Relacion:
     if not (motivo or "").strip():
         raise CobroInvalido("Descartar una relación exige motivo")
     return replace(relacion, estado=EstadoRelacion.DESCARTADA, motivo_descarte=motivo.strip())
+
+
+def anular_cuenta(relacion: Relacion, motivo: str) -> Relacion:
+    if relacion.estado != EstadoRelacion.FACTURADA:
+        raise CobroInvalido("Solo se anula una cuenta de cobro sin pagar")
+    if not (motivo or "").strip():
+        raise CobroInvalido("Anular una cuenta de cobro exige motivo")
+    return replace(
+        relacion,
+        estado=EstadoRelacion.DESCARTADA,
+        numero_factura=None,
+        motivo_descarte=f"Cuenta de cobro {relacion.numero_factura} anulada: {motivo.strip()}",
+    )

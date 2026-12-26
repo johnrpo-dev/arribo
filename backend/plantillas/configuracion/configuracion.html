@@ -111,14 +111,23 @@
   <section class="seccion-campos" aria-labelledby="t-facturacion">
     <div>
       <h2 class="titulo-seccion" id="t-facturacion">Facturación</h2>
-      <p class="ayuda">El IVA y el encabezado de la orden de facturación.</p>
+      <p class="ayuda">Con qué cobra la empresa, el IVA y el encabezado de los documentos de cobro.</p>
     </div>
     <div class="formulario">
+    <fieldset class="grupo-opciones{% if formulario.documento_cobro.errors %} campo--error{% endif %}">
+      <legend>Con qué cobra la empresa</legend>
+      {% for opcion in formulario.documento_cobro %}
+      <label class="opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
+      {% endfor %}
+      <p class="ayuda">Factura electrónica: se hace en su programa de facturación y aquí se registra su número. Cuenta de cobro: la hace y la numera Arribo, sin IVA; es solo para quien no está obligado a facturar (confírmelo con su contador).</p>
+      {% for error in formulario.documento_cobro.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
+    </fieldset>
     {% include "parciales/campo.html" with campo=formulario.porcentaje_iva %}
     {% include "parciales/campo.html" with campo=formulario.empresa_nombre %}
     {% include "parciales/campo.html" with campo=formulario.empresa_nit %}
     {% include "parciales/campo.html" with campo=formulario.empresa_direccion %}
     {% include "parciales/campo.html" with campo=formulario.empresa_telefono %}
+    {% include "parciales/campo.html" with campo=formulario.empresa_datos_pago %}
     {% with campo=formulario.empresa_logo %}
     <div class="campo{% if campo.errors %} campo--error{% endif %}">
       <label for="{{ campo.id_for_label }}">Logo de la empresa</label>

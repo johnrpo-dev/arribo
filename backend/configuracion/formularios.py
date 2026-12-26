@@ -49,11 +49,13 @@ class FormularioConfiguracion(forms.ModelForm):
             "nocturno_inicio",
             "nocturno_fin",
             "formato_exportacion",
+            "documento_cobro",
             "porcentaje_iva",
             "empresa_nombre",
             "empresa_nit",
             "empresa_direccion",
             "empresa_telefono",
+            "empresa_datos_pago",
             "empresa_logo",
         )
         labels: ClassVar[dict] = {
@@ -65,6 +67,7 @@ class FormularioConfiguracion(forms.ModelForm):
         widgets: ClassVar[dict] = {
             "momento_placa_vin": forms.RadioSelect,
             "retencion_fotos": forms.RadioSelect,
+            "documento_cobro": forms.RadioSelect,
             "minimo_fotos": forms.NumberInput(attrs={"min": 0, "max": MAXIMO_FOTOS}),
             **{nombre: forms.NumberInput(attrs={"min": 1}) for nombre in UMBRALES},
             "nocturno_inicio": HoraInput,
@@ -75,6 +78,8 @@ class FormularioConfiguracion(forms.ModelForm):
         help_texts: ClassVar[dict] = {
             "empresa_logo": "PNG o JPG de hasta 5 MB. Sale en el panel, en el ingreso y en las órdenes de facturación. Si tiene letras oscuras, súbalo con fondo blanco: el menú es oscuro.",
             "formato_exportacion": "Excel con diseño: con logo, resumen y totales, para enviarlo al pagador. Excel/CSV genérico: solo los datos, para importarlos en un programa contable.",
+            "empresa_nit": "O la cédula, si es una persona natural.",
+            "empresa_datos_pago": "Sale en la cuenta de cobro. Por ejemplo: Bancolombia ahorros 123-456789-00",
             "porcentaje_iva": "Los valores de cobro son sin IVA: este porcentaje se suma al facturar.",
         }
         error_messages: ClassVar[dict] = {

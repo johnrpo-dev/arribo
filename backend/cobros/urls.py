@@ -18,6 +18,7 @@ urlpatterns = [
     path("cobros/<int:pk>/", _con_rol(views.detalle), name="linea_cobro"),
     path("cobros/<int:pk>/valor/", _con_rol(views.fijar_valor), name="fijar_valor_cobro"),
     path("cobros/<int:pk>/facturar/", _con_rol(views.facturar), name="facturar_cobro"),
+    path("cobros/<int:pk>/cuenta/", _con_rol(views.emitir_cuenta), name="emitir_cuenta"),
     path("cobros/<int:pk>/pagar/", _con_rol(views.pagar), name="pagar_cobro"),
     path("cobros/<int:pk>/anular/", _con_rol(views.anular_factura), name="anular_factura_cobro"),
     path("cobros/<int:pk>/orden/", _con_rol(views.orden_de_linea), name="orden_de_linea"),
@@ -48,6 +49,16 @@ urlpatterns = [
         "cobros/relaciones/<int:pk>/pagador/",
         _con_rol(views.datos_facturacion_pagador),
         name="datos_facturacion_pagador",
+    ),
+    path(
+        "cobros/relaciones/<int:pk>/cuenta/",
+        _con_rol(views.emitir_cuenta_relacion),
+        name="emitir_cuenta_relacion",
+    ),
+    path(
+        "cobros/relaciones/<int:pk>/anular-cuenta/",
+        _con_rol(views.anular_cuenta_relacion),
+        name="anular_cuenta_relacion",
     ),
     path("cobros/relaciones/<int:pk>/pagar/", _con_rol(views.pagar_relacion), name="pagar_relacion"),
     path(

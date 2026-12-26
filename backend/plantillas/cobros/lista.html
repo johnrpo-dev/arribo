@@ -73,7 +73,7 @@
         <th scope="col">Vehículo</th>
         <th scope="col">Tipo</th>
         {% if ve_valores %}<th scope="col" class="numero">Valor</th>{% endif %}
-        <th scope="col">Factura</th>
+        <th scope="col">{{ documento }}</th>
         <th scope="col">Estado</th>
       </tr>
     </thead>
@@ -87,7 +87,7 @@
         <td data-titulo="Vehículo">{% include "parciales/vehiculo.html" with vehiculo=l.servicio.vehiculo %}</td>
         <td data-titulo="Tipo">{{ l.servicio.solicitud.get_tipo_display }}</td>
         {% if ve_valores %}<td class="cifra dinero" data-titulo="Valor">{{ fila.valor }}</td>{% endif %}
-        <td data-titulo="Factura">{{ l.numero_factura|default:"—" }}</td>
+        <td data-titulo="{{ documento }}">{{ l.numero_factura|default:"—" }}</td>
         <td data-titulo="Estado"><span class="cobro cobro--{{ l.estado }}">{{ l.estado_etiqueta }}</span></td>
       </tr>
       {% endwith %}

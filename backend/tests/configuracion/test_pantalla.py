@@ -30,6 +30,7 @@ def datos_validos(**cambios):
         "nocturno_fin": "06:00",
         "formato_exportacion": "csv_generico",
         "porcentaje_iva": "19",
+        "documento_cobro": "factura",
     }
     datos.update(cambios)
     return {k: v for k, v in datos.items() if v is not None}
@@ -161,3 +162,15 @@ def test_un_nit_de_la_empresa_mal_escrito_no_se_guarda(client, admin, nit):
     respuesta = client.post(RUTA, datos_validos(empresa_nit=nit))
     assert respuesta.context["formulario"].errors["empresa_nit"]
     assert configuracion_vigente().empresa_nit == ""
+
+
+def test_se_elige_con_que_cobra_la_empresa_y_queda_en_el_historial(client, admin):
+    assert "Con qué cobra la empresa" in client.get(RUTA).content.decode()
+    client.post(
+        RUTA, datos_validos(documento_cobro="cuenta", empresa_datos_pago="Nequi 300 000 0000")
+    )
+    configuracion = configuracion_vigente()
+    assert configuracion.cobra_con_cuenta
+    assert configuracion.empresa_datos_pago == "Nequi 300 000 0000"
+    cambios = HistorialConfiguracion.objects.values_list("campo", "valor_nuevo")
+    assert ("documento_cobro", "cuenta") in cambios

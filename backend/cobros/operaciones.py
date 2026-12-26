@@ -24,7 +24,7 @@ from nucleo import cobro
 from nucleo.estados import Estado
 from solicitudes.models import Servicio
 
-from .models import AccionCobro, HistorialCobro, LineaCobro
+from .models import AccionCobro, CuentaDeCobro, HistorialCobro, LineaCobro
 
 
 class EstadoNoCobrable(Exception):
@@ -153,11 +153,30 @@ def pagar(linea, *, actor) -> HistorialCobro:
     return registro
 
 
-def anular_factura(linea, motivo, *, actor) -> HistorialCobro:
-    """Facturado (sin pagar) → Por facturar, con motivo. El historial guarda el número anulado."""
+def relacion_de_la_cuenta(linea) -> int | None:
+    """La relación cuya cuenta de cobro incluye esta línea; None si va suelta o es una factura."""
+    if not CuentaDeCobro.objects.filter(numero=linea.numero_factura).exists():
+        return None
+    return (
+        linea.inclusiones.filter(relacion__numero_factura=linea.numero_factura)
+        .values_list("relacion_id", flat=True)
+        .first()
+    )
+
+
+def anular_factura(linea, motivo, *, actor, desde_relacion=False) -> HistorialCobro:
+    """Facturado (sin pagar) → Por facturar, con motivo. El historial guarda el número anulado.
+
+    Si la cuenta de cobro es de una relación, se anula entera desde ella."""
     with transaction.atomic():
         bloqueada = _bloquear_linea(linea)
         anulada = bloqueada.numero_factura
+        if not desde_relacion:
+            relacion = relacion_de_la_cuenta(bloqueada)
+            if relacion is not None:
+                raise LineaReservada(
+                    f"La cuenta de cobro {anulada} es de la relación N.º {relacion}; anúlela desde allá"
+                )
         nueva = cobro.anular_factura(bloqueada.como_nucleo(), motivo)
         bloqueada.porcentaje_iva = None
         bloqueada.save(update_fields=["porcentaje_iva"])

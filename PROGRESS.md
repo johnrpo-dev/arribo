@@ -2036,3 +2036,17 @@ Ninguno todavía.
 - Decidido por el dueño sobre una maqueta. Límite: un logo transparente de letras oscuras no se lee sobre el
   menú oscuro; la ayuda del campo pide subirlo con fondo blanco.
 - Cómo probar: abrir el panel en el computador y en el celular, y tocar el logo: vuelve al inicio.
+
+### Cuenta de cobro (26 de diciembre de 2026)
+- Hecho: en Configuración → Facturación se elige con qué cobra la empresa: factura electrónica (por
+  defecto, como antes) o cuenta de cobro. Con cuenta de cobro, Arribo genera el documento desde una
+  línea o una relación, lo numera (CC-001…), lo muestra para imprimir o guardar en PDF y permite
+  anularlo con motivo.
+- Decidido por el dueño: la beta, con una sola persona, usa cuenta de cobro; otras empresas usarán su
+  factura electrónica. Decidido en la tarea: sin IVA, el número anulado no se repite y la cuenta de una
+  relación se anula entera, porque cobra todos sus servicios.
+- Límites: no es una factura ni exime de facturar a quien esté obligado. Los estados siguen diciendo
+  «Por facturar» y «Facturado». El logo, los datos de la empresa y los del pagador salen como estén al
+  abrir el documento: guardar el PDF que se envía.
+- Cómo probar: en Configuración elegir «Cuenta de cobro» y llenar nombre y NIT o cédula; abrir un
+  cobro con valor, ver el borrador, generar la cuenta, imprimirla y anularla.

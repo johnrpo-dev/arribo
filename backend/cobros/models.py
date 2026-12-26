@@ -426,6 +426,31 @@ class RelacionCobro(models.Model):
         )
 
 
+class CuentaDeCobro(models.Model):
+    """Una cuenta de cobro emitida por Arribo (`nucleo/cuenta_cobro.py`). Su número va en las líneas,
+    en la relación y en el historial, donde iría el de la factura. No se borra al anularla: así el
+    número no se repite. Solo la crea `cobros/facturacion.py`."""
+
+    consecutivo = models.PositiveIntegerField("consecutivo", unique=True)
+    numero = models.CharField("número", max_length=60, unique=True)
+    total = models.DecimalField("total", max_digits=14, decimal_places=2)
+    emitida_en = models.DateTimeField("emitida en", auto_now_add=True)
+    emitida_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="emitida por",
+        on_delete=models.PROTECT,
+        related_name="cuentas_de_cobro",
+    )
+
+    class Meta:
+        verbose_name = "cuenta de cobro"
+        verbose_name_plural = "cuentas de cobro"
+        ordering = ("-consecutivo",)
+
+    def __str__(self):
+        return self.numero
+
+
 class LineaEnRelacion(models.Model):
     """Una línea dentro de una relación. `reservada` mientras la relación está armada: PostgreSQL no
     deja que la misma línea esté reservada en dos relaciones. Al facturar o descartar la relación

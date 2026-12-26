@@ -67,6 +67,7 @@ class DatosRelacion:
     nombre_para_facturar: str = ""  # la razón social, si el pagador la tiene
     descartada: bool = False
     emisor: Emisor = Emisor()
+    es_cuenta_de_cobro: bool = False
 
     @property
     def liquidacion(self) -> Liquidacion:

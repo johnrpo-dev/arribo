@@ -51,6 +51,11 @@ class FormatoExportacion(models.TextChoices):
     EXCEL_DISENO = "excel_diseno", "Excel con diseño"
 
 
+class DocumentoCobro(models.TextChoices):
+    FACTURA = "factura", "Factura electrónica"
+    CUENTA = "cuenta", "Cuenta de cobro"
+
+
 def _umbral(etiqueta, defecto):
     return models.PositiveIntegerField(etiqueta, default=defecto, validators=[MinValueValidator(1)])
 
@@ -115,6 +120,17 @@ class Configuracion(models.Model):
         max_length=20,
         choices=FormatoExportacion.choices,
         default=FormatoExportacion.CSV_GENERICO,
+    )
+
+    # Con qué cobra la empresa: factura hecha en otro programa o cuenta de cobro hecha por Arribo.
+    documento_cobro = models.CharField(
+        "documento con que cobra la empresa",
+        max_length=10,
+        choices=DocumentoCobro.choices,
+        default=DocumentoCobro.FACTURA,
+    )
+    empresa_datos_pago = models.CharField(
+        "a dónde le pagan a la empresa", max_length=60, blank=True
     )
 
     # Facturación (1a-19b). Los valores de cobro son sin IVA; se suma al facturar.
@@ -188,6 +204,11 @@ class Configuracion(models.Model):
                 violation_error_message="Formato de exportación desconocido.",
             ),
             models.CheckConstraint(
+                condition=Q(documento_cobro__in=DocumentoCobro.values),
+                name="configuracion_documento_cobro_valido",
+                violation_error_message="Documento de cobro desconocido.",
+            ),
+            models.CheckConstraint(
                 condition=Q(porcentaje_iva__gte=0, porcentaje_iva__lte=100),
                 name="configuracion_iva_en_rango",
                 violation_error_message="El IVA va de 0 % a 100 %.",
@@ -196,6 +217,10 @@ class Configuracion(models.Model):
 
     def __str__(self):
         return "Configuración"
+
+    @property
+    def cobra_con_cuenta(self) -> bool:
+        return self.documento_cobro == DocumentoCobro.CUENTA
 
     @property
     def meses_retencion(self) -> int | None:
