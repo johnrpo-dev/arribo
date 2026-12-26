@@ -1859,7 +1859,12 @@ body:has(#tablero select.elegido) .en-pausa {
 }
 .visor--ampliado .visor-foto {
   width: max-content;
-  cursor: zoom-out;
+  cursor: grab;
+}
+.visor-marco--agarrado,
+.visor--ampliado .visor-marco--agarrado .visor-foto {
+  cursor: grabbing;
+  user-select: none;
 }
 .visor--ampliado .visor-foto img {
   width: auto;

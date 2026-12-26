@@ -82,7 +82,47 @@
     buscar(".visor-error").hidden = false;
   });
 
+  // Ampliada, la foto se mueve sosteniendo el botón del mouse. Con el dedo ya la mueve el navegador.
+  const MOVIMIENTO_MINIMO = 4; // píxeles: menos que eso es un clic
+  let agarre = null;
+  let arrastro = false;
+
+  marco.addEventListener("pointerdown", (evento) => {
+    arrastro = false;
+    if (evento.pointerType !== "mouse" || evento.button) return;
+    if (!ventana.classList.contains("visor--ampliado") || !evento.target.closest(".visor-foto")) return;
+    agarre = {
+      x: evento.clientX,
+      y: evento.clientY,
+      izquierda: marco.scrollLeft,
+      arriba: marco.scrollTop,
+    };
+  });
+  marco.addEventListener("pointermove", (evento) => {
+    if (!agarre) return;
+    const x = evento.clientX - agarre.x;
+    const y = evento.clientY - agarre.y;
+    if (!arrastro) {
+      if (Math.hypot(x, y) < MOVIMIENTO_MINIMO) return;
+      arrastro = true;
+      marco.setPointerCapture(evento.pointerId); // sigue aunque el mouse salga de la ventana
+      marco.classList.add("visor-marco--agarrado");
+    }
+    marco.scrollLeft = agarre.izquierda - x;
+    marco.scrollTop = agarre.arriba - y;
+  });
+  function soltar() {
+    agarre = null;
+    marco.classList.remove("visor-marco--agarrado");
+    // El clic que llega al soltar no debe achicar la foto ni cerrar la ventana.
+    setTimeout(() => (arrastro = false));
+  }
+  marco.addEventListener("pointerup", soltar);
+  marco.addEventListener("pointercancel", soltar);
+  marco.addEventListener("dragstart", (evento) => evento.preventDefault());
+
   ventana.addEventListener("click", (evento) => {
+    if (arrastro) return;
     if (evento.target === ventana) return ventana.close(); // el fondo, fuera de la ventana
     const accion = evento.target.closest("[data-visor]")?.dataset.visor;
     if (accion === "cerrar") ventana.close();
