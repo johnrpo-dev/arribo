@@ -197,4 +197,5 @@ no reimplementan la regla. Si una regla cambia, se cambia en `nucleo/` con su pr
 ## Fuera de alcance (no construir sin que el dueño lo pida)
 
 iPhone, publicación en tiendas, portal de clientes, GPS continuo, factura electrónica ante la DIAN,
-integración por API con software de facturación, WhatsApp, multiempresa.
+integración por API con software de facturación, envío automático por WhatsApp (sí hay un enlace que abre
+el chat para mandar la cuenta de cobro, `nucleo/whatsapp.py`), multiempresa.

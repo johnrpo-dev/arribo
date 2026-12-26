@@ -8,6 +8,19 @@
     <button type="button" class="boton boton--principal" onclick="window.print()">Imprimir o guardar en PDF</button>
   </div>
   {% include "parciales/mensajes.html" %}
+  {% if whatsapp %}
+  <section class="tarjeta no-imprimir bloque" aria-labelledby="t-whatsapp">
+    <h2 class="tarjeta-titulo" id="t-whatsapp">Enviar por WhatsApp</h2>
+    <p class="ayuda">Guarde primero el PDF. Al tocar el nombre se abre el chat con el mensaje escrito: adjunte ahí el PDF y envíe.</p>
+    <div class="acciones">
+      {% for nombre, numero, ruta in whatsapp.chats %}
+      <a class="boton" href="{{ ruta }}" target="_blank" rel="noopener noreferrer">{{ nombre }} · {{ numero }}</a>
+      {% endfor %}
+      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">{% if whatsapp.chats %}Otro contacto{% else %}Elegir el contacto{% endif %}</a>
+    </div>
+    {% if not whatsapp.chats %}<p class="ayuda">{{ pagador.nombre }} no tiene un celular registrado.</p>{% endif %}
+  </section>
+  {% endif %}
 
   <header class="orden-encabezado">
     <div class="orden-emisor">
