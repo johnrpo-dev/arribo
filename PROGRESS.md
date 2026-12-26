@@ -2152,7 +2152,7 @@ Ninguno todavía.
   carro. El envío no es automático: los programas que manejan WhatsApp violan sus reglas.
 - Al anular una cuenta, su PDF pasa a la subcarpeta «Anuladas»; no se borra.
 - Solo cuando Arribo corre en este computador. `ARRIBO_CARPETA_CUENTAS` en `.env` cambia la carpeta.
-- Falta: comprobar con un envío real que WhatsApp recibe el PDF pegado. Las cuentas generadas antes de este
-  cambio entran a la carpeta la primera vez que se envían.
+- Comprobado por el dueño el 26 de diciembre: WhatsApp recibe el PDF pegado con Ctrl + V.
+- Las cuentas generadas antes de este cambio entran a la carpeta la primera vez que se envían.
 - Cómo probar: Cobros, generar una cuenta, mirar la carpeta, abrir la cuenta, «Enviar por WhatsApp al 300…»,
   Ctrl + V en el chat.
