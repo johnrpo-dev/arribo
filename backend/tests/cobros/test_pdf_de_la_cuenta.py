@@ -48,7 +48,7 @@ def test_la_cuenta_generada_se_descarga_con_un_nombre_que_dice_de_quien_es(
     assert respuesta.content.startswith(b"%PDF-")
     disposicion = unquote(respuesta["Content-Disposition"])
     assert disposicion.startswith("attachment")
-    assert f"Cuenta de cobro CC-001 - {cliente.nombre}.pdf" in disposicion
+    assert f"{cliente.nombre} AAA001 CC-001.pdf" in disposicion
 
 
 def test_el_pdf_es_la_misma_cuenta_sin_red_ni_scripts_ni_avisos(
@@ -112,14 +112,30 @@ def test_la_pantalla_ofrece_descargar_y_abrir_el_chat_de_quien_paga(client, emit
     html = client.get(f"/cobros/{emitida.pk}/orden/").content.decode()
     assert "Descargar PDF y abrir WhatsApp de 3001234567" in html
     assert f'data-pdf="/cobros/{emitida.pk}/orden/pdf/"' in html
-    assert f'data-nombre="Cuenta de cobro CC-001 - {cliente.nombre}.pdf"' in html
+    assert f'data-nombre="{cliente.nombre} AAA001 CC-001.pdf"' in html
+    assert 'data-guardar=""' in html
     assert "cuenta-pdf.js" in html
 
 
 def test_el_nombre_del_archivo_no_lleva_simbolos_que_windows_rechaza():
-    nombre = pdf.nombre_de_archivo("Cuenta de cobro CC-001", 'Pérez / Hijos: "La 80"\n')
-    assert nombre == "Cuenta de cobro CC-001 - Pérez Hijos La 80.pdf"
-    assert len(pdf.nombre_de_archivo("Cuenta de cobro CC-001", "x" * 300)) <= 124
+    nombre = pdf.nombre_de_archivo('Pérez / Hijos: "La 80"\n', ["B/12"], "CC-001")
+    assert nombre == "Pérez Hijos La 80 B 12 CC-001.pdf"
+    largo = pdf.nombre_de_archivo("x" * 300, ["ABC123"], "CC-001")
+    assert len(largo) < 110
+    assert largo.endswith(" ABC123 CC-001.pdf")
+
+
+@pytest.mark.parametrize(
+    ("vehiculos", "nombre"),
+    [
+        (["ABC123"], "Marleny ABC123 CC-001.pdf"),
+        (["ABC123", "ABC123"], "Marleny ABC123 CC-001.pdf"),
+        (["ABC123", "XYZ789"], "Marleny 2 vehículos CC-001.pdf"),
+        ([""], "Marleny CC-001.pdf"),
+    ],
+)
+def test_el_nombre_dice_cliente_vehiculo_y_cuenta(vehiculos, nombre):
+    assert pdf.nombre_de_archivo("Marleny", vehiculos, "CC-001") == nombre
 
 
 # --- El navegador que convierte ------------------------------------------------------------------

@@ -1,5 +1,6 @@
 """Configuración de Django. Todo lo que cambia entre entornos sale de variables de entorno."""
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -109,6 +110,27 @@ ARRIBO_PERMITIR_RESTABLECER = (
 # El navegador que convierte la cuenta de cobro en PDF (cobros/pdf.py). Vacío = el Chrome, Edge o
 # Chromium instalado. Si no hay ninguno, la cuenta se sigue imprimiendo desde el navegador.
 ARRIBO_NAVEGADOR_PDF = os.environ.get("ARRIBO_NAVEGADOR_PDF", "").strip()
+
+
+def _carpeta_documentos() -> str:
+    """La carpeta Documentos de esta persona en Windows, esté donde esté (también en OneDrive)."""
+    import ctypes
+
+    ruta = ctypes.create_unicode_buffer(260)
+    ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, ruta)  # 5: Documentos
+    return ruta.value
+
+
+# Carpeta de este computador donde queda el PDF de cada cuenta de cobro (cobros/carpeta.py). Sin
+# definir: Documentos/Arribo/Cuentas de cobro en el Windows de la oficina, y ninguna en el servidor.
+# Definida y vacía: no se guardan copias.
+ARRIBO_CARPETA_CUENTAS = os.environ.get("ARRIBO_CARPETA_CUENTAS")
+if ARRIBO_CARPETA_CUENTAS is None:
+    documentos = _carpeta_documentos() if DEBUG and sys.platform == "win32" else ""
+    ARRIBO_CARPETA_CUENTAS = (
+        str(Path(documentos) / "Arribo" / "Cuentas de cobro") if documentos else ""
+    )
+ARRIBO_CARPETA_CUENTAS = ARRIBO_CARPETA_CUENTAS.strip()
 
 LOGIN_URL = "ingresar"
 LOGIN_REDIRECT_URL = "inicio"

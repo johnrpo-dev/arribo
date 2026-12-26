@@ -174,6 +174,10 @@ El botón «Descargar PDF y abrir WhatsApp» crea el PDF con el Chrome, Edge o C
 trae Chromium: sin él, la pantalla lo dice y queda «Imprimir o guardar en PDF». Al desplegar hay que
 agregarlo a `despliegue/Dockerfile` y probar ahí su memoria y su aislamiento sin usuario root.
 
+La carpeta con los PDF y el copiado para Ctrl + V (`backend/cobros/carpeta.py`) son solo para Arribo
+corriendo en el computador de la oficina. En el servidor `ARRIBO_CARPETA_CUENTAS` va sin definir: el
+botón descarga el PDF por el navegador.
+
 ## Lo que no cubre la fase 1a
 
 - Copia de los respaldos y de las fotos fuera del servidor, y restauración probada (fase 3).
