@@ -303,7 +303,9 @@ def _cargar(solicitud: Solicitud, datos: DatosRegistro, solicitante: Cliente) ->
     solicitud.tipo = datos.tipo
     solicitud.origen = datos.origen.strip()
     solicitud.destino = datos.destino.strip()
-    solicitud.contacto_origen = _contacto(datos.contacto_origen)
+    solicitud.contacto_origen = _contacto(
+        datos.contacto_origen or _quien_pide(solicitante, datos.telefono)
+    )
     solicitud.contacto_destino = _contacto(datos.contacto_destino)
     solicitud.programada_para = datos.programada_para
     solicitud.tiene_regreso = datos.tiene_regreso if es_evento else None
@@ -450,6 +452,17 @@ def _desactivar_provisional(cliente: Cliente) -> None:
         return
     if not Solicitud.objects.filter(Q(solicitante=cliente) | Q(pagador=cliente)).exists():
         Cliente.objects.filter(pk=cliente.pk).update(activo=False)
+
+
+def _quien_pide(solicitante: Cliente, telefono: str) -> DatosContacto | None:
+    """Sin quien entrega, el conductor llama a quien pidió el servicio (decisión del dueño,
+    2026-12-26): al teléfono de esta llamada o, si no se escribió, al primero que tiene guardado."""
+    if not telefono:
+        telefono = solicitante.telefonos.order_by("pk").values_list("numero", flat=True).first()
+    if not telefono:
+        return None
+    largo = Contacto._meta.get_field("nombre").max_length
+    return DatosContacto(solicitante.nombre[:largo].strip(), telefono)
 
 
 def _contacto(datos: DatosContacto | None) -> Contacto | None:

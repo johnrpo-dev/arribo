@@ -2111,3 +2111,10 @@ Ninguno todavía.
   conductor. «Reemplaza al anterior» sale solo si había uno.
 - Cómo probar: abrir Nueva solicitud y mirar «Servicio»; en Flota y personal, abrir la grúa, pulsar el
   estado del SOAT y registrarlo: debe volver a la grúa con el SOAT vigente.
+
+### Sin quien entrega, el conductor llama a quien pidió (26 de diciembre de 2026) · Decidido por el dueño
+- Hecho: si en Nueva solicitud se deja vacío quién entrega, al guardar queda quien pidió el servicio, con
+  el teléfono de esa llamada (o el primero guardado). Se ve en la solicitud y en la app. En un regreso,
+  esa persona es quien recibe, porque el vehículo vuelve a ella.
+- No cambió: quien recibe sigue vacío si no se escribe. No hubo que tocar la app.
+- Cómo probar: crear una solicitud sin quien entrega, asignarla y ver «Llamar» en el celular.
