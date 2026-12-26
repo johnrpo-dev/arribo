@@ -461,8 +461,22 @@ def _quien_pide(solicitante: Cliente, telefono: str) -> DatosContacto | None:
         telefono = solicitante.telefonos.order_by("pk").values_list("numero", flat=True).first()
     if not telefono:
         return None
-    largo = Contacto._meta.get_field("nombre").max_length
-    return DatosContacto(solicitante.nombre[:largo].strip(), telefono)
+    return DatosContacto(_nombre_de_contacto(solicitante), telefono)
+
+
+def _nombre_de_contacto(solicitante: Cliente) -> str:
+    return solicitante.nombre[: Contacto._meta.get_field("nombre").max_length].strip()
+
+
+def entrega_quien_pide(solicitud: Solicitud) -> bool:
+    """¿El contacto del origen es quien pidió el servicio? Al completar un borrador no se muestra
+    como escrito: si cambian el cliente o el teléfono, el conductor llamaría al anterior."""
+    contacto, solicitante = solicitud.contacto_origen, solicitud.solicitante
+    return (
+        contacto is not None
+        and contacto.nombre.casefold() == _nombre_de_contacto(solicitante).casefold()
+        and solicitante.telefonos.filter(numero=contacto.telefono).exists()
+    )
 
 
 def _contacto(datos: DatosContacto | None) -> Contacto | None:

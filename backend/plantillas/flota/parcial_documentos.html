@@ -4,20 +4,22 @@
   <p class="aviso aviso--error"><strong>{% if es_grua %}Quien maneje esta grúa no recibe servicios nuevos{% else %}No recibe servicios nuevos{% endif %}</strong> mientras tenga vencido: {{ vencidos|join:"; " }}. Lo que ya tiene en curso sigue.</p>
   {% endif %}
   {% if documentos %}
-  <p class="ayuda">Un documento sirve hasta el día en que vence, inclusive. Para registrar uno o renovarlo, pulse su estado: el nuevo reemplaza al anterior, que queda en el historial.</p>
+  <p class="ayuda">Un documento sirve hasta el día en que vence, inclusive. Para registrar uno o renovarlo, use el botón de su fila: el nuevo reemplaza al anterior, que queda en el historial.</p>
   <div class="tabla-contenedor">
     <table class="tabla">
       <thead>
         <tr>
           <th scope="col">Documento</th>
           <th scope="col">Estado</th>
+          <th scope="col">Acción</th>
         </tr>
       </thead>
       <tbody>
         {% for e in documentos %}
         <tr>
           <th scope="row">{{ e.tipo.nombre }}</th>
-          <td>{% if es_grua %}{% url 'documento_de_grua' sujeto.pk e.tipo.pk as enlace %}{% else %}{% url 'documento_de_conductor' sujeto.pk e.tipo.pk as enlace %}{% endif %}{% include "documentos/parcial_celda.html" %}</td>
+          <td>{% include "documentos/parcial_celda.html" %}</td>
+          <td>{% if es_grua %}{% url 'documento_de_grua' sujeto.pk e.tipo.pk as enlace %}{% else %}{% url 'documento_de_conductor' sujeto.pk e.tipo.pk as enlace %}{% endif %}<a class="boton boton--chico" href="{{ enlace }}" aria-label="{% if e.documento %}Ver o renovar{% else %}Registrar{% endif %} {{ e.descripcion }}">{% if e.documento %}Ver o renovar{% else %}Registrar{% endif %}</a></td>
         </tr>
         {% endfor %}
       </tbody>

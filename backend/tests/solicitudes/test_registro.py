@@ -652,6 +652,52 @@ def test_sin_quien_entrega_un_cliente_nuevo_queda_como_a_quien_llamar(client, lo
     assert (contacto.nombre, contacto.telefono) == ("Pedro", "3105550000")
 
 
+def borrador_sin_quien_entrega(client):
+    """Un borrador (sin destino) pedido desde un teléfono que no es el primero del cliente."""
+    client.post(RUTA, datos(telefono="315 000 1122", destino="", **SIN_QUIEN_ENTREGA))
+    return Solicitud.objects.get()
+
+
+def test_el_borrador_no_muestra_como_escrito_a_quien_pidio_y_conserva_el_telefono_de_la_llamada(
+    client, logistica, con_telefono
+):
+    solicitud = borrador_sin_quien_entrega(client)
+    inicial = client.get(f"/solicitudes/{solicitud.pk}/completar/").context["formulario"].initial
+    assert "contacto_origen_nombre" not in inicial
+    assert "contacto_origen_telefono" not in inicial
+    assert inicial["telefono"] == "3150001122"
+
+
+def test_si_el_borrador_cambia_de_cliente_el_conductor_llama_al_nuevo(
+    client, logistica, con_telefono
+):
+    solicitud = borrador_sin_quien_entrega(client)
+    otro = Cliente.objects.create(nombre="Marta", tipo=TipoCliente.PARTICULAR, documento="1037612345")
+    completar(client, solicitud, documento="1037612345", telefono="320 111 2233",
+              **SIN_QUIEN_ENTREGA)
+    solicitud.refresh_from_db()
+    assert solicitud.solicitante == otro
+    contacto = solicitud.contacto_origen
+    assert (contacto.nombre, contacto.telefono) == ("Marta", "3201112233")
+
+
+def test_si_el_borrador_cambia_de_telefono_el_conductor_llama_a_ese(
+    client, logistica, con_telefono
+):
+    solicitud = borrador_sin_quien_entrega(client)
+    completar(client, solicitud, telefono="320 111 2233", **SIN_QUIEN_ENTREGA)
+    solicitud.refresh_from_db()
+    assert solicitud.contacto_origen.telefono == "3201112233"
+
+
+def test_el_borrador_si_muestra_a_otra_persona_que_entrega(client, logistica, con_telefono):
+    client.post(RUTA, datos(destino=""))
+    solicitud = Solicitud.objects.get()
+    inicial = client.get(f"/solicitudes/{solicitud.pk}/completar/").context["formulario"].initial
+    assert inicial["contacto_origen_nombre"] == "Luisa"
+    assert inicial["contacto_origen_telefono"] == "3112223344"
+
+
 # --- Vehículo ----------------------------------------------------------------------------------
 
 

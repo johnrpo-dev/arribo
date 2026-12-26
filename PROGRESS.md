@@ -2118,3 +2118,15 @@ Ninguno todavía.
   esa persona es quien recibe, porque el vehículo vuelve a ella.
 - No cambió: quien recibe sigue vacío si no se escribe. No hubo que tocar la app.
 - Cómo probar: crear una solicitud sin quien entrega, asignarla y ver «Llamar» en el celular.
+
+### Ajustes a Nueva solicitud y documentos (26 de diciembre de 2026) · Revisado con un agente de diseño
+- Corregido: un borrador sin quien entrega volvía con quien pidió como si alguien lo hubiera escrito; al
+  cambiar el cliente o el teléfono, el conductor habría llamado al anterior. Ahora esas casillas salen
+  vacías y se conserva el teléfono de la llamada.
+- Hecho: cada documento de una grúa o un conductor tiene su botón («Registrar» o «Ver o renovar»); la
+  etiqueta del estado ya no es un enlace. Ayudas más claras en quien entrega y quien recibe.
+- Decidido: el formulario se queda con sus casillas a la vista (esconderlas ocultaría lo que falta cuando
+  pide una aseguradora o un concesionario).
+- Pendiente de decidir: en una solicitud ya abierta el panel no deja corregir quién entrega o recibe.
+- Cómo probar: guardar un borrador sin quien entrega, completarlo con otro cliente y ver en la solicitud
+  que el contacto del origen es el nuevo; en Flota y personal, abrir la grúa y usar los botones.
