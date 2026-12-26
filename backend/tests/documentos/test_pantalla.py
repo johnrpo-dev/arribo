@@ -186,6 +186,23 @@ def test_registrar_un_documento_sin_archivo(client, administrador, soat, grua1):
     assert not documento.archivo
 
 
+def test_al_registrar_se_vuelve_a_la_pagina_de_la_grua_o_del_conductor(
+    client, administrador, soat, licencia, grua1, ana
+):
+    respuesta = client.post(url_grua(grua1, soat), datos_vence(), follow=True)
+    assert respuesta.redirect_chain == [(f"/flota/gruas/{grua1.pk}/", 302)]
+    html = respuesta.content.decode()
+    assert "SOAT: registro guardado." in html
+    assert "Reemplaza al anterior" not in html  # era el primero
+    assert "Guardar grúa" in html
+
+    respuesta = client.post(url_grua(grua1, soat), datos_vence(400), follow=True)
+    assert "SOAT: registro guardado. Reemplaza al anterior." in respuesta.content.decode()
+
+    respuesta = client.post(url_conductor(ana, licencia), datos_vence(), follow=True)
+    assert respuesta.redirect_chain == [(f"/flota/conductores/{ana.pk}/", 302)]
+
+
 def test_registrar_aun_no_aplica_exige_la_fecha_desde_la_que_aplica(
     client, administrador, tecnomecanica, grua1
 ):

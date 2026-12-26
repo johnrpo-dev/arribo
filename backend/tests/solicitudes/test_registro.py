@@ -608,13 +608,21 @@ def test_el_contacto_se_crea_normalizado_y_se_reutiliza(client, logistica, con_t
 
 def test_contacto_con_nombre_y_sin_telefono_marca_el_telefono(client, logistica, con_telefono):
     respuesta = client.post(RUTA, datos(contacto_destino_nombre="Jorge"))
-    assert "Escriba el teléfono del contacto." in respuesta.content.decode()
+    assert "Escriba el teléfono de quien recibe." in respuesta.content.decode()
     assert Solicitud.objects.count() == 0
 
 
 def test_contacto_con_telefono_y_sin_nombre_marca_el_nombre(client, logistica, con_telefono):
     respuesta = client.post(RUTA, datos(contacto_origen_nombre=""))
-    assert "Escriba el nombre del contacto." in respuesta.content.decode()
+    assert "Escriba el nombre de quien entrega." in respuesta.content.decode()
+
+
+def test_el_formulario_pide_el_nombre_de_quien_entrega_y_de_quien_recibe(client, logistica):
+    html = client.get(RUTA).content.decode()
+    for etiqueta in ("Nombre de quien entrega", "Teléfono de quien entrega",
+                     "Nombre de quien recibe", "Teléfono de quien recibe"):
+        assert f">{etiqueta}</label>" in html
+    assert "Contacto en el" not in html
 
 
 # --- Vehículo ----------------------------------------------------------------------------------
