@@ -2016,3 +2016,15 @@ Ninguno todavía.
 - **Idea para después:** agregar la placa de la grúa del conductor; exige que la API la envíe.
 - **Cómo probar (1 minuto):** abra la app y mire la barra de arriba; cierre sesión, entre con otro conductor
   y compruebe que cambia.
+
+### Excel con diseño de la relación de cobro (26 de diciembre de 2026)
+- Hecho: segundo formato para la relación de cobro, además del CSV: logo y datos de la empresa, resumen,
+  tabla con filtros y encabezado fijo, totales y hoja lista para imprimir (`nucleo/excel.py`). Se elige en
+  Configuración → Exportación. Los totales son los mismos de la orden de facturación.
+- Decidido: el CSV sigue siendo el formato de fábrica, porque sirve para importar a programas contables.
+  Sin gráficas: quien paga revisa servicios y valores; las gráficas van en el panel del dueño (fase 1b).
+- Dependencias nuevas: `xlsxwriter` (Python puro, sin otras dependencias; pone el logo sin Pillow, que
+  `openpyxl` sí exige) y `openpyxl` solo en las pruebas, para leer el archivo generado.
+- Cómo probar (menos de 5 minutos): en Configuración → Exportación elegir «Excel con diseño» y guardar; en
+  Facturación, escribir los datos de la empresa y subir el logo. En Cobros → Relaciones de cobro abrir una
+  relación y tocar «Descargar (Excel con diseño)».

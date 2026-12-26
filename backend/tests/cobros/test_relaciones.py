@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 from django.db import IntegrityError, transaction
+from openpyxl import load_workbook
 
 from cobros import operaciones, relaciones
 from cobros.exportacion import EXPORTADORES, exportador_configurado
@@ -274,6 +275,30 @@ def test_el_archivo_de_una_facturada_lleva_el_numero_de_factura(
     relacion = relaciones.facturar(armar(cliente, facturacion), "FE-300", actor=facturacion)
     filas = leer_csv(client.get(f"/cobros/relaciones/{relacion.pk}/descargar/").content)
     assert filas[1][COLUMNAS.index("Factura")] == "FE-300"
+
+
+def test_con_el_formato_con_diseno_se_descarga_un_excel_con_los_datos_de_la_empresa(
+    client, por_facturar, cliente, facturacion
+):
+    configuracion = configuracion_vigente()
+    configuracion.formato_exportacion = FormatoExportacion.EXCEL_DISENO
+    configuracion.empresa_nombre = "Grúas del Valle SAS"
+    configuracion.empresa_logo = "empresa/no-esta-en-el-disco.png"  # no impide descargar
+    configuracion.save()
+    linea = por_facturar(referencia="SIN-889")
+    relacion = armar(cliente, facturacion)
+
+    pantalla = client.get(f"/cobros/relaciones/{relacion.pk}/").content.decode()
+    assert "Descargar (Excel con diseño)" in pantalla
+    respuesta = client.get(f"/cobros/relaciones/{relacion.pk}/descargar/")
+
+    assert respuesta["Content-Type"].endswith("spreadsheetml.sheet")
+    assert respuesta["Content-Disposition"].endswith('.xlsx"')
+    hoja = load_workbook(io.BytesIO(respuesta.content)).active
+    valores = [c.value for f in hoja.iter_rows() for c in f if c.value is not None]
+    for esperado in ("Grúas del Valle SAS", cliente.nombre_para_facturar, "SIN-889",
+                     linea.servicio_id, 180000, 214200):
+        assert esperado in valores
 
 
 # --- Pantallas ------------------------------------------------------------------------------------
