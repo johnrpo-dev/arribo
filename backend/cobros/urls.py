@@ -1,6 +1,7 @@
 """Rutas de la sección Cobros que no son la lista (la sección `cobros` se registra en
 `panel/secciones.py`). Llevan los mismos roles que esa sección: facturación y administrador."""
 from django.urls import path
+from django.views.decorators.http import require_POST
 
 from panel.roles import requiere_rol
 from panel.secciones import SECCIONES
@@ -26,8 +27,14 @@ urlpatterns = [
     path(
         "cobros/<int:pk>/orden/pdf/",
         _con_rol(views.orden_de_linea),
-        {"en_pdf": True},
+        {"salida": views.PDF},
         name="pdf_de_linea",
+    ),
+    path(
+        "cobros/<int:pk>/orden/enviar/",
+        require_POST(_con_rol(views.orden_de_linea)),
+        {"salida": views.ENVIO},
+        name="enviar_cuenta_de_linea",
     ),
     path(
         "cobros/<int:pk>/pagador/",
@@ -55,8 +62,14 @@ urlpatterns = [
     path(
         "cobros/relaciones/<int:pk>/orden/pdf/",
         _con_rol(views.orden_de_facturacion),
-        {"en_pdf": True},
+        {"salida": views.PDF},
         name="pdf_de_relacion",
+    ),
+    path(
+        "cobros/relaciones/<int:pk>/orden/enviar/",
+        require_POST(_con_rol(views.orden_de_facturacion)),
+        {"salida": views.ENVIO},
+        name="enviar_cuenta_de_relacion",
     ),
     path(
         "cobros/relaciones/<int:pk>/pagador/",

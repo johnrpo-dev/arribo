@@ -2143,3 +2143,16 @@ Ninguno todavía.
 - Falta: probarlo con un envío real. En el VPS hay que instalar Chromium (docs/despliegue.md); ahí también
   se podrá mandar un enlace al PDF, con vencimiento, sin adjuntar nada.
 - Cómo probar: Cobros, abrir una cuenta de cobro generada, pulsar el botón, arrastrar el PDF al chat.
+
+### Carpeta con las cuentas de cobro en PDF (26 de diciembre de 2026) · Pedido por el dueño
+- Hecho: al generar una cuenta, su PDF queda en Documentos/Arribo/Cuentas de cobro como «Marleny ABC123
+  CC-001.pdf» (sin placa, el VIN o el número de bodega; con varios, «2 vehículos»). «Enviar por WhatsApp»
+  lo vuelve a crear, lo deja copiado y abre el chat: la persona pulsa Ctrl + V y Enviar.
+- Decidido con el dueño: el número de la cuenta va en el nombre, para no confundir dos servicios del mismo
+  carro. El envío no es automático: los programas que manejan WhatsApp violan sus reglas.
+- Al anular una cuenta, su PDF pasa a la subcarpeta «Anuladas»; no se borra.
+- Solo cuando Arribo corre en este computador. `ARRIBO_CARPETA_CUENTAS` en `.env` cambia la carpeta.
+- Falta: comprobar con un envío real que WhatsApp recibe el PDF pegado. Las cuentas generadas antes de este
+  cambio entran a la carpeta la primera vez que se envían.
+- Cómo probar: Cobros, generar una cuenta, mirar la carpeta, abrir la cuenta, «Enviar por WhatsApp al 300…»,
+  Ctrl + V en el chat.

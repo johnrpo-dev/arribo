@@ -14,7 +14,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -34,6 +34,7 @@ from nucleo.trayecto import puntos_del_servicio
 from nucleo.whatsapp import enlace, es_celular, mensaje_de_cuenta
 from solicitudes.models import EventoEstado, Servicio
 
+from . import carpeta as carpeta_op
 from . import consultas, facturacion, operaciones
 from . import pdf as pdf_op
 from . import relaciones as relaciones_op
@@ -54,6 +55,10 @@ from .formularios import (
 from .models import LineaCobro, RelacionCobro
 
 registro = logging.getLogger(__name__)
+
+# Cómo sale la orden: en la pantalla, como PDF que se descarga, guardada en la carpeta de este
+# computador, o guardada y además copiada para pegarla en el chat.
+PANTALLA, PDF, GUARDADA, ENVIO = "pantalla", "pdf", "guardada", "envio"
 
 
 def lista(request):
@@ -222,7 +227,8 @@ def anular_factura(request, pk):
     formulario = FormularioAnulacion(request.POST)
     if not formulario.is_valid():
         return detalle(request, pk, {"anulacion": formulario})
-    return _aplicar(
+    numero = linea.numero_factura
+    respuesta = _aplicar(
         request,
         linea,
         lambda: operaciones.anular_factura(
@@ -230,6 +236,9 @@ def anular_factura(request, pk):
         ),
         "Factura anulada. La línea volvió a por facturar.",
     )
+    if not LineaCobro.objects.filter(numero_factura=numero).exists():
+        carpeta_op.apartar_anulada(numero)
+    return respuesta
 
 
 @require_POST
@@ -255,7 +264,18 @@ def emitir_cuenta(request, pk):
         messages.error(request, f"No se generó: {error}.")
     else:
         messages.success(request, f"Cuenta de cobro {cuenta.numero} generada.")
+        _guardar_al_generar(request, orden_de_linea, pk)
     return redirect("linea_cobro", pk=pk)
+
+
+def _guardar_al_generar(request, orden, pk):
+    """Deja el PDF en la carpeta apenas se genera la cuenta. Si no se puede, la cuenta ya quedó
+    generada: solo se avisa."""
+    if carpeta_op.carpeta() is None or not puede_ver_valores(request.user):
+        return
+    respuesta = orden(request, pk, salida=GUARDADA)
+    if respuesta.status_code != 200:
+        messages.warning(request, f"El PDF no quedó en la carpeta. {respuesta.content.decode()}")
 
 
 def _contexto_cuenta():
@@ -481,6 +501,7 @@ def emitir_cuenta_relacion(request, pk):
         messages.error(request, f"No se generó: {error}.")
     else:
         messages.success(request, f"Cuenta de cobro {cuenta.numero} generada con todas las líneas.")
+        _guardar_al_generar(request, orden_de_facturacion, pk)
     return redirect("relacion_cobro", pk=pk)
 
 
@@ -499,11 +520,12 @@ def anular_cuenta_relacion(request, pk):
     except CobroInvalido as error:
         messages.error(request, f"No se anuló: {error}.")
     else:
+        carpeta_op.apartar_anulada(numero)
         messages.success(request, f"Cuenta de cobro {numero} anulada: sus líneas quedaron libres.")
     return redirect("relacion_cobro", pk=pk)
 
 
-def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada, ruta_pdf):
+def _envio_por_whatsapp(numero, empresa, total, datos, filas, linea, pagada, rutas):
     """Los enlaces para mandar la cuenta: directo a cada celular del pagador y uno para elegir otro
     contacto en WhatsApp. `linea` es una de las que cobra la cuenta: con ella se guarda el celular
     del pagador si falta."""
@@ -521,23 +543,26 @@ def _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada, ruta_pdf):
         "chats": [(n, enlace(mensaje, n)) for n in celulares],
         "linea": linea,
         "otro": enlace(mensaje),
-        "pdf": ruta_pdf,
-        "nombre_pdf": pdf_op.nombre_de_archivo(datos["titulo"], datos["pagador"].nombre),
+        "pdf": rutas[PDF],
+        "guardar": rutas[ENVIO] if carpeta_op.carpeta() else "",
+        "nombre_pdf": pdf_op.nombre_de_archivo(
+            datos["pagador"].nombre, [f.placa or f.vin or f.numero_bodega for f in filas], numero
+        ),
     }
 
 
 def _mostrar_orden(
-    request, *, filas, cuenta, linea, ruta_pdf, en_pdf=False, pagada=False, **datos
+    request, *, filas, cuenta, linea, rutas, salida=PANTALLA, pagada=False, **datos
 ):
     """La única plantilla de la orden de facturación: toda orden, de una relación o de una línea
     suelta, sale de aquí con el mismo formato. Se imprime desde el navegador; la cuenta de cobro ya
-    emitida también sale en PDF (`en_pdf`), de la misma plantilla.
+    emitida también sale en PDF (`salida`), de la misma plantilla.
 
     Si la empresa cobra con cuenta de cobro, la misma plantilla es la cuenta (o su borrador, antes
     de generarla). La ya emitida lleva la fecha en que se emitió."""
     numero = datos["numero_factura"]
     emitida = facturacion.cuenta_de_cobro(numero)
-    if en_pdf and not emitida:
+    if salida != PANTALLA and not emitida:
         raise Http404("Solo la cuenta de cobro ya generada sale en PDF.")
     es_cuenta = relaciones_op.es_cuenta_de_cobro(numero, cuenta.porcentaje_iva)
     if es_cuenta:
@@ -551,7 +576,9 @@ def _mostrar_orden(
         "base": "base.html",
         "faltan": datos["pagador"].datos_de_facturacion_que_faltan(),
         "empresa": empresa,
-        "whatsapp": _envio_por_whatsapp(numero, empresa, total, datos, linea, pagada, ruta_pdf)
+        "whatsapp": _envio_por_whatsapp(
+            numero, empresa, total, datos, filas, linea, pagada, rutas
+        )
         if emitida
         else None,
         "filas": [(fila, formato_pesos(fila.valor)) for fila in filas],
@@ -560,24 +587,38 @@ def _mostrar_orden(
         "es_cuenta": es_cuenta,
         "emitida": emitida,
     }
-    if en_pdf:
-        return _en_pdf(contexto)
+    if salida != PANTALLA:
+        return _en_pdf(request, contexto, salida)
     return render(request, "cobros/orden.html", contexto)
 
 
-def _en_pdf(contexto):
-    """Descarga la cuenta. Si el equipo no puede crear el PDF, 503: la pantalla ofrece imprimir."""
+def _en_pdf(request, contexto, salida):
+    """Descarga la cuenta, o la deja en la carpeta (y copiada, si es para enviarla). Si no se puede,
+    503 con la razón: la pantalla ofrece imprimir."""
     logo = relaciones_op.emisor_configurado().logo
     try:
         contenido = pdf_op.crear_pdf(pdf_op.pagina_autonoma(contexto, logo))
     except pdf_op.PdfNoDisponible as error:
         registro.warning("No se creó el PDF de %s: %s", contexto["titulo"], error)
-        return HttpResponse(str(error), status=503, content_type="text/plain; charset=utf-8")
-    respuesta = HttpResponse(contenido, content_type="application/pdf")
+        return _no_disponible(error)
     nombre = contexto["whatsapp"]["nombre_pdf"]
+    if salida != PDF:
+        try:
+            archivo = carpeta_op.guardar(nombre, contenido)
+        except carpeta_op.NoSeGuardo as error:
+            return _no_disponible(error)
+        copiado = salida == ENVIO and carpeta_op.copiar(archivo, request.META["REMOTE_ADDR"])
+        return JsonResponse(
+            {"nombre": nombre, "carpeta": str(archivo.parent), "copiado": copiado}
+        )
+    respuesta = HttpResponse(contenido, content_type="application/pdf")
     respuesta["Content-Disposition"] = content_disposition_header(True, nombre)
     respuesta["Cache-Control"] = "no-store"
     return respuesta
+
+
+def _no_disponible(error):
+    return HttpResponse(str(error), status=503, content_type="text/plain; charset=utf-8")
 
 
 def _ordenes_de(linea):
@@ -595,7 +636,7 @@ def _ordenes_de(linea):
     return [("Orden con IVA", f"{ruta}?iva={SI}"), ("Orden sin IVA", f"{ruta}?iva={NO}")]
 
 
-def orden_de_linea(request, pk, en_pdf=False):
+def orden_de_linea(request, pk, salida=PANTALLA):
     """La orden de una línea suelta. Si se factura (o se facturó) con una relación, la orden es la
     de la relación. Facturada, sale con el IVA con que se facturó; si no se sabe, lo dice `?iva=`."""
     _exigir_valores(request)
@@ -610,7 +651,9 @@ def orden_de_linea(request, pk, en_pdf=False):
         return redirect("linea_cobro", pk=pk)
     relacion = facturacion.relacion_de(linea)
     if relacion is not None:
-        return redirect("pdf_de_relacion" if en_pdf else "orden_de_facturacion", pk=relacion.pk)
+        return redirect(
+            "pdf_de_relacion" if salida == PDF else "orden_de_facturacion", pk=relacion.pk
+        )
     porcentaje = linea.porcentaje_iva
     if porcentaje is None:
         respuesta = request.GET.get("iva")
@@ -629,13 +672,16 @@ def orden_de_linea(request, pk, en_pdf=False):
         filas=[relaciones_op.fila_de(linea)],
         cuenta=facturacion.liquidar_lineas([linea], porcentaje),
         linea=linea.pk,
-        ruta_pdf=reverse("pdf_de_linea", args=[pk]),
-        en_pdf=en_pdf,
+        rutas={
+            PDF: reverse("pdf_de_linea", args=[pk]),
+            ENVIO: reverse("enviar_cuenta_de_linea", args=[pk]),
+        },
+        salida=salida,
         pagada=linea.estado == EstadoCobro.PAGADO,
     )
 
 
-def orden_de_facturacion(request, pk, en_pdf=False):
+def orden_de_facturacion(request, pk, salida=PANTALLA):
     """La orden de facturación de una relación: lo que el facturador pasa a su programa, con el
     subtotal, el IVA y el total calculados por Arribo."""
     _exigir_valores(request)
@@ -653,8 +699,11 @@ def orden_de_facturacion(request, pk, en_pdf=False):
         filas=[relaciones_op.fila_de(linea) for linea in lineas],
         cuenta=facturacion.liquidar_relacion(relacion, lineas),
         linea=lineas[0].pk,
-        ruta_pdf=reverse("pdf_de_relacion", args=[pk]),
-        en_pdf=en_pdf,
+        rutas={
+            PDF: reverse("pdf_de_relacion", args=[pk]),
+            ENVIO: reverse("enviar_cuenta_de_relacion", args=[pk]),
+        },
+        salida=salida,
         pagada=relacion.estado == EstadoRelacion.PAGADA,
     )
 

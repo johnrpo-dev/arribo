@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from django.conf import settings
@@ -45,10 +46,18 @@ def buscar_navegador() -> str | None:
     return next(filter(None, map(shutil.which, NAVEGADORES_LINUX)), None)
 
 
-def nombre_de_archivo(titulo: str, pagador: str) -> str:
-    """"Cuenta de cobro CC-001 - Pedro Gómez.pdf": dice de quién es, para no adjuntar otro."""
-    limpio = " ".join(NO_VALIDOS_EN_ARCHIVOS.sub(" ", f"{titulo} - {pagador}").split())
-    return f"{limpio[:120].rstrip(' .')}.pdf"
+def nombre_de_archivo(cliente: str, vehiculos: Iterable[str], numero: str) -> str:
+    """"Marleny ABC123 CC-001.pdf": quién paga, el vehículo (placa, VIN o número de bodega) y la
+    cuenta. Con varios vehículos dice cuántos. El número va siempre: el mismo cliente puede volver
+    con el mismo vehículo."""
+    distintos = list(dict.fromkeys(v for v in vehiculos if v))
+    vehiculo = distintos[0] if len(distintos) == 1 else f"{len(distintos)} vehículos"
+    partes = (_para_archivo(cliente)[:80], _para_archivo(vehiculo if distintos else ""), numero)
+    return f"{' '.join(' '.join(partes).split())}.pdf"
+
+
+def _para_archivo(texto: str) -> str:
+    return " ".join(NO_VALIDOS_EN_ARCHIVOS.sub(" ", texto).split())
 
 
 def pagina_autonoma(contexto: dict, logo: bytes) -> str:

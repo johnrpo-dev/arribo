@@ -36,6 +36,12 @@ def sin_credenciales_de_firebase(settings):
     push._enviadores.clear()
 
 
+@pytest.fixture(autouse=True)
+def sin_carpeta_de_cuentas(settings):
+    """Ninguna prueba guarda PDF en Documentos: la que prueba la carpeta pone una temporal."""
+    settings.ARRIBO_CARPETA_CUENTAS = ""
+
+
 def texto_visible(html: str) -> str:
     """El texto de la página como se lee: sin etiquetas y con los espacios juntos. Para probar lo que
     dice una pantalla sin atarse a cómo está maquetada."""

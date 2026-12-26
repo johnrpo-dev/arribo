@@ -1,7 +1,7 @@
 {% extends base %}
 {% load static %}
 {% block titulo %}{{ titulo }}{% endblock %}
-{% block scripts %}{% if whatsapp %}<script src="{% static 'panel/cuenta-pdf.js' %}?v=1" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if whatsapp %}<script src="{% static 'panel/cuenta-pdf.js' %}?v=2" defer></script>{% endif %}{% endblock %}
 {% block cuerpo %}
 {# La única plantilla de la orden de facturación: cobros/views.py (_mostrar_orden). #}
 <main id="contenido" class="orden" tabindex="-1">
@@ -14,13 +14,13 @@
   <section class="tarjeta no-imprimir bloque" aria-labelledby="t-whatsapp">
     <h2 class="tarjeta-titulo" id="t-whatsapp">Enviar por WhatsApp a {{ pagador.nombre }}</h2>
     {% if whatsapp.chats %}
-    <p class="ayuda">El botón descarga el PDF y abre el chat con el mensaje escrito. Arrastre el PDF al chat y envíe: WhatsApp no deja adjuntarlo solo.</p>
-    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-nombre="{{ whatsapp.nombre_pdf }}">
+    <p class="ayuda">{% if whatsapp.guardar %}El botón copia el PDF y abre el chat con el mensaje escrito. En el chat pulse Ctrl + V y luego Enviar.{% else %}El botón descarga el PDF y abre el chat con el mensaje escrito. Arrastre el PDF al chat y envíe: WhatsApp no deja adjuntarlo solo.{% endif %}</p>
+    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-guardar="{{ whatsapp.guardar }}" data-nombre="{{ whatsapp.nombre_pdf }}">
     <div class="acciones">
       {% for numero, ruta in whatsapp.chats %}
-      <a class="boton{% if forloop.first %} boton--principal{% endif %}" href="{{ ruta }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y abrir WhatsApp de {{ numero }}</a>
+      <a class="boton{% if forloop.first %} boton--principal{% endif %}" href="{{ ruta }}" target="_blank" rel="noopener noreferrer" data-chat>{% if whatsapp.guardar %}Enviar por WhatsApp al {{ numero }}{% else %}Descargar PDF y abrir WhatsApp de {{ numero }}{% endif %}</a>
       {% endfor %}
-      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y elegir otro contacto</a>
+      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>{% if whatsapp.guardar %}Enviar a otro contacto{% else %}Descargar PDF y elegir otro contacto{% endif %}</a>
     </div>
     <p class="aviso" role="status" data-pdf-aviso hidden></p>
     </div>
@@ -37,9 +37,9 @@
         <button type="submit" class="boton boton--principal">Guardar celular</button>
       </div>
     </form>
-    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-nombre="{{ whatsapp.nombre_pdf }}">
+    <div class="formulario" data-pdf="{{ whatsapp.pdf }}" data-guardar="{{ whatsapp.guardar }}" data-nombre="{{ whatsapp.nombre_pdf }}">
       <div class="acciones">
-        <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>Descargar PDF y elegir otro contacto</a>
+        <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer" data-chat>{% if whatsapp.guardar %}Enviar a otro contacto{% else %}Descargar PDF y elegir otro contacto{% endif %}</a>
       </div>
       <p class="aviso" role="status" data-pdf-aviso hidden></p>
     </div>
