@@ -225,7 +225,7 @@ def test_logistica_no_genera_cuentas(client, con_cuenta, por_facturar, crear_usu
 # --- Enviar por WhatsApp -----------------------------------------------------------------------
 
 
-def test_la_cuenta_se_envia_a_los_celulares_del_pagador_y_de_quien_pidio(
+def test_la_cuenta_se_envia_directo_a_quien_paga(
     client, con_cuenta, por_facturar, cliente, otro_cliente
 ):
     linea = por_facturar()
@@ -234,29 +234,57 @@ def test_la_cuenta_se_envia_a_los_celulares_del_pagador_y_de_quien_pidio(
     solicitud.save(update_fields=["solicitante"])
     cliente.telefonos.create(numero="3001234567")
     cliente.telefonos.create(numero="6044441234")  # un fijo no tiene WhatsApp
-    otro_cliente.telefonos.create(numero="3019876543")
-    otro_cliente.telefonos.create(numero="3001234567")  # repetido: sale una vez
+    otro_cliente.telefonos.create(numero="3019876543")  # pidió el servicio, pero no paga
     orden = f"/cobros/{linea.pk}/orden/?iva=no"
     assert "wa.me" not in client.get(orden).content.decode()  # el borrador no se envía
 
     client.post(f"/cobros/{linea.pk}/cuenta/")
     html = client.get(orden).content.decode()
     assert html.count("https://wa.me/573001234567?text=") == 1
-    assert html.count("https://wa.me/573019876543?text=") == 1
     assert "6044441234" not in html
+    assert "3019876543" not in html
     assert "CC-001" in html.split("https://wa.me/573001234567?text=")[1].split('"')[0]
 
     client.post(f"/cobros/{linea.pk}/pagar/")
-    assert "wa.me" not in client.get(orden).content.decode()
+    pagada = client.get(orden).content.decode()
+    assert "ya%20pagado" in pagada.split("https://wa.me/573001234567?text=")[1].split('"')[0]
 
 
-def test_sin_celular_se_elige_el_contacto(client, con_cuenta, por_facturar, cliente):
-    por_facturar()
+def test_si_falta_el_celular_se_guarda_y_abre_el_chat(client, con_cuenta, por_facturar, cliente):
+    cliente.telefonos.create(numero="300123456")  # le falta un dígito
+    linea = por_facturar()
     relacion = armar_por_pantalla(client, cliente)
     client.post(f"/cobros/relaciones/{relacion.pk}/cuenta/")
-    html = client.get(f"/cobros/relaciones/{relacion.pk}/orden/").content.decode()
-    assert "https://wa.me/?text=" in html
-    assert "no tiene un celular registrado" in html
+    orden = f"/cobros/relaciones/{relacion.pk}/orden/"
+    html = client.get(orden).content.decode()
+    assert "No tiene un celular válido" in html
+    assert f'action="/cobros/{linea.pk}/whatsapp/"' in html
+
+    ruta = f"/cobros/{linea.pk}/whatsapp/"
+    respuesta = client.post(ruta, {"celular": "+57 300 123 4567", "mensaje": "Hola & chao"})
+    assert respuesta.status_code == 302
+    assert respuesta["Location"] == "https://wa.me/573001234567?text=Hola%20%26%20chao"
+    assert cliente.telefonos.filter(numero="3001234567").count() == 1
+    assert "Enviar al 3001234567" in client.get(orden).content.decode()
+
+
+@pytest.mark.parametrize("celular", ["", "300123456", "6044441234", "abc"])
+def test_un_celular_malo_no_se_guarda(client, con_cuenta, por_facturar, cliente, celular):
+    linea = por_facturar()
+    client.post(f"/cobros/{linea.pk}/cuenta/")
+    respuesta = client.post(
+        f"/cobros/{linea.pk}/whatsapp/", {"celular": celular, "mensaje": "Hola"}, follow=True
+    )
+    assert "10 dígitos y empezar por 3" in respuesta.content.decode()
+    assert not cliente.telefonos.exists()
+
+
+def test_quien_no_ve_valores_no_envia_la_cuenta(client, con_cuenta, por_facturar, cliente):
+    linea = por_facturar()
+    configurar(ven_valores_facturacion=False)
+    datos = {"celular": "3001234567", "mensaje": "Hola"}
+    assert client.post(f"/cobros/{linea.pk}/whatsapp/", datos).status_code == 403
+    assert not cliente.telefonos.exists()
 
 
 def test_una_orden_de_factura_no_ofrece_whatsapp(client, por_facturar):

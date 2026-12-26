@@ -22,7 +22,14 @@ def enlace(mensaje: str, numero: str = "") -> str:
 
 
 def mensaje_de_cuenta(
-    *, numero: str, empresa: str, total: str, desde: date, hasta: date, pagar_a: str = ""
+    *,
+    numero: str,
+    empresa: str,
+    total: str,
+    desde: date,
+    hasta: date,
+    pagar_a: str = "",
+    pagada: bool = False,
 ) -> str:
     periodo = (
         f"del servicio del {desde:%d/%m/%Y}"
@@ -30,7 +37,7 @@ def mensaje_de_cuenta(
         else f"de los servicios del {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}"
     )
     renglones = [f"Hola. Le envío la cuenta de cobro {numero} de {empresa}, {periodo}.",
-                 f"Total a pagar: {total}"]
-    if pagar_a:
+                 f"Total: {total} (ya pagado)" if pagada else f"Total a pagar: {total}"]
+    if pagar_a and not pagada:
         renglones.append(f"Pagar a: {pagar_a}")
     return "\n".join([*renglones, "Adjunto el PDF."])

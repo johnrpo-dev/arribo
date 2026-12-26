@@ -2052,9 +2052,10 @@ Ninguno todavía.
   cobro con valor, ver el borrador, generar la cuenta, imprimirla y anularla.
 
 ### Enviar la cuenta de cobro por WhatsApp (26 de diciembre de 2026)
-- Hecho: la cuenta de cobro ya generada y sin pagar trae botones que abren WhatsApp con el mensaje
-  escrito: uno por cada celular del pagador y, si es de un solo servicio, de quien lo pidió; y otro para
-  elegir el contacto.
+- Hecho: la cuenta de cobro ya generada trae botones que abren WhatsApp con el mensaje
+  escrito, directo a quien paga (decisión del dueño), y otro para elegir el contacto. Si quien paga no
+  tiene un celular válido, se escribe ahí mismo, queda guardado en el cliente y se abre su chat. Pagada
+  la cuenta, se puede volver a enviar y el mensaje dice que ya está pagada.
 - Límites: el PDF se adjunta a mano y Arribo no sabe si se envió. Para que salga solo haría falta el
   servicio de WhatsApp para empresas, con costo y trámite.
 - Cómo probar: generar una cuenta, abrir «Ver cuenta de cobro» y tocar el botón.

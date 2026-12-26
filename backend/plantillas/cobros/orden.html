@@ -10,15 +10,31 @@
   {% include "parciales/mensajes.html" %}
   {% if whatsapp %}
   <section class="tarjeta no-imprimir bloque" aria-labelledby="t-whatsapp">
-    <h2 class="tarjeta-titulo" id="t-whatsapp">Enviar por WhatsApp</h2>
-    <p class="ayuda">Guarde primero el PDF. Al tocar el nombre se abre el chat con el mensaje escrito: adjunte ahí el PDF y envíe.</p>
+    <h2 class="tarjeta-titulo" id="t-whatsapp">Enviar por WhatsApp a {{ pagador.nombre }}</h2>
+    {% if whatsapp.chats %}
+    <p class="ayuda">Guarde primero el PDF. El botón abre el chat con el mensaje escrito: adjunte ahí el PDF y envíe.</p>
     <div class="acciones">
-      {% for nombre, numero, ruta in whatsapp.chats %}
-      <a class="boton" href="{{ ruta }}" target="_blank" rel="noopener noreferrer">{{ nombre }} · {{ numero }}</a>
+      {% for numero, ruta in whatsapp.chats %}
+      <a class="boton{% if forloop.first %} boton--principal{% endif %}" href="{{ ruta }}" target="_blank" rel="noopener noreferrer">Enviar al {{ numero }}</a>
       {% endfor %}
-      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">{% if whatsapp.chats %}Otro contacto{% else %}Elegir el contacto{% endif %}</a>
+      <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">Otro contacto</a>
     </div>
-    {% if not whatsapp.chats %}<p class="ayuda">{{ pagador.nombre }} no tiene un celular registrado.</p>{% endif %}
+    {% else %}
+    <p class="aviso aviso--advertencia">No tiene un celular válido registrado. Escríbalo una vez y queda guardado en el cliente.</p>
+    <form method="post" action="{% url 'celular_del_pagador' whatsapp.linea %}" class="formulario" target="_blank">
+      {% csrf_token %}
+      <input type="hidden" name="mensaje" value="{{ whatsapp.mensaje }}">
+      <div class="campo">
+        <label for="id_celular">Celular de {{ pagador.nombre }}</label>
+        <input type="tel" name="celular" id="id_celular" maxlength="30" required autocomplete="off" aria-describedby="id_celular_ayuda">
+        <p class="ayuda" id="id_celular_ayuda">10 dígitos, por ejemplo 300 123 4567. Guarde primero el PDF: se adjunta en el chat.</p>
+      </div>
+      <div class="acciones">
+        <button type="submit" class="boton boton--principal">Guardar y abrir su WhatsApp</button>
+        <a class="boton boton--secundario" href="{{ whatsapp.otro }}" target="_blank" rel="noopener noreferrer">Otro contacto</a>
+      </div>
+    </form>
+    {% endif %}
   </section>
   {% endif %}
 
