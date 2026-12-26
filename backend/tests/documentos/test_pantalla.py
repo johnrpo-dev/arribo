@@ -132,8 +132,14 @@ def test_la_pagina_de_la_grua_muestra_cada_documento_y_enlaza_a_registrarlo(
 
     assert '<span class="estado estado--novedad">Vencido</span>' in html
     assert '<span class="estado estado--pendiente_asignar">Falta</span>' in html
-    assert url_grua(grua1, soat) in html
-    assert url_grua(grua1, tecnomecanica) in html
+    assert (
+        f'<a class="boton boton--chico" href="{url_grua(grua1, soat)}" '
+        'aria-label="Ver o renovar SOAT de la grúa GRU001">Ver o renovar</a>'
+    ) in html
+    assert (
+        f'<a class="boton boton--chico" href="{url_grua(grua1, tecnomecanica)}" '
+        'aria-label="Registrar Tecnomecánica de la grúa GRU001">Registrar</a>'
+    ) in html
     assert "Quien maneje esta grúa no recibe servicios nuevos" in html
 
 

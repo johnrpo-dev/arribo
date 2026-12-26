@@ -44,6 +44,7 @@ from .registro import (
     DatosRegistro,
     DatosVehiculo,
     VehiculoEnConflicto,
+    entrega_quien_pide,
     vehiculo_existente,
 )
 
@@ -55,8 +56,11 @@ SI, NO = "si", "no"
 CLIENTE_NUEVO = "nuevo"
 MAXIMO_CANDIDATOS = 30
 QUIEN_ATIENDE = {"origen": "quien entrega", "destino": "quien recibe"}
-AYUDA_ENTREGA = "Si lo deja vacío, el conductor llama a quien pide el servicio."
-AYUDA_RECIBE = "Opcional. El conductor lo llama desde la app."
+AYUDA_ENTREGA = (
+    "Si lo deja vacío, el conductor llama a quien pide el servicio. Si pide una aseguradora o un "
+    "concesionario, escriba quién entrega."
+)
+AYUDA_RECIBE = "Opcional. Si lo deja vacío, el conductor no tendrá a quién llamar."
 # Lo que se manda al buscar, para que el fragmento conserve lo ya elegido o digitado.
 CAMPOS_BUSQUEDA = {
     "solicitante": ("documento", "telefono", "cliente", "nuevo_nombre", "nuevo_tipo"),
@@ -386,7 +390,9 @@ def inicial_de(solicitud: Solicitud) -> dict:
     }
     for lugar in ("origen", "destino"):
         contacto = getattr(solicitud, f"contacto_{lugar}")
-        if contacto is not None:
+        if lugar == "origen" and entrega_quien_pide(solicitud):
+            inicial["telefono"] = contacto.telefono  # el de esa llamada
+        elif contacto is not None:
             inicial[f"contacto_{lugar}_nombre"] = contacto.nombre
             inicial[f"contacto_{lugar}_telefono"] = contacto.telefono
     return inicial
