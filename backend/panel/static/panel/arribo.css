@@ -1801,6 +1801,77 @@ body:has(#tablero select.elegido) .en-pausa {
 .etiqueta--foto-recogida { --etiqueta-color: var(--recogido); --etiqueta-fondo: var(--recogido-fondo); }
 .etiqueta--foto-entrega { --etiqueta-color: var(--entregado); --etiqueta-fondo: var(--entregado-fondo); }
 
+/* Ventana para ver una foto sin salir de la solicitud (panel/fotos.js). */
+.visor {
+  width: min(760px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-grande);
+  background: #ffffff;
+  color: var(--texto);
+  overflow: hidden;
+}
+.visor[open] {
+  display: flex;
+  flex-direction: column;
+}
+.visor::backdrop {
+  background: rgb(22 25 30 / 0.7);
+}
+.visor-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  padding: var(--e2) var(--e3);
+}
+.visor-titulo {
+  font-size: 14px;
+  font-weight: 600;
+}
+.visor-marco {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--asfalto);
+}
+.visor-foto {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.visor-foto[hidden] {
+  display: none;
+}
+.visor-foto img {
+  display: block;
+  width: 100%;
+  height: min(62dvh, 570px);
+  object-fit: contain;
+}
+.visor--ampliado .visor-marco {
+  height: min(62dvh, 570px);
+}
+.visor--ampliado .visor-foto {
+  width: max-content;
+  cursor: zoom-out;
+}
+.visor--ampliado .visor-foto img {
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+.visor-error {
+  padding: var(--e8) var(--e4);
+  color: #ffffff;
+  text-align: center;
+}
+
 /* ---------- Opciones (radios y casillas) ----------
    Grupo de opciones con su leyenda; cada opción es un label que envuelve su control. */
 

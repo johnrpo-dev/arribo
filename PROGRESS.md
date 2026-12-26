@@ -2067,3 +2067,11 @@ Ninguno todavía.
 - Decidido: no subir más, porque duplicaría otra vez el peso, la subida con poca señal y el disco del
   VPS. La foto original no se guarda. Las fotos ya tomadas no cambian.
 - Cómo probar: con la app nueva, tomar una foto de cerca de un rayón y ampliarla en el panel.
+
+### Las fotos se abren dentro del panel (26 de diciembre de 2026)
+- Hecho: en el detalle de la solicitud, una foto se abre en una ventana sobre la misma página, con
+  Anterior, Siguiente y Ampliar (`panel/static/panel/fotos.js`, sin dependencias). Se cierra con Cerrar,
+  Esc o tocando afuera. Recorre las fotos de ese servicio.
+- Límites: los archivos de documentos (SOAT, pólizas) siguen abriendo en otra pestaña. El comportamiento
+  se probó a mano en el navegador; la prueba automática solo revisa que la página traiga lo necesario.
+- Cómo probar: abrir una solicitud con fotos, tocar una, ampliarla y pasar a la siguiente.

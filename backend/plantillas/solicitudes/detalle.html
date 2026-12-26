@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Solicitud {{ solicitud.pk }}{% endblock %}
+{% block scripts %}<script src="{% static 'panel/fotos.js' %}?v=1" defer></script>{% endblock %}
 {% block contenido %}
 <p class="migas"><a href="{% url 'solicitudes' %}">← Solicitudes</a></p>
 <div class="cabecera-pagina">
@@ -212,7 +214,7 @@
 {% if servicios %}
 <section class="bloque" aria-labelledby="t-fotos">
   <h2 class="titulo-seccion" id="t-fotos">Fotos</h2>
-  <p class="ayuda">Las que tomó el conductor en la app al recoger y al entregar. Toque una foto para verla completa.</p>
+  <p class="ayuda">Las que tomó el conductor en la app al recoger y al entregar. Toque una foto para verla en grande.</p>
   {% for grupo in fotos %}
   {% if grupo.fotos or grupo.sin_foto %}
   <div class="fotos-servicio{% if grupo.servicio.regreso_de_id %} fotos-servicio--regreso{% endif %}">
@@ -226,7 +228,7 @@
       {% url 'foto_evidencia' solicitud.pk f.evidencia.pk as url_foto %}
       <li>
         <figure class="foto">
-          <a href="{{ url_foto }}" target="_blank" rel="noopener" aria-label="Ver completa la foto de {{ f.evidencia.get_tipo_display|lower }} del servicio N.º {{ grupo.servicio.pk }}"><img src="{{ url_foto }}" alt="Foto de {{ f.evidencia.get_tipo_display|lower }} de {{ grupo.servicio.vehiculo }}" loading="lazy" width="240" height="180"></a>
+          <a href="{{ url_foto }}" aria-label="Ver completa la foto de {{ f.evidencia.get_tipo_display|lower }} del servicio N.º {{ grupo.servicio.pk }}"><img src="{{ url_foto }}" alt="Foto de {{ f.evidencia.get_tipo_display|lower }} de {{ grupo.servicio.vehiculo }}" loading="lazy" width="240" height="180"></a>
           <figcaption>
             <span class="etiqueta etiqueta--foto-{{ f.evidencia.tipo }}">{{ f.evidencia.get_tipo_display }}</span>
             {% if f.evento and f.evento.hora_dispositivo %}<time datetime="{{ f.evento.hora_dispositivo|date:'c' }}">{{ f.evento.hora_dispositivo|date:"d/m/Y H:i" }}</time>{% else %}<span class="texto-secundario">subida <time datetime="{{ f.evidencia.creada_en|date:'c' }}">{{ f.evidencia.creada_en|date:"d/m/Y H:i" }}</time></span>{% endif %}
