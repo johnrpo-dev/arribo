@@ -80,7 +80,8 @@ Implementadas en `backend/nucleo/` con sus pruebas. Resumen en `CLAUDE.md`.
 | Modalidad de cobro | Por servicio | Por cliente |
 | Precio | Digitado; si hay tarifa, se propone y se puede ajustar | Tarifa por cliente o convenio |
 | Firma | Opcional | Por pagador |
-| Mínimo de fotos en Recogido y Entregado | 4 | Global |
+| Mínimo de fotos al recoger | 4 | Global |
+| Mínimo de fotos al entregar | 0 (opcionales) | Global |
 | Roles que ven valores | Administrador y facturación (área contable) | Por rol |
 | Tipos de documento | SOAT, tecnomecánica, licencia; alerta desde 30 días antes | Lista editable |
 | Retención de fotos | 12 meses (opciones: 6, 12, 24, indefinida) | Global |

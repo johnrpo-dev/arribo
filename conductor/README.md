@@ -219,20 +219,25 @@ guardada donde le faltaba, hasta que la lista se vuelva a pedir. Lo que el servi
 recibe (Entregado). Todo queda en la base a medida que avanza: el paso se crea al abrirla, con el
 UUID que llevará el evento; cada foto es una fila en borrador atada a ese UUID; el nombre se guarda
 en cada cambio. Al tocar "Marcar…", en una sola transacción (`ColaEventos.encolar` con
-`AlmacenFotos.confirmar`): se comprueban el mínimo de fotos de la configuración y el nombre, se
+`AlmacenFotos.confirmar`): se comprueban el mínimo de fotos de ese paso (el de Entregado es 0 por defecto) y el nombre, se
 guarda el evento, sus fotos dejan de ser borrador y el paso se borra. Si falta algo, no se guarda
 nada y la pantalla dice qué falta.
 
 **La cámara** (`camara.dart`) es la del sistema, con `image_picker`: corre en otro proceso, así que
 la app no retiene en memoria ni la vista previa ni la foto, y no pide el permiso de cámara. El
-plugin achica la foto a 1600 píxeles de lado y la comprime a JPEG de calidad 80 en código nativo,
+plugin achica la foto a 2048 píxeles de lado y la comprime a JPEG de calidad 85 en código nativo,
 en un hilo aparte y decodificando ya reducida; a Dart solo llega la ruta del archivo (unos cientos
 de KB; el servidor acepta hasta 5 MB). `AlmacenFotos.agregarFoto` comprueba que sea un JPEG bajo el
 tope, le da su UUID y la mueve de la caché a `fotos/`, junto a la base local (almacenamiento
 privado que Android no vacía). Dart nunca lee los bytes de una foto, salvo los tres primeros. Las
 miniaturas usan `cacheWidth`: se decodifican al tamaño en que se muestran.
 
-**Si Android mata la app con la cámara abierta:** antes de abrirla se anota en el paso
+**La galería** es la primera opción de la pantalla: las fotos con marca de agua las toma otra app de
+cámara y se eligen aquí, varias a la vez, con el selector de fotos de Android (sin permisos). Se
+comprimen igual que las de la cámara y los originales no se tocan; las copias completas que el plugin
+deja en la caché se borran. La app no comprueba que tengan marca de agua ni cuándo se tomaron.
+
+**Si Android mata la app con la cámara o la galería abierta:** antes de abrirla se anota en el paso
 (`camara_abierta_en`). Al volver, la pantalla se restaura (o el conductor la abre de nuevo), lee el
 paso de la base y le pide al plugin la foto que quedó sin entregar (`retrieveLostData`); esa foto
 se agrega al paso que tenía la cámara abierta.

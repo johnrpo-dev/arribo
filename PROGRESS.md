@@ -2170,3 +2170,12 @@ Ninguno todavía.
 - Falta, porque aquí no hay Docker: construir la imagen, medir la memoria con 2 GB y crear el PDF dentro del
   contenedor. Se comprueba en los pasos 4 y 7 de la guía, al contratar el servidor.
 - Cómo probar: leer la guía; `uv run python manage.py comprobar_pdf` responde «El PDF funciona».
+
+### Fotos desde la galería y opcionales al entregar (27 de diciembre de 2026) · Pedido por el dueño
+- Hecho: al recoger o entregar, «Elegir de la galería» agrega una o varias fotos (hasta 20 por vez), para
+  subir las que ya tienen marca de agua. «Tomar foto» sigue debajo.
+- Hecho: al entregar, las fotos son opcionales; el nombre de quien recibe se sigue pidiendo. En Configuración
+  hay un mínimo para recoger (4) y otro para entregar (0). Si son opcionales, el panel no avisa cuando faltan.
+- Decidido: la app no comprueba que la foto tenga marca de agua ni cuándo se tomó.
+- El celular necesita la versión nueva de la app; la anterior sigue exigiendo fotos al entregar.
+- Cómo probar: marcar un Recogido con 4 fotos de la galería y un Entregado sin fotos; ver las fotos en el panel.

@@ -34,7 +34,8 @@ Anotar en cada punto: fecha, versión del APK y resultado.
 
 ## Fotos
 
-El mínimo de fotos es el de Configuración en el panel (4 por defecto). El servicio debe estar En
+El mínimo de fotos es el de Configuración en el panel (al recoger, 4 por defecto; al entregar, 0:
+opcionales). En vez de "Tomar foto" se puede usar "Elegir de la galería". El servicio debe estar En
 camino y su vehículo debe tener placa o VIN.
 
 5. [ ] **Mínimo de fotos.** En el detalle del servicio tocar "Marcar Recogido": se abre la pantalla
