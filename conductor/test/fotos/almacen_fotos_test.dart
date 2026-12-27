@@ -333,15 +333,15 @@ void main() {
       expect((await filas('fotos_pendientes')).every((f) => f['borrador'] == 1), isTrue);
     });
 
-    test('sin el nombre de quien entrega no se guarda nada', () async {
+    test('sin el nombre de quien entrega el paso se guarda igual, con el nombre vacío', () async {
       final paso = await abrir();
       await tomar(paso, 4);
 
-      await expectLater(marcar(paso, nombre: '  '), throwsA(isA<ToqueNoValido>()));
-      await expectLater(marcar(paso, nombre: null), throwsA(isA<ToqueNoValido>()));
+      final evento = await marcar(paso, nombre: '  ');
 
-      expect(await filas('eventos_pendientes'), isEmpty);
-      expect(await filas('pasos_en_curso'), hasLength(1));
+      expect(evento.nombreQuien, isNull);
+      expect(await filas('eventos_pendientes'), hasLength(1));
+      expect(await filas('pasos_en_curso'), isEmpty);
     });
 
     test('el mínimo de fotos es el de la configuración que se le pasa', () async {

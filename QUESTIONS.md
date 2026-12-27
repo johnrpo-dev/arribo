@@ -419,8 +419,8 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   puede quitar una foto (salió movida) mientras no haya marcado el paso; después no. No hay
   máximo: puede tomar más del mínimo. Si debe haber un tope, sería configuración de la empresa.
 - **2026-11-14, 1a-13. ¿El nombre de quien entrega o recibe se propone con el contacto del
-  servicio?** Asumido: no; el conductor lo escribe siempre (quien está en el sitio puede no ser el
-  contacto registrado). Si se quiere ahorrar el tecleo, la pantalla puede proponer el nombre del
+  servicio?** Resuelta por el dueño el 2026-12-27: el nombre es opcional al recoger y al entregar.
+  No se propone ninguno (quien está en el sitio puede no ser el contacto registrado). Si se quiere ahorrar el tecleo, la pantalla puede proponer el nombre del
   contacto de origen o de destino y dejarlo corregir.
 
 - **2026-11-14, 1a-13b. ¿Qué pasa con "placa/VIN al asignar" y un vehículo que llega al Recogido
@@ -519,3 +519,10 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
 - **2026-12-26, Nueva solicitud. Si no se escribe quién entrega, ¿el conductor llama a quien pidió el
   servicio?** Resuelta por el dueño el mismo día: sí. Al guardar queda como quien entrega, con el
   teléfono de esa llamada o, si no se escribió, el primero guardado. Quien recibe no se supone.
+
+- **2026-12-27. ¿Qué se hace si el vehículo pedido no está alistado y el concesionario entrega otro?**
+  Hoy una solicitud abierta no se edita: toca cancelar el servicio y crear otra solicitud. Propuesto
+  al dueño, sin construir: «Cambiar vehículo» en el servicio, antes de Recogido, con motivo, que
+  conserva conductor, ronda y cobro, deja en el historial el anterior y pregunta si el que no estaba
+  listo queda pendiente en la misma solicitud. Falta que confirme quién lo cambia (oficina, conductor
+  o los dos) y qué pasa con el que no salió.

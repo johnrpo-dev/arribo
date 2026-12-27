@@ -40,9 +40,9 @@ camino y su vehículo debe tener placa o VIN.
 
 5. [ ] **Mínimo de fotos.** En el detalle del servicio tocar "Marcar Recogido": se abre la pantalla
    de fotos. Tocar "Tomar foto" tres veces (se abre la cámara del celular; al aceptar cada foto
-   aparece su miniatura y dice "Lleva 3 de 4 fotos."), escribir el nombre de quien entrega y tocar
-   "Marcar Recogido". Esperado: no deja y dice "Falta 1 foto: lleva 3 de 4.". Borrar el nombre,
-   tomar la cuarta foto y tocar "Marcar Recogido": tampoco deja y pide el nombre de quien entrega.
+   aparece su miniatura y dice "Lleva 3 de 4 fotos."), y tocar "Marcar
+   Recogido". Esperado: no deja y dice "Falta 1 foto: lleva 3 de 4.". Con la cuarta foto ya deja,
+   aunque no se escriba el nombre de quien entrega (es opcional).
 6. [ ] **Fotos sin señal.** En modo avión, con 4 fotos y el nombre escrito, tocar "Marcar
    Recogido". Esperado: vuelve al detalle con el estado Recogido, "Pendiente por enviar" y "4 fotos
    por subir"; arriba de la lista dice "Hay 4 fotos pendientes por subir. Se suben solas cuando haya

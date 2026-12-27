@@ -312,55 +312,62 @@ void main() {
       expect(await tabla(tester, 'eventos_pendientes'), isEmpty);
     });
 
-    testWidgets('sin el nombre de quien entrega no deja marcar Recogido', (tester) async {
+    testWidgets('el nombre de quien entrega es opcional: sin él se marca Recogido', (tester) async {
       await abrirPaso(tester);
       await tomarFotos(tester, 4);
-      expect(find.text('Nombre de quien entrega el vehículo'), findsOneWidget);
+      expect(find.text('Nombre de quien entrega (opcional)'), findsOneWidget);
 
       await marcar(tester);
 
-      expect(
-        find.text('Escriba el nombre de quien entrega el vehículo para marcar Recogido.'),
-        findsOneWidget,
-      );
-      expect(await tabla(tester, 'eventos_pendientes'), isEmpty);
-
-      // Al escribirlo, el aviso se quita y ya deja marcar.
-      await escribirNombre(tester, 'Carlos Pérez');
-      expect(find.byKey(const Key('faltantes')), findsNothing);
-      await marcar(tester);
-      expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
+      final evento = (await tabla(tester, 'eventos_pendientes')).single;
+      expect(evento['destino'], 'recogido');
+      expect(evento['nombre_quien'], isNull);
     });
 
-    testWidgets('al entregar las fotos son opcionales: basta el nombre de quien recibe', (
+    testWidgets('al entregar no se exige nada: sin fotos y sin nombre se marca Entregado', (
       tester,
     ) async {
       await guardar({41: 'recogido'});
       await abrirPaso(tester, paso: 'Entregado');
       expect(find.text('Lleva 0 fotos. No son obligatorias.'), findsOneWidget);
+      expect(find.text('Nombre de quien recibe (opcional)'), findsOneWidget);
 
-      await escribirNombre(tester, 'Marta Díaz');
       await marcar(tester);
 
-      expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'entregado');
+      final evento = (await tabla(tester, 'eventos_pendientes')).single;
+      expect(evento['destino'], 'entregado');
+      expect(evento['nombre_quien'], isNull);
       expect(await tabla(tester, 'fotos_pendientes'), isEmpty);
     });
 
-    testWidgets('si la empresa las exige, Entregado pide las fotos y el nombre', (tester) async {
-      minimoFotosEntrega = 4;
+    testWidgets('al entregar se pueden agregar fotos y nombre, y quedan en el evento', (
+      tester,
+    ) async {
       await guardar({41: 'recogido'});
       await abrirPaso(tester, paso: 'Entregado');
-      expect(find.text('Nombre de quien recibe el vehículo'), findsOneWidget);
+      expect(find.byKey(const Key('elegir-fotos')), findsOneWidget);
+      expect(find.byKey(const Key('tomar-foto')), findsOneWidget);
+      camara.galeria = [camara.dejarFoto(), camara.dejarFoto()];
+      await tocar(tester, find.byKey(const Key('elegir-fotos')));
+      await escribirNombre(tester, 'Marta Díaz');
 
       await marcar(tester);
 
-      expect(
-        find.text(
-          'Faltan 4 fotos: lleva 0 de 4. '
-          'Escriba el nombre de quien recibe el vehículo para marcar Entregado.',
-        ),
-        findsOneWidget,
-      );
+      final evento = (await tabla(tester, 'eventos_pendientes')).single;
+      expect(evento['nombre_quien'], 'Marta Díaz');
+      final guardadas = await tabla(tester, 'fotos_pendientes');
+      expect(guardadas, hasLength(2));
+      expect(guardadas.every((f) => f['tipo'] == 'entrega'), isTrue);
+    });
+
+    testWidgets('si la empresa las exige, Entregado pide las fotos', (tester) async {
+      minimoFotosEntrega = 4;
+      await guardar({41: 'recogido'});
+      await abrirPaso(tester, paso: 'Entregado');
+
+      await marcar(tester);
+
+      expect(find.text('Faltan 4 fotos: lleva 0 de 4.'), findsOneWidget);
       expect(await tabla(tester, 'eventos_pendientes'), isEmpty);
     });
 
@@ -405,16 +412,12 @@ void main() {
       expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
     });
 
-    testWidgets('con mínimo 0 las fotos no son obligatorias, pero el nombre sí', (tester) async {
+    testWidgets('con mínimo 0 al recoger tampoco se exigen fotos', (tester) async {
       minimoFotos = 0;
       await guardar({41: 'en_camino'});
       await abrirPaso(tester);
       expect(find.text('Lleva 0 fotos. No son obligatorias.'), findsOneWidget);
 
-      await marcar(tester);
-      expect(await tabla(tester, 'eventos_pendientes'), isEmpty);
-
-      await escribirNombre(tester, 'Carlos Pérez');
       await marcar(tester);
       expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
     });
@@ -474,14 +477,14 @@ void main() {
     celularConTextoGrande(tester);
     await tester.pumpAndSettle();
 
-    final etiqueta = find.text('Nombre de quien entrega el vehículo');
+    final etiqueta = find.text('Nombre de quien entrega (opcional)');
     final parrafo = tester.renderObject<RenderParagraph>(
       find.descendant(of: etiqueta, matching: find.byType(RichText)),
     );
     expect(parrafo.didExceedMaxLines, isFalse);
     expect(
       tester.getSemantics(find.byKey(const Key('nombre-quien'))),
-      isSemantics(label: 'Nombre de quien entrega el vehículo', isTextField: true),
+      isSemantics(label: 'Nombre de quien entrega (opcional)', isTextField: true),
     );
     semantica.dispose();
   });

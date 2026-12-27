@@ -343,7 +343,7 @@ primer plano, al llegar un aviso y después de sincronizar eventos.
 | `secuencia` | sí | Entero. Contador del celular que solo crece (no se reinicia al cerrar sesión ni al reinstalar si se puede evitar). Da el orden, no la hora |
 | `hora_dispositivo` | no | Hora del celular al tocar, ISO 8601 con `Z` u offset (sin zona se toma como hora de Colombia). Se guarda junto con la hora de sincronización del servidor |
 | `motivo` | en `novedad` | Texto. Una novedad sin motivo se guarda como conflicto |
-| `nombre_quien` | no | Quien entrega o recibe el vehículo, en `recogido` y `entregado` (1a-13) |
+| `nombre_quien` | no | Quien entrega o recibe el vehículo, en `recogido` y `entregado`. Opcional también en la app |
 | `placa`, `vin` | no | Solo en `recogido` (1.1): la placa y el VIN que el conductor digitó porque el vehículo llegó sin ellos. Texto o `null`; en otro destino se ignoran. Ver "Placa o VIN digitados al recoger" |
 | `latitud`, `longitud` | no | Números (fase 1b) |
 

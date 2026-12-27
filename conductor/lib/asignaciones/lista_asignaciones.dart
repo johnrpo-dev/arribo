@@ -120,7 +120,7 @@ class ListaAsignaciones extends ChangeNotifier {
   /// cuenta. Lanza [ToqueNoValido] si ese paso no corresponde (y no guarda nada).
   ///
   /// Las pantallas marcan así En camino y Novedad. Recogido y Entregado van por [confirmarPaso],
-  /// que exige sus fotos y el nombre de quien entrega o recibe.
+  /// que exige sus fotos y pide, sin obligar, el nombre de quien entrega o recibe.
   Future<EventoLocal> marcar(
     int servicioId,
     String destino, {
@@ -159,7 +159,7 @@ class ListaAsignaciones extends ChangeNotifier {
   /// Marca el Recogido o el Entregado que el conductor preparó en su pantalla: guarda el evento en
   /// la cola con el UUID del paso y, en la misma transacción, pasa sus fotos a la cola de subida.
   /// Antes vuelve a revisar todo lo que exige el paso (identificación y capacidad en un Recogido;
-  /// mínimo de fotos y nombre en los dos). Si falta algo lanza [ToqueNoValido] y no guarda nada.
+  /// mínimo de fotos en los dos; el nombre es opcional). Si falta algo lanza [ToqueNoValido] y no guarda nada.
   ///
   /// [placaDigitada] y [vinDigitado] son lo que el conductor escribió en un Recogido de un vehículo
   /// sin identificar: solo viajan en el evento los datos que la pantalla le pidió.
