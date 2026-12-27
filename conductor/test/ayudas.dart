@@ -441,8 +441,11 @@ class CamaraFalsa implements Camara {
   /// Bytes de la siguiente foto; por defecto, un JPEG válido distinto cada vez.
   List<int>? contenido;
 
-  /// La foto que quedó sin entregar: [recuperarFotoPerdida] la devuelve una sola vez.
-  String? perdida;
+  /// Las fotos que quedaron sin entregar: [recuperarFotosPerdidas] las devuelve una sola vez.
+  List<String> perdidas = [];
+
+  /// Lo que se elige la próxima vez que se abra la galería.
+  List<String> galeria = [];
 
   int abiertas = 0;
   int _numero = 0;
@@ -474,10 +477,24 @@ class CamaraFalsa implements Camara {
   }
 
   @override
-  Future<String?> recuperarFotoPerdida() async {
-    final ruta = perdida;
-    perdida = null;
-    return ruta;
+  Future<List<String>> elegirFotos() async {
+    abiertas++;
+    final falla = error;
+    if (falla != null) {
+      error = null;
+      throw falla;
+    }
+    if (nuncaResponde) return Completer<List<String>>().future;
+    final elegidas = galeria;
+    galeria = [];
+    return elegidas;
+  }
+
+  @override
+  Future<List<String>> recuperarFotosPerdidas() async {
+    final rutas = perdidas;
+    perdidas = [];
+    return rutas;
   }
 }
 

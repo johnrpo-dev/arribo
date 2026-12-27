@@ -130,13 +130,33 @@ void main() {
   test('la configuración se guarda y se lee', () {
     final configuracion = ConfiguracionApp.desdeJson({
       'minimo_fotos': 6,
+      'minimo_fotos_entrega': 2,
       'momento_placa_vin': 'asignar',
     });
 
     expect(ConfiguracionApp.desdeJson(configuracion.aJson()).aJson(), {
       'minimo_fotos': 6,
+      'minimo_fotos_entrega': 2,
       'momento_placa_vin': 'asignar',
     });
     expect(Clave.configuracion, 'configuracion');
+  });
+
+  test('el mínimo de fotos se mira por paso; sin el de entrega, ahí son opcionales', () {
+    final completa = ConfiguracionApp.desdeJson({
+      'minimo_fotos': 4,
+      'minimo_fotos_entrega': 2,
+      'momento_placa_vin': 'recoger',
+    });
+    expect(completa.minimoPara('recogido'), 4);
+    expect(completa.minimoPara('entregado'), 2);
+
+    // La que guardó una versión anterior de la app, o la de un servidor sin actualizar.
+    final anterior = ConfiguracionApp.desdeJson({
+      'minimo_fotos': 4,
+      'momento_placa_vin': 'recoger',
+    });
+    expect(anterior.minimoPara('recogido'), 4);
+    expect(anterior.minimoPara('entregado'), 0);
   });
 }

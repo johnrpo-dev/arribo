@@ -20,6 +20,7 @@ def test_valores_por_defecto_son_los_de_la_arquitectura():
     c = configuracion_vigente()
     assert c.momento_placa_vin == MomentoPlacaVin.AL_RECOGER
     assert c.minimo_fotos == 4
+    assert c.minimo_fotos_entrega == 0  # al entregar son opcionales
     assert c.ven_valores_administrador is True
     assert c.ven_valores_facturacion is True
     assert c.ven_valores_logistica is False
@@ -56,11 +57,12 @@ def test_la_base_no_acepta_un_registro_con_unico_falso():
         Configuracion.objects.create(unico=False)
 
 
+@pytest.mark.parametrize("campo", ["minimo_fotos", "minimo_fotos_entrega"])
 @pytest.mark.parametrize("valor", [-1, 21, 100])
-def test_la_base_rechaza_minimo_de_fotos_fuera_de_rango(valor):
+def test_la_base_rechaza_minimo_de_fotos_fuera_de_rango(campo, valor):
     c = configuracion_vigente()
     with pytest.raises(IntegrityError), transaction.atomic():
-        Configuracion.objects.filter(pk=c.pk).update(minimo_fotos=valor)
+        Configuracion.objects.filter(pk=c.pk).update(**{campo: valor})
 
 
 @pytest.mark.parametrize("valor", [0, 20])

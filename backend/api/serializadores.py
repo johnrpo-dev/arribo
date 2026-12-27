@@ -77,6 +77,7 @@ def configuracion_para_la_app(configuracion) -> dict:
     """Lo que la app necesita de la configuración para trabajar sin señal."""
     return {
         "minimo_fotos": configuracion.minimo_fotos,
+        "minimo_fotos_entrega": configuracion.minimo_fotos_entrega,
         "momento_placa_vin": configuracion.momento_placa_vin,
     }
 

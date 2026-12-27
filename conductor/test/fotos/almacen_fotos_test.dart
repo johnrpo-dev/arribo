@@ -230,15 +230,13 @@ void main() {
       // Android mata la app con la cámara abierta; el conductor toma la foto y vuelve.
       almacen = AlmacenFotos(await prueba.reabrir());
       final perdida = camara.dejarFoto();
-      final foto = await almacen.entregarFotoPerdida(
+      final [foto] = await almacen.entregarFotosPerdidas([
         perdida,
-        hora: hora.add(const Duration(minutes: 1)),
-      );
+      ], hora: hora.add(const Duration(minutes: 1)));
 
       final recuperado = await abrir();
-      expect(foto, isNotNull);
       expect(recuperado.fotos, hasLength(2));
-      expect(recuperado.fotos.last.id, foto!.id);
+      expect(recuperado.fotos.last.id, foto.id);
       expect(File(foto.ruta).existsSync(), isTrue);
       expect(File(perdida).existsSync(), isFalse);
     });
@@ -246,12 +244,12 @@ void main() {
     test('la foto perdida se entrega una sola vez: después nadie espera otra', () async {
       final paso = await abrir();
       await almacen.camaraAbierta(paso, hora: hora);
-      await almacen.entregarFotoPerdida(camara.dejarFoto(), hora: hora);
+      await almacen.entregarFotosPerdidas([camara.dejarFoto()], hora: hora);
 
       final sobrante = camara.dejarFoto();
-      final foto = await almacen.entregarFotoPerdida(sobrante, hora: hora);
+      final fotos = await almacen.entregarFotosPerdidas([sobrante], hora: hora);
 
-      expect(foto, isNull);
+      expect(fotos, isEmpty);
       expect((await releer(paso)).fotos, hasLength(1));
       expect(File(sobrante).existsSync(), isFalse);
     });
@@ -261,9 +259,24 @@ void main() {
       await tomar(paso, 1);
       await almacen.camaraAbierta(paso, hora: hora);
 
-      expect(await almacen.entregarFotoPerdida(null, hora: hora), isNull);
+      expect(await almacen.entregarFotosPerdidas([], hora: hora), isEmpty);
 
       expect((await releer(paso)).fotos, hasLength(1));
+      expect((await filas('pasos_en_curso')).single['camara_abierta_en'], isNull);
+    });
+
+    test('de la galería pueden llegar varias: se agregan todas menos la que no sirve', () async {
+      final paso = await abrir();
+      await almacen.camaraAbierta(paso, hora: hora);
+      final buena = camara.dejarFoto();
+      camara.contenido = [137, 80, 78, 71];
+      final mala = camara.dejarFoto();
+      final otra = camara.dejarFoto();
+
+      final fotos = await almacen.entregarFotosPerdidas([buena, mala, otra], hora: hora);
+
+      expect(fotos, hasLength(2));
+      expect((await releer(paso)).fotos.map((f) => f.id), fotos.map((f) => f.id));
       expect((await filas('pasos_en_curso')).single['camara_abierta_en'], isNull);
     });
 
@@ -272,7 +285,7 @@ void main() {
       final entregado = await abrir(servicioId: 42, destino: 'entregado');
       await almacen.camaraAbierta(entregado, hora: hora);
 
-      await almacen.entregarFotoPerdida(camara.dejarFoto(), hora: hora);
+      await almacen.entregarFotosPerdidas([camara.dejarFoto()], hora: hora);
 
       expect((await releer(recogido)).fotos, isEmpty);
       expect((await releer(entregado)).fotos.single.tipo, 'entrega');

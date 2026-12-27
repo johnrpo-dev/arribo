@@ -70,7 +70,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
   PasoEnCurso? _paso;
   bool _cargando = true;
 
-  /// Con la cámara abierta o guardando: no se aceptan más toques.
+  /// Con la cámara o la galería abierta, o guardando: no se aceptan más toques.
   bool _ocupado = false;
 
   /// Lo que faltaba la última vez que intentó marcar.
@@ -148,24 +148,23 @@ class _PantallaPasoState extends State<PantallaPaso> {
     });
     if (paso == null) return;
     try {
-      await _recibirFotoPerdida();
+      await _recibirFotosPerdidas();
     } finally {
       await _releer();
       if (mounted) setState(() => _ocupado = false);
     }
   }
 
-  /// Si Android mató la app con la cámara abierta, la foto llega ahora y se agrega al paso desde el
-  /// que se abrió la cámara. Si el celular no responde a tiempo, no se toca nada: la foto se
-  /// recibirá la próxima vez que se abra esta pantalla.
-  Future<void> _recibirFotoPerdida() async {
-    const sinRespuesta = Object();
-    final Object? ruta = await widget.camara
-        .recuperarFotoPerdida()
-        .then<Object?>((ruta) => ruta)
-        .timeout(esperaDeFotoPerdida, onTimeout: () => sinRespuesta);
-    if (identical(ruta, sinRespuesta)) return;
-    await widget.lista.fotos.almacen.entregarFotoPerdida(ruta as String?, hora: widget.reloj());
+  /// Si Android mató la app con la cámara o la galería abierta, las fotos llegan ahora y se agregan
+  /// al paso desde el que se abrió. Si el celular no responde a tiempo, no se toca nada: se
+  /// recibirán la próxima vez que se abra esta pantalla.
+  Future<void> _recibirFotosPerdidas() async {
+    final rutas = await widget.camara
+        .recuperarFotosPerdidas()
+        .then<List<String>?>((rutas) => rutas)
+        .timeout(esperaDeFotoPerdida, onTimeout: () => null);
+    if (rutas == null) return;
+    await widget.lista.fotos.almacen.entregarFotosPerdidas(rutas, hora: widget.reloj());
   }
 
   Future<void> _releer() async {
@@ -217,7 +216,13 @@ class _PantallaPasoState extends State<PantallaPaso> {
       ? null
       : widget.lista.identificacionPorDigitar(servicio);
 
-  Future<void> _tomarFoto() async {
+  Future<void> _tomarFoto() => _agregarFotos(() async => [?await widget.camara.tomarFoto()]);
+
+  Future<void> _elegirFotos() => _agregarFotos(widget.camara.elegirFotos);
+
+  /// Abre la cámara o la galería con [pedir] y agrega al paso lo que entregue. Una foto que no
+  /// sirve no impide agregar las demás.
+  Future<void> _agregarFotos(Future<List<String>> Function() pedir) async {
     final paso = _paso;
     if (_ocupado || paso == null) return;
     final almacen = widget.lista.fotos.almacen;
@@ -227,26 +232,34 @@ class _PantallaPasoState extends State<PantallaPaso> {
       _faltantes = const [];
     });
     try {
-      // Antes de abrir la cámara todo queda en la base: desde aquí Android puede matar la app.
+      // Antes de abrirla todo queda en la base: desde aquí Android puede matar la app.
       await _guardado;
       await almacen.camaraAbierta(paso, hora: widget.reloj());
-      final String? ruta;
+      final List<String> rutas;
       try {
-        ruta = await widget.camara.tomarFoto();
+        rutas = await pedir();
       } catch (_) {
         await almacen.camaraCerrada(paso);
         rethrow;
       }
-      if (ruta == null) {
-        await almacen.camaraCerrada(paso);
-      } else {
-        await almacen.agregarFoto(paso, ruta, hora: widget.reloj());
+      final malas = <FotoNoValida>[];
+      for (final ruta in rutas) {
+        try {
+          await almacen.agregarFoto(paso, ruta, hora: widget.reloj());
+        } on FotoNoValida catch (error) {
+          malas.add(error);
+        }
+      }
+      if (malas.length == rutas.length) await almacen.camaraCerrada(paso);
+      if (malas.isNotEmpty) {
+        vibrarBloqueo();
+        _aviso = malas.length == 1
+            ? malas.single.mensaje
+            : '${malas.length} fotos no se agregaron. ${malas.first.mensaje}';
+      } else if (rutas.isNotEmpty) {
         vibrarAtencion();
       }
     } on ErrorDeCamara catch (error) {
-      vibrarBloqueo();
-      _aviso = error.mensaje;
-    } on FotoNoValida catch (error) {
       vibrarBloqueo();
       _aviso = error.mensaje;
     } finally {
@@ -261,7 +274,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('¿Quitar la foto $numero?'),
-        content: const Text('La foto se borra del celular. Puede tomar otra.'),
+        content: const Text('La foto sale de este paso. Puede agregar otra.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -330,8 +343,8 @@ class _PantallaPasoState extends State<PantallaPaso> {
       builder: (context, _) {
         final servicio = widget.lista.cargada ? widget.lista.servicio(widget.servicioId) : null;
         final enCurso = _paso;
-        final minimoFotos = widget.lista.configuracion?.minimoFotos ?? 0;
-        // Mientras falten fotos manda "Tomar foto" (lleno); con todas, "Marcar …". El otro queda con
+        final minimoFotos = widget.lista.configuracion?.minimoPara(widget.destino) ?? 0;
+        // Mientras falten fotos manda "Elegir de la galería" (lleno); con todas, "Marcar …". Los otros quedan con
         // borde, pero siempre responde: "Marcar …" dice qué falta.
         final faltanFotos = (enCurso?.fotos.length ?? 0) < minimoFotos;
         final alMarcar = _ocupado ? null : () => _marcar(minimoFotos);
@@ -362,6 +375,7 @@ class _PantallaPasoState extends State<PantallaPaso> {
                     alEscribirPlaca: _alEscribirPlaca,
                     alEscribirVin: _alEscribirVin,
                     alEscribirNombre: _alEscribirNombre,
+                    alElegirFotos: _elegirFotos,
                     alTomarFoto: _tomarFoto,
                     alQuitarFoto: _quitarFoto,
                   ),
@@ -437,6 +451,7 @@ class _Contenido extends StatelessWidget {
     required this.alEscribirPlaca,
     required this.alEscribirVin,
     required this.alEscribirNombre,
+    required this.alElegirFotos,
     required this.alTomarFoto,
     required this.alQuitarFoto,
   });
@@ -457,6 +472,7 @@ class _Contenido extends StatelessWidget {
   final ValueChanged<String> alEscribirPlaca;
   final ValueChanged<String> alEscribirVin;
   final ValueChanged<String> alEscribirNombre;
+  final VoidCallback alElegirFotos;
   final VoidCallback alTomarFoto;
   final void Function(FotoLocal foto, int numero) alQuitarFoto;
 
@@ -466,12 +482,12 @@ class _Contenido extends StatelessWidget {
     final descripcion = servicio.vehiculo.descripcion;
     final fotos = paso.fotos;
     final faltanFotos = fotos.length < minimoFotos;
-    final alTomar = ocupado ? null : alTomarFoto;
-    const iconoDeCamara = Icon(Icons.photo_camera_outlined);
-    const textoDeTomar = Text('Tomar foto');
+    final alElegir = ocupado ? null : alElegirFotos;
+    const iconoDeGaleria = Icon(Icons.photo_library_outlined);
+    const textoDeElegir = Text('Elegir de la galería', textAlign: TextAlign.center);
     final porDigitar = this.porDigitar;
-    // Pocos elementos: todos se construyen (no una lista perezosa). El botón de la cámara va
-    // después de las casillas y no cambia de sitio con cada foto: las que exige el paso están
+    // Pocos elementos: todos se construyen (no una lista perezosa). Los botones de las fotos
+    // van después de las casillas y no cambian de sitio con cada foto: las que exige el paso están
     // dibujadas desde el principio.
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -555,22 +571,31 @@ class _Contenido extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 16),
+          // Primero la galería: ahí están las fotos con marca de agua.
           if (faltanFotos)
             FilledButton.icon(
-              key: const Key('tomar-foto'),
+              key: const Key('elegir-fotos'),
               style: estiloBotonPrincipal(context),
-              onPressed: alTomar,
-              icon: iconoDeCamara,
-              label: textoDeTomar,
+              onPressed: alElegir,
+              icon: iconoDeGaleria,
+              label: textoDeElegir,
             )
           else
             OutlinedButton.icon(
-              key: const Key('tomar-foto'),
+              key: const Key('elegir-fotos'),
               style: estiloBotonPrincipal(context),
-              onPressed: alTomar,
-              icon: iconoDeCamara,
-              label: textoDeTomar,
+              onPressed: alElegir,
+              icon: iconoDeGaleria,
+              label: textoDeElegir,
             ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('tomar-foto'),
+            style: estiloBotonPrincipal(context),
+            onPressed: ocupado ? null : alTomarFoto,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('Tomar foto'),
+          ),
           if (aviso != null) ...[
             const SizedBox(height: 12),
             Recuadro(aviso!, tipo: TipoRecuadro.error),
@@ -736,7 +761,7 @@ class MiniaturaFoto extends StatelessWidget {
 }
 
 /// El lugar de una foto que falta, del tamaño de su miniatura y con su número. [sigue]: es la
-/// próxima en llenarse (borde del color de acento). No se toca: las fotos se toman con el botón.
+/// próxima en llenarse (borde del color de acento). No se toca: las fotos se agregan con los botones.
 class CasillaDeFoto extends StatelessWidget {
   const CasillaDeFoto(
     this.numero, {

@@ -188,7 +188,7 @@ class ListaAsignaciones extends ChangeNotifier {
       final bloqueo = bloqueoDeRecogida(servicio);
       if (bloqueo != null) throw ToqueNoValido(bloqueo.mensaje);
     }
-    final minimoFotos = _configuracion?.minimoFotos ?? 0;
+    final minimoFotos = _configuracion?.minimoPara(paso.destino) ?? 0;
     final evento = await sincronizador.registrar(
       servicioId: paso.servicioId,
       destino: paso.destino,

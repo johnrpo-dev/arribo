@@ -8,6 +8,8 @@
 // llega con otro tipo, se lanza FormatException y la respuesta entera se descarta: nunca se
 // escribe en la base una lista a medias.
 
+import 'estados.dart';
+
 class Vehiculo {
   const Vehiculo({this.placa, this.vin, this.numeroBodega, this.marca, this.linea, this.color});
 
@@ -54,21 +56,36 @@ class Grua {
 
 /// La configuración de la empresa que acompaña a la lista.
 class ConfiguracionApp {
-  const ConfiguracionApp({required this.minimoFotos, required this.momentoPlacaVin});
+  const ConfiguracionApp({
+    required this.minimoFotos,
+    this.minimoFotosEntrega = 0,
+    required this.momentoPlacaVin,
+  });
 
-  /// Fotos que exigen Recogido y Entregado (1a-13).
+  /// Fotos que exige Recogido (1a-13).
   final int minimoFotos;
+
+  /// Fotos que exige Entregado; 0: son opcionales. Revisión 1.7 de la API: si no llega (o quedó
+  /// guardada por una versión anterior de la app), son opcionales.
+  final int minimoFotosEntrega;
+
+  /// Las que exige el paso [destino].
+  int minimoPara(String destino) => destino == Estado.entregado ? minimoFotosEntrega : minimoFotos;
 
   /// `asignar` o `recoger`.
   final String momentoPlacaVin;
 
   factory ConfiguracionApp.desdeJson(Map<String, Object?> json) => ConfiguracionApp(
     minimoFotos: _entero(json, 'minimo_fotos'),
+    minimoFotosEntrega: json['minimo_fotos_entrega'] == null
+        ? 0
+        : _entero(json, 'minimo_fotos_entrega'),
     momentoPlacaVin: _texto(json, 'momento_placa_vin'),
   );
 
   Map<String, Object?> aJson() => {
     'minimo_fotos': minimoFotos,
+    'minimo_fotos_entrega': minimoFotosEntrega,
     'momento_placa_vin': momentoPlacaVin,
   };
 }

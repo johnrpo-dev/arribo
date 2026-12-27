@@ -161,8 +161,8 @@ class AlmacenFotos {
     );
   }
 
-  /// Se va a abrir la cámara desde este paso. Si Android mata la app mientras está abierta, la
-  /// foto se le entrega a este paso al volver ([entregarFotoPerdida]).
+  /// Se va a abrir la cámara o la galería desde este paso. Si Android mata la app mientras está
+  /// abierta, las fotos se le entregan a este paso al volver ([entregarFotosPerdidas]).
   Future<void> camaraAbierta(PasoEnCurso paso, {required DateTime hora}) => base.db.update(
     'pasos_en_curso',
     {'camara_abierta_en': hora.toUtc().toIso8601String()},
@@ -170,7 +170,7 @@ class AlmacenFotos {
     whereArgs: [paso.eventoId],
   );
 
-  /// La cámara se cerró sin foto (el conductor canceló).
+  /// La cámara o la galería se cerró sin foto (el conductor canceló).
   Future<void> camaraCerrada(PasoEnCurso paso) => base.db.update(
     'pasos_en_curso',
     {'camara_abierta_en': null},
@@ -178,7 +178,7 @@ class AlmacenFotos {
     whereArgs: [paso.eventoId],
   );
 
-  /// Agrega al paso la foto que la cámara dejó, ya comprimida, en [rutaTemporal]: comprueba que
+  /// Agrega al paso la foto que la cámara o la galería dejó, ya comprimida, en [rutaTemporal]: comprueba que
   /// sea un JPEG bajo el tope del servidor, le da su UUID y la mueve a la carpeta de fotos. Lanza
   /// [FotoNoValida] (y borra el archivo temporal) si no sirve.
   Future<FotoLocal> agregarFoto(
@@ -249,19 +249,24 @@ class AlmacenFotos {
     if (quitadas > 0) _borrar(File(foto.ruta));
   }
 
-  /// La cámara entregó en [ruta] una foto que nadie esperaba: Android mató la app con la cámara
-  /// abierta y la foto llegó al volver. Se agrega al paso desde el que se abrió la cámara. Con
-  /// [ruta] en null no había foto perdida: solo se olvida que la cámara estaba abierta.
-  Future<FotoLocal?> entregarFotoPerdida(String? ruta, {required DateTime hora}) async {
+  /// Llegaron en [rutas] fotos que nadie esperaba: Android mató la app con la cámara o la galería
+  /// abierta y las fotos llegaron al volver. Se agregan al paso desde el que se abrió. Sin rutas no
+  /// había fotos perdidas: solo se olvida que estaba abierta. Devuelve las que quedaron agregadas.
+  Future<List<FotoLocal>> entregarFotosPerdidas(
+    List<String> rutas, {
+    required DateTime hora,
+  }) async {
     final filas = await base.db.query(
       'pasos_en_curso',
       where: 'camara_abierta_en IS NOT NULL',
       orderBy: 'camara_abierta_en DESC',
     );
     if (filas.isEmpty) {
-      // Nadie la espera: no se sabe de qué paso es.
-      if (ruta != null) _borrar(File(ruta));
-      return null;
+      // Nadie las espera: no se sabe de qué paso son.
+      for (final ruta in rutas) {
+        _borrar(File(ruta));
+      }
+      return const [];
     }
     final fila = filas.first;
     final paso = PasoEnCurso(
@@ -270,16 +275,19 @@ class AlmacenFotos {
       destino: fila['destino']! as String,
       eventoId: fila['evento_id']! as String,
     );
-    if (ruta == null) {
+    if (rutas.isEmpty) {
       await base.db.update('pasos_en_curso', {'camara_abierta_en': null});
-      return null;
+      return const [];
     }
-    try {
-      return await agregarFoto(paso, ruta, hora: hora);
-    } on FotoNoValida {
-      await camaraCerrada(paso);
-      return null;
+    final agregadas = <FotoLocal>[];
+    for (final ruta in rutas) {
+      try {
+        agregadas.add(await agregarFoto(paso, ruta, hora: hora));
+      } on FotoNoValida {
+        await camaraCerrada(paso);
+      }
     }
+    return agregadas;
   }
 
   /// Parte de la transacción que guarda el evento de un Recogido o un Entregado (ver
@@ -429,7 +437,7 @@ class AlmacenFotos {
 
   void _comprobar(File archivo) {
     if (!archivo.existsSync()) {
-      throw const FotoNoValida('La cámara no dejó la foto. Tómela de nuevo.');
+      throw const FotoNoValida('No se encontró la foto. Tome o elija otra.');
     }
     final tamano = archivo.lengthSync();
     final lector = archivo.openSync();
@@ -441,11 +449,11 @@ class AlmacenFotos {
     }
     if (!esJpeg(cabecera)) {
       _borrar(archivo);
-      throw const FotoNoValida('La foto no quedó guardada como JPEG. Tómela de nuevo.');
+      throw const FotoNoValida('Esa imagen no es una foto JPEG. Tome o elija otra.');
     }
     if (excedeElTamano(tamano)) {
       _borrar(archivo);
-      throw const FotoNoValida('La foto pesa demasiado para enviarla. Tómela de nuevo.');
+      throw const FotoNoValida('La foto pesa demasiado para enviarla. Tome o elija otra.');
     }
   }
 
