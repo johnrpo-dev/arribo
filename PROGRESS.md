@@ -2179,3 +2179,9 @@ Ninguno todavía.
 - Decidido: la app no comprueba que la foto tenga marca de agua ni cuándo se tomó.
 - El celular necesita la versión nueva de la app; la anterior sigue exigiendo fotos al entregar.
 - Cómo probar: marcar un Recogido con 4 fotos de la galería y un Entregado sin fotos; ver las fotos en el panel.
+
+### Nombre de quien entrega y de quien recibe, opcional (27 de diciembre de 2026) · Pedido por el dueño
+- Hecho: la app ya no exige el nombre al recoger ni al entregar; el campo dice «(opcional)». Si se escribe,
+  queda en el evento como antes. Al entregar siguen los botones de fotos, sin obligar. No cambió el servidor.
+- Pendiente de decidir: cómo cambiar un vehículo que no está listo en el concesionario (`QUESTIONS.md`).
+- Cómo probar: marcar Entregado sin fotos ni nombre; repetir con dos fotos y verlas en el panel.

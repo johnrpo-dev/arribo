@@ -1,5 +1,5 @@
 // La pantalla de un Recogido o de un Entregado: las fotos de evidencia y el nombre de quien entrega
-// o recibe el vehículo. Solo con el mínimo de fotos y el nombre se guarda el evento. En un Recogido
+// o recibe el vehículo (opcional). Solo con el mínimo de fotos se guarda el evento. En un Recogido
 // de un vehículo sin placa ni VIN (o un desvare sin placa), con la configuración "placa/VIN al
 // recoger", el conductor además los digita (1a-13b) y viajan en el evento.
 //
@@ -307,7 +307,6 @@ class _PantallaPasoState extends State<PantallaPaso> {
         destino: paso.destino,
         fotos: paso.fotos.length,
         minimoFotos: minimoFotos,
-        nombreQuien: nombre,
       ),
     ];
     if (faltantes.isNotEmpty) {
@@ -344,8 +343,8 @@ class _PantallaPasoState extends State<PantallaPaso> {
         final servicio = widget.lista.cargada ? widget.lista.servicio(widget.servicioId) : null;
         final enCurso = _paso;
         final minimoFotos = widget.lista.configuracion?.minimoPara(widget.destino) ?? 0;
-        // Mientras falten fotos manda "Elegir de la galería" (lleno); con todas, "Marcar …". Los otros quedan con
-        // borde, pero siempre responde: "Marcar …" dice qué falta.
+        // Mientras falten fotos manda "Elegir de la galería" (lleno); con todas, "Marcar …". Los
+        // otros quedan con borde, pero siempre responden: "Marcar …" dice qué falta.
         final faltanFotos = (enCurso?.fotos.length ?? 0) < minimoFotos;
         final alMarcar = _ocupado ? null : () => _marcar(minimoFotos);
         final textoDeMarcar = Text('Marcar $paso', textAlign: TextAlign.center);

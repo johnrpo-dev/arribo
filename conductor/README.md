@@ -219,7 +219,7 @@ guardada donde le faltaba, hasta que la lista se vuelva a pedir. Lo que el servi
 recibe (Entregado). Todo queda en la base a medida que avanza: el paso se crea al abrirla, con el
 UUID que llevará el evento; cada foto es una fila en borrador atada a ese UUID; el nombre se guarda
 en cada cambio. Al tocar "Marcar…", en una sola transacción (`ColaEventos.encolar` con
-`AlmacenFotos.confirmar`): se comprueban el mínimo de fotos de ese paso (el de Entregado es 0 por defecto) y el nombre, se
+`AlmacenFotos.confirmar`): se comprueba el mínimo de fotos de ese paso (el de Entregado es 0; el nombre es opcional), se
 guarda el evento, sus fotos dejan de ser borrador y el paso se borra. Si falta algo, no se guarda
 nada y la pantalla dice qué falta.
 

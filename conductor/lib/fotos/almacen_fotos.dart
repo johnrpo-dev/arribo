@@ -8,8 +8,8 @@
 // - La pantalla de Recogido o Entregado se guarda a medida que avanza (`pasos_en_curso` y las
 //   fotos en borrador): si Android mata la app al abrir la cámara, al volver todo está aquí.
 // - Al marcar el paso, en la misma transacción que guarda el evento, sus fotos entran a la cola
-//   (dejan de ser borrador) y el paso se borra. Sin el mínimo de fotos o sin el nombre de quien
-//   entrega o recibe, el evento no se guarda.
+//   (dejan de ser borrador) y el paso se borra. Sin el mínimo de fotos el evento no se guarda; el
+//   nombre de quien entrega o recibe es opcional.
 // - Una foto se sube después de que su evento tuvo respuesta definitiva, solo con el token de
 //   quien la tomó, y su archivo se borra solo después de confirmada la subida.
 //
@@ -317,7 +317,6 @@ class AlmacenFotos {
       destino: evento.destino,
       fotos: fotos,
       minimoFotos: minimoFotos,
-      nombreQuien: evento.nombreQuien,
     );
     if (faltantes.isNotEmpty) throw ToqueNoValido(faltantes.join(' '));
     await txn.update(

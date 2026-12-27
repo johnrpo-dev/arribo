@@ -30,85 +30,35 @@ Servicio servicio(
 );
 
 void main() {
-  group('mínimo de fotos y nombre', () {
+  group('mínimo de fotos', () {
     test('con menos fotos que el mínimo dice cuántas faltan', () {
-      final faltantes = faltantesDelPaso(
-        destino: 'recogido',
-        fotos: 3,
-        minimoFotos: 4,
-        nombreQuien: 'Carlos Pérez',
-      );
-
-      expect(faltantes, ['Falta 1 foto: lleva 3 de 4.']);
+      expect(faltantesDelPaso(destino: 'recogido', fotos: 3, minimoFotos: 4), [
+        'Falta 1 foto: lleva 3 de 4.',
+      ]);
     });
 
     test('sin ninguna foto dice que faltan todas', () {
-      final faltantes = faltantesDelPaso(
-        destino: 'entregado',
-        fotos: 0,
-        minimoFotos: 4,
-        nombreQuien: 'Carlos Pérez',
-      );
-
-      expect(faltantes, ['Faltan 4 fotos: lleva 0 de 4.']);
+      expect(faltantesDelPaso(destino: 'entregado', fotos: 0, minimoFotos: 4), [
+        'Faltan 4 fotos: lleva 0 de 4.',
+      ]);
     });
 
-    test('Recogido exige el nombre de quien entrega el vehículo', () {
-      final faltantes = faltantesDelPaso(
-        destino: 'recogido',
-        fotos: 4,
-        minimoFotos: 4,
-        nombreQuien: '   ',
-      );
-
-      expect(faltantes, ['Escriba el nombre de quien entrega el vehículo para marcar Recogido.']);
-    });
-
-    test('Entregado exige el nombre de quien recibe el vehículo', () {
-      final faltantes = faltantesDelPaso(
-        destino: 'entregado',
-        fotos: 4,
-        minimoFotos: 4,
-        nombreQuien: null,
-      );
-
-      expect(faltantes, ['Escriba el nombre de quien recibe el vehículo para marcar Entregado.']);
-    });
-
-    test('con el mínimo de fotos y el nombre no falta nada', () {
+    test('con el mínimo de fotos no falta nada: el nombre es opcional', () {
       for (final destino in ['recogido', 'entregado']) {
-        expect(
-          faltantesDelPaso(destino: destino, fotos: 4, minimoFotos: 4, nombreQuien: 'Ana'),
-          isEmpty,
-        );
-        expect(
-          faltantesDelPaso(destino: destino, fotos: 6, minimoFotos: 4, nombreQuien: 'Ana'),
-          isEmpty,
-        );
+        expect(faltantesDelPaso(destino: destino, fotos: 4, minimoFotos: 4), isEmpty);
+        expect(faltantesDelPaso(destino: destino, fotos: 6, minimoFotos: 4), isEmpty);
       }
     });
 
-    test('el mínimo es el de la configuración: con mínimo 0 solo se exige el nombre', () {
-      expect(
-        faltantesDelPaso(destino: 'recogido', fotos: 0, minimoFotos: 0, nombreQuien: 'Ana'),
-        isEmpty,
-      );
-      expect(
-        faltantesDelPaso(destino: 'recogido', fotos: 0, minimoFotos: 0, nombreQuien: ''),
-        hasLength(1),
-      );
+    test('el mínimo es el de la configuración: con mínimo 0 no se exige nada', () {
+      for (final destino in ['recogido', 'entregado']) {
+        expect(faltantesDelPaso(destino: destino, fotos: 0, minimoFotos: 0), isEmpty);
+      }
     });
 
-    test('si faltan fotos y nombre, dice las dos cosas', () {
-      final faltantes = faltantesDelPaso(
-        destino: 'recogido',
-        fotos: 1,
-        minimoFotos: 4,
-        nombreQuien: '',
-      );
-
-      expect(faltantes, hasLength(2));
-      expect(faltantes.first, 'Faltan 3 fotos: lleva 1 de 4.');
+    test('la etiqueta del nombre dice que es opcional', () {
+      expect(etiquetaDeQuien('recogido'), 'Nombre de quien entrega (opcional)');
+      expect(etiquetaDeQuien('entregado'), 'Nombre de quien recibe (opcional)');
     });
   });
 

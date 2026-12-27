@@ -8,10 +8,10 @@
 //   pantalla del Recogido y viaja en el evento (1a-13b); con "al asignar" no se pide: logística
 //   ya debió registrarla y, si falta, el Recogido se bloquea.
 // - Recogido y Entregado: el mínimo de fotos que la empresa exige en cada uno (0: son opcionales,
-//   como viene de fábrica en Entregado) y el nombre de quien entrega o recibe el vehículo. Esta regla es de la app: el servidor guarda el evento con
-//   las fotos y el nombre que lleguen.
+//   como viene de fábrica en Entregado). El nombre de quien entrega o recibe el vehículo es
+//   opcional en los dos. Esta regla es de la app: el servidor guarda el evento con las fotos y el
+//   nombre que lleguen.
 
-import '../formato.dart';
 import 'capacidad.dart';
 import 'estados.dart';
 import 'identificacion.dart';
@@ -172,10 +172,10 @@ String _nombreDe(Servicio servicio) =>
     (servicio.vehiculo.numeroBodega == null ? null : 'bodega ${servicio.vehiculo.numeroBodega}') ??
     'servicio N.º ${servicio.id}';
 
-/// "Nombre de quien entrega el vehículo" (Recogido) o "…de quien recibe…" (Entregado).
+/// "Nombre de quien entrega (opcional)" en Recogido; "…de quien recibe…" en Entregado.
 String etiquetaDeQuien(String destino) => destino == Estado.recogido
-    ? 'Nombre de quien entrega el vehículo'
-    : 'Nombre de quien recibe el vehículo';
+    ? 'Nombre de quien entrega (opcional)'
+    : 'Nombre de quien recibe (opcional)';
 
 /// Lo que le falta a un Recogido o a un Entregado para poder marcarse, en frases para el conductor.
 /// Vacía si no le falta nada.
@@ -183,7 +183,6 @@ List<String> faltantesDelPaso({
   required String destino,
   required int fotos,
   required int minimoFotos,
-  required String? nombreQuien,
 }) {
   assert(destino == Estado.recogido || destino == Estado.entregado);
   final faltan = minimoFotos - fotos;
@@ -192,7 +191,5 @@ List<String> faltantesDelPaso({
       'Falta 1 foto: lleva $fotos de $minimoFotos.'
     else if (faltan > 1)
       'Faltan $faltan fotos: lleva $fotos de $minimoFotos.',
-    if ((nombreQuien ?? '').trim().isEmpty)
-      'Escriba el ${etiquetaDeQuien(destino).toLowerCase()} para marcar ${nombreEstado(destino)}.',
   ];
 }
