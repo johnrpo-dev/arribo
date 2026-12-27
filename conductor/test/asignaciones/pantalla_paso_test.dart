@@ -64,6 +64,9 @@ void main() {
   late CamaraFalsa camara;
   var conSenal = false;
   var minimoFotos = 4;
+
+  /// El de Entregado; 0: opcionales, como viene de fábrica.
+  var minimoFotosEntrega = 0;
   var capacidad = 1;
   var tipo = 'traslado';
   var sinIdentificar = <int>{};
@@ -119,7 +122,11 @@ void main() {
               if (const {'asignado', 'en_camino', 'recogido', 'novedad'}.contains(estado))
                 servicioDe(id, estado),
           ]),
-          'configuracion': {'minimo_fotos': minimoFotos, 'momento_placa_vin': momento},
+          'configuracion': {
+            'minimo_fotos': minimoFotos,
+            'minimo_fotos_entrega': minimoFotosEntrega,
+            'momento_placa_vin': momento,
+          },
         },
         cabeceras: {'etag': '"${eventos.estados}"'},
       ),
@@ -136,7 +143,11 @@ void main() {
         for (final MapEntry(key: id, value: estado) in estados.entries)
           Servicio.desdeJson(servicioDe(id, estado)),
       ],
-      configuracion: ConfiguracionApp(minimoFotos: minimoFotos, momentoPlacaVin: momento),
+      configuracion: ConfiguracionApp(
+        minimoFotos: minimoFotos,
+        minimoFotosEntrega: minimoFotosEntrega,
+        momentoPlacaVin: momento,
+      ),
       etag: '"e1"',
       hora: ahora.subtract(const Duration(minutes: 30)),
     );
@@ -179,6 +190,7 @@ void main() {
   setUp(() async {
     conSenal = false;
     minimoFotos = 4;
+    minimoFotosEntrega = 0;
     capacidad = 1;
     tipo = 'traslado';
     sinIdentificar = {};
@@ -320,7 +332,22 @@ void main() {
       expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
     });
 
-    testWidgets('Entregado exige las fotos y el nombre de quien recibe', (tester) async {
+    testWidgets('al entregar las fotos son opcionales: basta el nombre de quien recibe', (
+      tester,
+    ) async {
+      await guardar({41: 'recogido'});
+      await abrirPaso(tester, paso: 'Entregado');
+      expect(find.text('Lleva 0 fotos. No son obligatorias.'), findsOneWidget);
+
+      await escribirNombre(tester, 'Marta Díaz');
+      await marcar(tester);
+
+      expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'entregado');
+      expect(await tabla(tester, 'fotos_pendientes'), isEmpty);
+    });
+
+    testWidgets('si la empresa las exige, Entregado pide las fotos y el nombre', (tester) async {
+      minimoFotosEntrega = 4;
       await guardar({41: 'recogido'});
       await abrirPaso(tester, paso: 'Entregado');
       expect(find.text('Nombre de quien recibe el vehículo'), findsOneWidget);
@@ -394,31 +421,32 @@ void main() {
   });
 
   group('el botón que manda', () {
+    final elegir = find.byKey(const Key('elegir-fotos'));
     final tomar = find.byKey(const Key('tomar-foto'));
     final confirmar = find.byKey(const Key('confirmar'));
 
-    testWidgets('mientras falten fotos es "Tomar foto"; con todas, "Marcar Recogido"', (
+    testWidgets('mientras falten fotos es la galería; con todas, "Marcar Recogido"', (
       tester,
     ) async {
       await abrirPaso(tester);
       await tomarFotos(tester, 3);
-      expect(tester.widget(tomar), isA<FilledButton>());
+      expect(tester.widget(elegir), isA<FilledButton>());
       expect(tester.widget(confirmar), isA<OutlinedButton>());
 
       await tomarFotos(tester, 1);
-      expect(tester.widget(tomar), isA<OutlinedButton>());
+      expect(tester.widget(elegir), isA<OutlinedButton>());
       expect(tester.widget(confirmar), isA<FilledButton>());
 
-      // Al quitar una, vuelve a mandar la cámara.
+      // Al quitar una, vuelve a mandar la galería.
       await tocar(tester, find.byType(MiniaturaFoto).first);
       await tocar(tester, find.text('Quitar foto'));
-      expect(tester.widget(tomar), isA<FilledButton>());
+      expect(tester.widget(elegir), isA<FilledButton>());
       expect(tester.widget(confirmar), isA<OutlinedButton>());
     });
 
-    testWidgets('los dos miden 64 dp o más y siempre se pueden tocar', (tester) async {
+    testWidgets('los tres miden 64 dp o más y siempre se pueden tocar', (tester) async {
       await abrirPaso(tester);
-      for (final boton in [tomar, confirmar]) {
+      for (final boton in [elegir, tomar, confirmar]) {
         expect(tester.getSize(boton).height, greaterThanOrEqualTo(64));
         expect(tester.widget<ButtonStyleButton>(boton).enabled, isTrue);
       }
@@ -458,6 +486,53 @@ void main() {
     semantica.dispose();
   });
 
+  group('la galería', () {
+    final elegir = find.byKey(const Key('elegir-fotos'));
+
+    testWidgets('las fotos elegidas se agregan todas y sirven para marcar Recogido', (
+      tester,
+    ) async {
+      await abrirPaso(tester);
+      camara.galeria = [for (var i = 0; i < 4; i++) camara.dejarFoto()];
+
+      await tocar(tester, elegir);
+
+      expect(find.text('Lleva 4 fotos. El mínimo es 4.'), findsOneWidget);
+      await escribirNombre(tester, 'Carlos Pérez');
+      await marcar(tester);
+      expect((await tabla(tester, 'eventos_pendientes')).single['destino'], 'recogido');
+      expect(await tabla(tester, 'fotos_pendientes'), hasLength(4));
+    });
+
+    testWidgets('se pueden mezclar con las de la cámara', (tester) async {
+      await abrirPaso(tester);
+      await tomarFotos(tester, 1);
+      camara.galeria = [camara.dejarFoto(), camara.dejarFoto()];
+      await tocar(tester, elegir);
+      expect(find.text('Lleva 3 de 4 fotos.'), findsOneWidget);
+    });
+
+    testWidgets('la que no sirve se dice y las demás quedan', (tester) async {
+      await abrirPaso(tester);
+      final buena = camara.dejarFoto();
+      camara.contenido = [137, 80, 78, 71, 13, 10, 26, 10];
+      camara.galeria = [camara.dejarFoto(), buena];
+
+      await tocar(tester, elegir);
+
+      expect(find.text('Lleva 1 de 4 fotos.'), findsOneWidget);
+      expect(find.text('Esa imagen no es una foto JPEG. Tome o elija otra.'), findsOneWidget);
+    });
+
+    testWidgets('salir sin elegir no cambia nada y se puede volver a abrir', (tester) async {
+      await abrirPaso(tester);
+      await tocar(tester, elegir);
+      expect(find.text('Lleva 0 de 4 fotos.'), findsOneWidget);
+      expect((await tabla(tester, 'pasos_en_curso')).single['camara_abierta_en'], isNull);
+      expect(tester.widget<ButtonStyleButton>(elegir).enabled, isTrue);
+    });
+  });
+
   group('la cámara', () {
     testWidgets('si el conductor cancela la cámara no se agrega ninguna foto', (tester) async {
       await abrirPaso(tester);
@@ -492,7 +567,7 @@ void main() {
 
       await tomarFotos(tester, 1);
 
-      expect(find.text('La foto no quedó guardada como JPEG. Tómela de nuevo.'), findsOneWidget);
+      expect(find.text('Esa imagen no es una foto JPEG. Tome o elija otra.'), findsOneWidget);
       expect(find.text('Lleva 0 de 4 fotos.'), findsOneWidget);
     });
 
@@ -927,7 +1002,7 @@ void main() {
 
       await matarYReabrir(tester);
       // El conductor tomó la foto y volvió: el celular la tiene guardada para la app.
-      camara.perdida = camara.dejarFoto();
+      camara.perdidas = [camara.dejarFoto()];
       await abrirPaso(tester);
 
       expect(find.text('Lleva 2 de 4 fotos.'), findsOneWidget);

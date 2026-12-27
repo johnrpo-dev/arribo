@@ -79,10 +79,16 @@ class Configuracion(models.Model):
 
     # Fotos
     minimo_fotos = models.PositiveSmallIntegerField(
-        "mínimo de fotos en Recogido y Entregado",
+        "mínimo de fotos al recoger",
         default=4,
         validators=[MinValueValidator(0), MaxValueValidator(MAXIMO_FOTOS)],
-        help_text=f"De 0 a {MAXIMO_FOTOS} fotos en cada estado.",
+        help_text=f"De 0 a {MAXIMO_FOTOS}. Con 0 son opcionales.",
+    )
+    minimo_fotos_entrega = models.PositiveSmallIntegerField(
+        "mínimo de fotos al entregar",
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(MAXIMO_FOTOS)],
+        help_text=f"De 0 a {MAXIMO_FOTOS}. Con 0 son opcionales.",
     )
 
     # Roles que ven valores. El administrador siempre los ve; el conductor nunca (no es opción).
@@ -169,6 +175,11 @@ class Configuracion(models.Model):
             models.CheckConstraint(
                 condition=Q(minimo_fotos__gte=0, minimo_fotos__lte=MAXIMO_FOTOS),
                 name="configuracion_minimo_fotos_en_rango",
+                violation_error_message=f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
+            ),
+            models.CheckConstraint(
+                condition=Q(minimo_fotos_entrega__gte=0, minimo_fotos_entrega__lte=MAXIMO_FOTOS),
+                name="configuracion_minimo_fotos_entrega_en_rango",
                 violation_error_message=f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
             ),
             models.CheckConstraint(

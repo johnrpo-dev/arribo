@@ -22,6 +22,9 @@ UMBRALES = (
 TAMANO_MAXIMO_LOGO = 5 * 1024 * 1024  # bytes
 EXTENSION_DE_LOGO = {"png": "png", "jpeg": "jpg"}
 
+# Al recoger y al entregar se piden por separado: la entrega puede dejarse opcional.
+MINIMOS_DE_FOTOS = ("minimo_fotos", "minimo_fotos_entrega")
+
 
 class HoraInput(forms.TimeInput):
     input_type = "time"
@@ -41,7 +44,7 @@ class FormularioConfiguracion(forms.ModelForm):
         model = Configuracion
         fields = (
             "momento_placa_vin",
-            "minimo_fotos",
+            *MINIMOS_DE_FOTOS,
             "ven_valores_logistica",
             "ven_valores_facturacion",
             "retencion_fotos",
@@ -68,7 +71,10 @@ class FormularioConfiguracion(forms.ModelForm):
             "momento_placa_vin": forms.RadioSelect,
             "retencion_fotos": forms.RadioSelect,
             "documento_cobro": forms.RadioSelect,
-            "minimo_fotos": forms.NumberInput(attrs={"min": 0, "max": MAXIMO_FOTOS}),
+            **{
+                nombre: forms.NumberInput(attrs={"min": 0, "max": MAXIMO_FOTOS})
+                for nombre in MINIMOS_DE_FOTOS
+            },
             **{nombre: forms.NumberInput(attrs={"min": 1}) for nombre in UMBRALES},
             "nocturno_inicio": HoraInput,
             "empresa_logo": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg"}),
@@ -87,9 +93,12 @@ class FormularioConfiguracion(forms.ModelForm):
                 "contradiction": "Elija un logo nuevo o quite el actual, no las dos cosas.",
                 "empty": "El archivo está vacío.",
             },
-            "minimo_fotos": {
-                "min_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
-                "max_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
+            **{
+                nombre: {
+                    "min_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
+                    "max_value": f"El mínimo de fotos va de 0 a {MAXIMO_FOTOS}.",
+                }
+                for nombre in MINIMOS_DE_FOTOS
             },
             **{nombre: {"min_value": "Escriba un número mayor que cero."} for nombre in UMBRALES},
             "porcentaje_iva": {

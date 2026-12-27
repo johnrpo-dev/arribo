@@ -7,8 +7,8 @@
 //   configuración "placa/VIN al recoger", si al vehículo le falta, el conductor la digita en la
 //   pantalla del Recogido y viaja en el evento (1a-13b); con "al asignar" no se pide: logística
 //   ya debió registrarla y, si falta, el Recogido se bloquea.
-// - Recogido y Entregado: el mínimo de fotos de la configuración de la empresa y el nombre de
-//   quien entrega o recibe el vehículo. Esta regla es de la app: el servidor guarda el evento con
+// - Recogido y Entregado: el mínimo de fotos que la empresa exige en cada uno (0: son opcionales,
+//   como viene de fábrica en Entregado) y el nombre de quien entrega o recibe el vehículo. Esta regla es de la app: el servidor guarda el evento con
 //   las fotos y el nombre que lleguen.
 
 import '../formato.dart';

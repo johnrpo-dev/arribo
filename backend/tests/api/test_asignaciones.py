@@ -68,7 +68,11 @@ def test_sin_servicios_la_lista_viene_vacia_con_version_y_configuracion(sesion):
     assert respuesta.status_code == 200
     assert respuesta.json() == {
         "version": 1,
-        "configuracion": {"minimo_fotos": 4, "momento_placa_vin": "recoger"},
+        "configuracion": {
+            "minimo_fotos": 4,
+            "minimo_fotos_entrega": 0,
+            "momento_placa_vin": "recoger",
+        },
         "servicios": [],
     }
 
@@ -244,11 +248,13 @@ def test_la_grua_es_la_guardada_en_el_servicio_aunque_el_conductor_cambie_de_gru
 def test_la_lista_trae_la_configuracion_vigente(sesion):
     configuracion = configuracion_vigente()
     configuracion.minimo_fotos = 6
+    configuracion.minimo_fotos_entrega = 2
     configuracion.momento_placa_vin = "asignar"
     configuracion.save()
 
     assert sesion.get(URL).json()["configuracion"] == {
         "minimo_fotos": 6,
+        "minimo_fotos_entrega": 2,
         "momento_placa_vin": "asignar",
     }
 

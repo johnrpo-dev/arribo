@@ -6,6 +6,7 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 
+from configuracion.models import configuracion_vigente
 from nucleo.estados import Estado
 from solicitudes import operaciones
 from solicitudes.fotos import fotos_de
@@ -131,6 +132,9 @@ def test_si_el_archivo_no_esta_en_disco_responde_no_encontrada(
 def test_un_entregado_de_la_app_sin_foto_queda_senalado(
     client, logistica, crear_servicio, evento_app
 ):
+    configuracion = configuracion_vigente()
+    configuracion.minimo_fotos_entrega = 1  # esta empresa sí las exige
+    configuracion.save()
     servicio = crear_servicio(E.EN_CAMINO)
     subir(tocar(evento_app, servicio, E.RECOGIDO, 1), "recogida")
     tocar(evento_app, servicio, E.ENTREGADO, 2)
@@ -140,6 +144,14 @@ def test_un_entregado_de_la_app_sin_foto_queda_senalado(
     html = client.get(f"/solicitudes/{servicio.solicitud_id}/").content.decode()
     assert "Sin foto de entrega" in html
     assert "Sin foto de recogida" not in html
+
+
+def test_por_defecto_entregar_sin_fotos_no_se_senala_y_recoger_si(crear_servicio, evento_app):
+    servicio = crear_servicio(E.EN_CAMINO)
+    tocar(evento_app, servicio, E.RECOGIDO, 1)
+    tocar(evento_app, servicio, E.ENTREGADO, 2)
+    [grupo] = fotos_de([servicio])
+    assert [f.tipo for f in grupo.sin_foto] == ["recogida"]
 
 
 def test_un_cambio_hecho_desde_el_panel_no_pide_foto(crear_servicio, usuario):

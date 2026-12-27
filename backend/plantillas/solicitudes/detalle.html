@@ -214,7 +214,7 @@
 {% if servicios %}
 <section class="bloque" aria-labelledby="t-fotos">
   <h2 class="titulo-seccion" id="t-fotos">Fotos</h2>
-  <p class="ayuda">Las que tomó el conductor en la app al recoger y al entregar. Toque una foto para verla en grande.</p>
+  <p class="ayuda">Las que agregó el conductor en la app al recoger y al entregar. Toque una foto para verla en grande.</p>
   {% for grupo in fotos %}
   {% if grupo.fotos or grupo.sin_foto %}
   <div class="fotos-servicio{% if grupo.servicio.regreso_de_id %} fotos-servicio--regreso{% endif %}">

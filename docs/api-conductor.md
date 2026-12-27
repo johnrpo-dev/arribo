@@ -19,6 +19,7 @@ Revisiones (cambios compatibles: no cambian `"version": 1` ni la ruta `/api/v1/`
 | 1.4 | Número de bodega | `vehiculo` trae `numero_bodega`. El vehículo queda identificado con placa, VIN o número de bodega (al menos uno); un desvare sigue exigiendo la placa. El conductor no lo digita: solo lo ve |
 | 1.5 | Servicios iniciados | Cada resultado de evento trae `inicio_excedido`: un `en_camino` aplicado aunque el conductor ya tenía tantos servicios iniciados sin finalizar como puestos tiene la grúa (ver "Respuesta" de los eventos). La app bloquea antes ese En camino |
 | 1.6 | Página de descarga | `GET /api/v1/app/` dice qué versión de la app está publicada, para que la instalada avise si hay una más nueva (ver "Versión publicada de la app") |
+| 1.7 | Fotos de galería | `configuracion` trae `minimo_fotos_entrega`: el mínimo de Entregado va aparte del de Recogido y por defecto es 0 (opcionales). Una app anterior lo ignora y sigue pidiendo `minimo_fotos` en los dos |
 
 ## Reglas generales
 
@@ -192,7 +193,7 @@ Respuesta 200:
 ```json
 {
   "version": 1,
-  "configuracion": {"minimo_fotos": 4, "momento_placa_vin": "recoger"},
+  "configuracion": {"minimo_fotos": 4, "minimo_fotos_entrega": 0, "momento_placa_vin": "recoger"},
   "servicios": [
     {
       "id": 41,
@@ -229,7 +230,8 @@ Respuesta 200:
 
 | Campo | Valores | Uso en la app |
 |---|---|---|
-| `minimo_fotos` | 0 a 20 | Fotos que exigen Recogido y Entregado (1a-13) |
+| `minimo_fotos` | 0 a 20 | Fotos que exige Recogido (1a-13) |
+| `minimo_fotos_entrega` | 0 a 20 | Fotos que exige Entregado. 0: opcionales. Si no llega, la app las toma como opcionales |
 | `momento_placa_vin` | `"asignar"` o `"recoger"` | Desde cuándo se exige placa o VIN. Al recoger se exige siempre; un desvare exige placa |
 
 Cada servicio:
@@ -288,7 +290,7 @@ If-None-Match: "3f2a9c0e5b7d41a8c6e2f0b9d4a7c1e3"
 `GET /api/v1/asignaciones/<id>/` — con `Authorization`. Mismo servicio que en la lista, con su ETag:
 
 ```json
-{"version": 1, "configuracion": {"minimo_fotos": 4, "momento_placa_vin": "recoger"},
+{"version": 1, "configuracion": {"minimo_fotos": 4, "minimo_fotos_entrega": 0, "momento_placa_vin": "recoger"},
  "servicio": {"id": 41, "...": "los mismos campos de la lista"}}
 ```
 
@@ -516,7 +518,8 @@ entera y reintenta después.
 ## Subir una foto
 
 `PUT /api/v1/evidencias/<uuid>/` — con `Authorization`, cuerpo `multipart/form-data` (es la única
-ruta que no recibe JSON). El `<uuid>` lo genera el celular al tomar la foto.
+ruta que no recibe JSON). El `<uuid>` lo genera el celular al agregar la foto (de la
+cámara o de la galería; el servidor no las distingue).
 
 | Campo | Notas |
 |---|---|

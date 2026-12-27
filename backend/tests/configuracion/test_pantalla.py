@@ -18,6 +18,7 @@ def datos_validos(**cambios):
     datos = {
         "momento_placa_vin": "recoger",
         "minimo_fotos": "4",
+        "minimo_fotos_entrega": "0",
         "ven_valores_facturacion": "on",
         "retencion_fotos": "12",
         "alerta_sin_asignar_minutos": "10",
@@ -105,9 +106,16 @@ def test_cambiar_el_minimo_de_fotos_lo_guarda_y_deja_historial(client, admin):
     assert registro.usuario == admin
 
 
+def test_se_puede_exigir_fotos_al_entregar(client, admin):
+    client.post(RUTA, datos_validos(minimo_fotos_entrega="2"))
+    c = configuracion_vigente()
+    assert (c.minimo_fotos, c.minimo_fotos_entrega) == (4, 2)
+
+
+@pytest.mark.parametrize("campo", ["minimo_fotos", "minimo_fotos_entrega"])
 @pytest.mark.parametrize("valor", ["-1", "21"])
-def test_minimo_de_fotos_fuera_de_rango_se_rechaza_junto_al_campo(client, admin, valor):
-    respuesta = client.post(RUTA, datos_validos(minimo_fotos=valor))
+def test_minimo_de_fotos_fuera_de_rango_se_rechaza_junto_al_campo(client, admin, campo, valor):
+    respuesta = client.post(RUTA, datos_validos(**{campo: valor}))
     assert respuesta.status_code == 200
     html = respuesta.content.decode()
     assert "El mínimo de fotos va de 0 a 20." in html

@@ -130,15 +130,20 @@ def test_una_foto_guardada_sin_huella_nunca_es_igual_a_una_que_llega():
 
 
 def test_recogido_y_entregado_desde_la_app_esperan_su_foto():
-    assert foto_esperada(desde_la_app=True, destino=Estado.RECOGIDO) == "recogida"
-    assert foto_esperada(desde_la_app=True, destino=Estado.ENTREGADO) == "entrega"
+    assert foto_esperada(desde_la_app=True, destino=Estado.RECOGIDO, minimo_fotos=4) == "recogida"
+    assert foto_esperada(desde_la_app=True, destino=Estado.ENTREGADO, minimo_fotos=1) == "entrega"
+
+
+@pytest.mark.parametrize("destino", [Estado.RECOGIDO, Estado.ENTREGADO])
+def test_si_las_fotos_son_opcionales_su_falta_no_se_senala(destino):
+    assert foto_esperada(desde_la_app=True, destino=destino, minimo_fotos=0) is None
 
 
 @pytest.mark.parametrize("destino", [Estado.EN_CAMINO, Estado.NOVEDAD, Estado.CANCELADO])
 def test_los_demas_toques_no_esperan_foto(destino):
-    assert foto_esperada(desde_la_app=True, destino=destino) is None
+    assert foto_esperada(desde_la_app=True, destino=destino, minimo_fotos=4) is None
 
 
 @pytest.mark.parametrize("destino", list(Estado))
 def test_un_cambio_desde_el_panel_no_espera_foto(destino):
-    assert foto_esperada(desde_la_app=False, destino=destino) is None
+    assert foto_esperada(desde_la_app=False, destino=destino, minimo_fotos=4) is None

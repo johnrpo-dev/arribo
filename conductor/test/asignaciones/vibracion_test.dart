@@ -287,7 +287,7 @@ void main() {
 
       camara.contenido = [137, 80, 78, 71, 13, 10, 26, 10];
       await tomarFoto(tester);
-      expect(find.text('La foto no quedó guardada como JPEG. Tómela de nuevo.'), findsOneWidget);
+      expect(find.text('Esa imagen no es una foto JPEG. Tome o elija otra.'), findsOneWidget);
       expect(vibraciones, [fuerte, fuerte]);
     });
 
