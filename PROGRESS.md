@@ -2209,3 +2209,11 @@ Ninguno todavía.
 - Para cambiar el tono: el archivo y también el id del canal (Android no deja cambiar el sonido de uno creado);
   el id anterior va a `CANALES_ANTERIORES`. Vigente: `servicios_2`.
 - Cómo probar: con la app cerrada, asignar un servicio desde el panel y oír el aviso.
+
+### Licencia al crear el conductor (27 de diciembre de 2026) · Pedido por el dueño
+- Hecho: «Nuevo conductor» pide cuándo vence la licencia de conducción. Queda registrada como documento del
+  conductor, con los mismos avisos (desde 30 días antes) y el mismo bloqueo si está vencida.
+- Decidido: no es obligatoria; sin la fecha, el conductor sale con la licencia en «Falta» (`QUESTIONS.md`).
+  El número y la foto se agregan en su página. Se pide un vencimiento por cada tipo de documento activo de
+  conductor, porque los tipos son configuración.
+- Cómo probar: Flota y personal, Nuevo conductor, escribir la fecha y ver la licencia en «Documentos».

@@ -106,7 +106,12 @@ def nuevo_conductor(request):
         datos = formulario.cleaned_data
         try:
             conductor = op.crear_conductor(
-                nombre=datos["nombre"], celular=datos["celular"], pin=datos["pin"], grua=datos["grua"]
+                nombre=datos["nombre"],
+                celular=datos["celular"],
+                pin=datos["pin"],
+                grua=datos["grua"],
+                vencimientos=formulario.vencimientos(),
+                por=request.user,
             )
         except ERRORES as error:
             formulario.add_error(None, str(error))
@@ -116,6 +121,7 @@ def nuevo_conductor(request):
                 f"Conductor {conductor} creado. Ya puede entrar a la app con el celular "
                 f"{conductor.celular} y su PIN.",
             )
+            # Vencido se guarda igual, pero su página dice que no recibe servicios nuevos.
             return redirect("conductor_personal", conductor.pk)
     return render(request, "flota/conductor_nuevo.html", {"formulario": formulario})
 

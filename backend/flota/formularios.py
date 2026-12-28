@@ -7,6 +7,9 @@ from django import forms
 from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
+from documentos.consultas import tipos_activos
+from documentos.formularios import FechaInput
+from documentos.models import AplicaA
 from nucleo.identificacion import TelefonoInvalido, normalizar_telefono
 from nucleo.ingreso import LARGO_PIN, PinInvalido, validar_pin_nuevo
 from panel.roles import ADMINISTRADOR, FACTURACION, LOGISTICA, NOMBRES_DE_ROL
@@ -122,6 +125,9 @@ class FormularioDatosConductor(_DatosConductor):
 
 
 class FormularioNuevoConductor(_ConPin, _DatosConductor):
+    """Además de sus datos, el vencimiento de cada documento que se le exige a un conductor: uno por
+    tipo activo (de fábrica, la licencia de conducción), porque los tipos son configuración."""
+
     grua = _CampoGrua(
         label="Grúa",
         queryset=Grua.objects.none(),
@@ -135,6 +141,26 @@ class FormularioNuevoConductor(_ConPin, _DatosConductor):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["grua"].queryset = _opciones_de_grua()
+        self._tipos = {f"vence_{t.pk}": t for t in tipos_activos(AplicaA.CONDUCTOR)}
+        for campo, tipo in self._tipos.items():
+            self.fields[campo] = forms.DateField(
+                label=f"{tipo.nombre}: vence el",
+                required=False,
+                widget=FechaInput,
+                help_text="Sirve hasta este día inclusive. Si no tiene la fecha a la mano, déjela vacía y "
+                "regístrela después en la página del conductor.",
+            )
+
+    def campos_de_documentos(self):
+        return [self[campo] for campo in self._tipos]
+
+    def vencimientos(self) -> dict:
+        """{tipo de documento: fecha} de las fechas que se escribieron."""
+        return {
+            tipo: self.cleaned_data[campo]
+            for campo, tipo in self._tipos.items()
+            if self.cleaned_data.get(campo)
+        }
 
 
 class FormularioPin(_ConPin):

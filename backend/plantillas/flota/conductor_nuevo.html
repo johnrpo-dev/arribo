@@ -13,6 +13,9 @@
     {% include "parciales/campo.html" with campo=formulario.pin %}
     {% include "parciales/campo.html" with campo=formulario.pin_confirmacion %}
   </div>
+  {% for campo in formulario.campos_de_documentos %}
+  {% include "parciales/campo.html" %}
+  {% endfor %}
   {% include "parciales/campo.html" with campo=formulario.grua %}
   <div class="acciones">
     <button type="submit" class="boton boton--principal">Crear conductor</button>
