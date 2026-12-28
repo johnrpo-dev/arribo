@@ -36,9 +36,14 @@ def datos_nuevo(**otros):
         "pin": NUEVO_PIN,
         "pin_confirmacion": NUEVO_PIN,
         "grua": "",
+        f"vence_{_licencia().pk}": "2035-01-01",
     }
     datos.update(otros)
     return datos
+
+
+def _licencia():
+    return TipoDocumento.objects.get(nombre="Licencia de conducción")
 
 
 @pytest.fixture
@@ -110,10 +115,6 @@ def test_si_la_grua_ya_la_tiene_otro_conductor_no_se_crea_nada(client, administr
     assert AsignacionConductorGrua.objects.count() == 1
 
 
-def _licencia():
-    return TipoDocumento.objects.get(nombre="Licencia de conducción")
-
-
 def _con_licencia(vence, **otros):
     return datos_nuevo(**{f"vence_{_licencia().pk}": vence}, **otros)
 
@@ -136,11 +137,16 @@ def test_crear_conductor_con_licencia_la_registra_como_su_documento(client, admi
     assert [e.estado for e in estados_de(conductor)] == [EstadoDocumento.VIGENTE]
 
 
-def test_sin_la_fecha_el_conductor_se_crea_y_la_licencia_sale_como_faltante(client, administrador):
-    client.post(URL_NUEVO, datos_nuevo())
+def test_sin_el_vencimiento_de_la_licencia_no_se_crea_el_conductor(client, administrador):
+    usuarios_antes = Usuario.objects.count()
 
-    conductor = Conductor.objects.get(nombre="Carlos")
-    assert [e.estado for e in estados_de(conductor)] == [EstadoDocumento.FALTA]
+    respuesta = client.post(URL_NUEVO, _con_licencia(""))
+
+    assert respuesta.context["formulario"].errors == {
+        f"vence_{_licencia().pk}": ["Escriba la fecha de vencimiento."]
+    }
+    assert not Conductor.objects.filter(nombre="Carlos").exists()
+    assert Usuario.objects.count() == usuarios_antes
 
 
 def test_con_la_licencia_vencida_se_crea_y_dice_que_no_recibe_servicios(client, administrador):
@@ -167,6 +173,8 @@ def test_si_la_grua_no_se_puede_asignar_tampoco_queda_la_licencia(client, admini
 def test_un_tipo_de_documento_inactivo_no_se_pide_al_crear(client, administrador):
     TipoDocumento.objects.filter(pk=_licencia().pk).update(activo=False)
     assert "vence el" not in client.get(URL_NUEVO).content.decode()
+    client.post(URL_NUEVO, _con_licencia(""))
+    assert Conductor.objects.filter(nombre="Carlos").exists()
 
 
 def test_si_algo_falla_al_final_no_queda_ni_usuario_ni_ficha(monkeypatch, grua3):

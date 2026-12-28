@@ -125,8 +125,8 @@ class FormularioDatosConductor(_DatosConductor):
 
 
 class FormularioNuevoConductor(_ConPin, _DatosConductor):
-    """Además de sus datos, el vencimiento de cada documento que se le exige a un conductor: uno por
-    tipo activo (de fábrica, la licencia de conducción), porque los tipos son configuración."""
+    """Además de sus datos, el vencimiento de cada documento que se le exige a un conductor,
+    obligatorio: uno por tipo activo (de fábrica, la licencia de conducción), porque los tipos son configuración."""
 
     grua = _CampoGrua(
         label="Grúa",
@@ -145,22 +145,17 @@ class FormularioNuevoConductor(_ConPin, _DatosConductor):
         for campo, tipo in self._tipos.items():
             self.fields[campo] = forms.DateField(
                 label=f"{tipo.nombre}: vence el",
-                required=False,
                 widget=FechaInput,
-                help_text="Sirve hasta este día inclusive. Si no tiene la fecha a la mano, déjela vacía y "
-                "regístrela después en la página del conductor.",
+                help_text="Sirve hasta este día inclusive.",
+                error_messages={"required": "Escriba la fecha de vencimiento."},
             )
 
     def campos_de_documentos(self):
         return [self[campo] for campo in self._tipos]
 
     def vencimientos(self) -> dict:
-        """{tipo de documento: fecha} de las fechas que se escribieron."""
-        return {
-            tipo: self.cleaned_data[campo]
-            for campo, tipo in self._tipos.items()
-            if self.cleaned_data.get(campo)
-        }
+        """{tipo de documento: fecha} del formulario ya validado."""
+        return {tipo: self.cleaned_data[campo] for campo, tipo in self._tipos.items()}
 
 
 class FormularioPin(_ConPin):
