@@ -16,7 +16,7 @@ de la demo: todo lo que dependa de él es configurable.
 - **App del conductor:** Flutter, solo Android, instalada por APK directo.
 - **Persistencia:** PostgreSQL en el servidor; SQLite local en el celular.
 - **Fotos:** disco del servidor en la fase 1a; Cloudflare R2 desde la fase 1b.
-- **Push:** Firebase Cloud Messaging al conductor. Alertas a logística y administrador en el panel y por correo.
+- **Push:** Firebase Cloud Messaging al conductor. Suena con el tono propio de Arribo (canal «Servicios» de la app). Alertas a logística y administrador en el panel y por correo.
 - **Hosting:** un VPS con Docker Compose. Una instancia por empresa cliente.
 - **Costo mensual estimado:** COP 40.000–55.000. Costo anual: dominio (COP 50.000–130.000).
 

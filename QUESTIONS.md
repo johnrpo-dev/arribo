@@ -460,7 +460,8 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   de Firebase, que suena y aparece en la barra con el sonido del celular, pero no se despliega encima
   de la pantalla. No hay canal propio ni sonido distinto. Si debe ser emergente o tener un sonido
   propio (por ejemplo, para oírlo en la cabina), la app crea su propio canal de importancia alta.
-  Es una decisión de pantalla.
+  Es una decisión de pantalla. Resuelta por el dueño el 2026-12-27: tono propio de Arribo, en el
+  canal «Servicios» de la app (`ArriboApplication.kt`), que además se despliega encima de la pantalla.
 - **2026-11-15, 1a-14. ¿Qué ícono lleva la notificación en la barra de estado?** Asumido: ninguno
   propio. Android pide un ícono de una sola tinta; sin él usa el de la app, que puede verse como un
   cuadro gris. Hace falta el dibujo (silueta blanca sobre transparente) para ponerlo en
