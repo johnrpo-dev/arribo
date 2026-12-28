@@ -21,7 +21,16 @@ from flota.models import Conductor, Grua
 from nucleo.estados import Estado
 from panel import demo
 from solicitudes import operaciones
-from solicitudes.models import EstadoRegistro, EventoEstado, Servicio, Solicitud, Vehiculo
+from solicitudes.cambio_vehiculo import cambiar_vehiculo
+from solicitudes.models import (
+    CambioVehiculo,
+    EstadoRegistro,
+    EventoEstado,
+    Servicio,
+    Solicitud,
+    Vehiculo,
+)
+from solicitudes.registro import DatosVehiculo
 from tests.conftest import crear_solicitud
 
 pytestmark = pytest.mark.django_db
@@ -109,14 +118,25 @@ def test_borrar_deja_intactos_los_registros_reales(datos_reales):
     assert not demo.hay_demo()
 
 
-def test_borrar_quita_todo_lo_que_cuelga_de_la_demo():
+def test_borrar_quita_todo_lo_que_cuelga_de_la_demo(usuario):
     demo.cargar()
+    sin_asignar = Servicio.objects.filter(
+        estado=Estado.PENDIENTE_ASIGNAR,
+        regreso_de__isnull=True,
+        solicitud__estado_registro=EstadoRegistro.ABIERTA,
+    ).first()
+    cambiar_vehiculo(
+        sin_asignar, DatosVehiculo(placa="NUE001", vin="", referencia_externa="CASO-1"),
+        actor=usuario, motivo="No estaba alistado", anterior="queda_pendiente",
+        vehiculo_visto=sin_asignar.vehiculo_id,
+    )
     usuarios = list(Conductor.objects.filter(es_demo=True).values_list("usuario_id", flat=True))
 
     demo.borrar()
 
     assert not Servicio.objects.exists()
     assert not EventoEstado.objects.exists()
+    assert not CambioVehiculo.objects.exists()
     assert not LineaCobro.objects.exists()
     assert not Alerta.objects.exists()
     assert not Documento.objects.exists()

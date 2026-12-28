@@ -50,6 +50,7 @@ manda sobre lo que hizo físicamente. Un evento que ya no encaja se guarda y abr
 | Solicitud | Solicitante, tipo, origen y destino en texto con pin opcional, fecha, respuesta de regreso, motivo de no concretada |
 | Vehículo | Placa o VIN (cada uno único si existe), número de bodega (no único), marca, línea, color. Se exige al menos uno de los tres |
 | Servicio (vehículo-en-solicitud) | Vehículo, estado, estado previo, conductor y grúa guardados, orden de ronda, referencia externa, enlace a la ida si es regreso |
+| Cambio de vehículo | Servicio, vehículo que no salió, vehículo que salió, motivo, quién y cuándo, servicio que quedó pendiente (si quedó) |
 | Evento de estado | Id del celular (único), secuencia, quién, hora del dispositivo, hora de sincronización, ubicación, resultado |
 | Evidencia | Foto, tipo (recogida, entrega, soporte), evento |
 | Grúa | Capacidad (1 o 2), estado operativo |

@@ -73,6 +73,26 @@ def test_el_aviso_de_asignado_no_vale_si_el_servicio_ya_es_de_otro_o_volvio_a_la
     )
 
 
+@pytest.mark.parametrize(
+    ("de", "estado", "vigente"),
+    [
+        ("1", Estado.EN_CAMINO, True),
+        ("1", Estado.CANCELADO, False),
+        ("2", Estado.ASIGNADO, False),
+        (None, Estado.PENDIENTE_ASIGNAR, False),
+    ],
+)
+def test_el_aviso_de_cambio_vale_mientras_el_servicio_sea_suyo_y_no_haya_terminado(
+    de, estado, vigente
+):
+    assert sigue_vigente(
+        TipoAviso.CAMBIADO,
+        conductor_del_aviso="1",
+        conductor_del_servicio=de,
+        estado_del_servicio=estado,
+    ) is vigente
+
+
 def test_el_aviso_de_retirado_no_vale_si_le_devolvieron_el_servicio():
     assert sigue_vigente(
         TipoAviso.RETIRADO,

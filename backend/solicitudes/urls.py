@@ -45,6 +45,11 @@ urlpatterns = [
         name="resolver_novedad",
     ),
     path(
+        "solicitudes/<int:pk>/servicios/<int:servicio_pk>/vehiculo/",
+        _con_rol(views.cambiar_vehiculo),
+        name="cambiar_vehiculo",
+    ),
+    path(
         "solicitudes/<int:pk>/no-concretada/",
         _con_rol(views.no_concretada),
         name="no_concretada_solicitud",

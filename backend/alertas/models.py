@@ -23,6 +23,7 @@ class TipoAlerta(models.TextChoices):
         "identificacion_por_revisar",
         "Placa o VIN digitado por revisar",
     )
+    CAMBIO_SIN_VER = "cambio_sin_ver", "Recogido sin ver el cambio de vehículo"
     # Por umbral (1a-18): las abre y las cierra `manage.py evaluar_alertas` según la condición.
     SIN_ASIGNAR = "sin_asignar", "Servicio sin asignar"
     RECOGIDO_SIN_ENTREGADO = "recogido_sin_entregado", "Recogido sin Entregado"

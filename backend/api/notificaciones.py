@@ -67,6 +67,15 @@ def encolar_avisos_de_asignacion(servicio, conductor_anterior=None) -> list[Noti
     destinos = [(TipoAviso.ASIGNADO, servicio.conductor_id)]
     if conductor_anterior is not None:
         destinos.append((TipoAviso.RETIRADO, getattr(conductor_anterior, "pk", conductor_anterior)))
+    return _encolar(servicio, destinos)
+
+
+def encolar_aviso_de_cambio(servicio) -> list[NotificacionPush]:
+    """En la transacción del cambio de vehículo: el aviso para cada celular del conductor."""
+    return _encolar(servicio, [(TipoAviso.CAMBIADO, servicio.conductor_id)])
+
+
+def _encolar(servicio, destinos) -> list[NotificacionPush]:
     creadas = []
     ahora = timezone.now()
     for tipo, conductor_id in destinos:

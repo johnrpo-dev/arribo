@@ -4,6 +4,7 @@ con la respuesta de Firebase Cloud Messaging (FCM).
 Reglas:
 - Al asignar un servicio, su conductor recibe un aviso. Al reasignarlo, el nuevo conductor recibe
   el de "asignado" y el anterior uno de "retirado": puede ir ya en camino a buscarlo.
+- Al cambiarle el vehículo a un servicio, su conductor recibe uno de "cambiado".
 - El aviso lleva lo mínimo: el número del servicio y un texto fijo. Nada de cobro (valor, tarifa,
   pagador, factura) ni datos personales (nombres, teléfonos, direcciones): el detalle lo baja la
   app con su sesión, como siempre. Un aviso queda a la vista en la pantalla bloqueada del celular.
@@ -22,6 +23,7 @@ from nucleo.estados import TERMINALES, Estado
 class TipoAviso(StrEnum):
     ASIGNADO = "asignado"
     RETIRADO = "retirado"
+    CAMBIADO = "cambiado"
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,15 @@ def contenido(tipo: TipoAviso, servicio_id: int | str) -> Contenido:
             cuerpo=f"Servicio N.º {servicio_id}. Abra Arribo para ver el detalle.",
             datos=datos,
         )
+    if tipo == TipoAviso.CAMBIADO:
+        return Contenido(
+            titulo="Cambió el vehículo de un servicio",
+            cuerpo=(
+                f"El servicio N.º {servicio_id} ahora lleva otro vehículo. Abra Arribo para ver "
+                "cuál."
+            ),
+            datos=datos,
+        )
     return Contenido(
         titulo="Servicio reasignado",
         cuerpo=(
@@ -61,10 +72,10 @@ def sigue_vigente(
     estado_del_servicio: Estado,
 ) -> bool:
     """¿Lo que dice el aviso sigue siendo cierto? "Asignado": el servicio sigue siendo de ese
-    conductor y no ha terminado. "Retirado": el servicio ya no es suyo (si se lo devolvieron, el
+    conductor y no ha terminado ("cambiado", igual). "Retirado": el servicio ya no es suyo (si se lo devolvieron, el
     aviso diría algo falso)."""
     suyo = conductor_del_servicio is not None and conductor_del_servicio == conductor_del_aviso
-    if TipoAviso(tipo) == TipoAviso.ASIGNADO:
+    if TipoAviso(tipo) != TipoAviso.RETIRADO:
         return suyo and Estado(estado_del_servicio) not in TERMINALES
     return not suyo
 

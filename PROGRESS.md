@@ -2183,5 +2183,17 @@ Ninguno todavía.
 ### Nombre de quien entrega y de quien recibe, opcional (27 de diciembre de 2026) · Pedido por el dueño
 - Hecho: la app ya no exige el nombre al recoger ni al entregar; el campo dice «(opcional)». Si se escribe,
   queda en el evento como antes. Al entregar siguen los botones de fotos, sin obligar. No cambió el servidor.
-- Pendiente de decidir: cómo cambiar un vehículo que no está listo en el concesionario (`QUESTIONS.md`).
 - Cómo probar: marcar Entregado sin fotos ni nombre; repetir con dos fotos y verlas en el panel.
+
+### Cambiar el vehículo de un servicio (27 de diciembre de 2026) · Pedido por el dueño
+- Hecho: «Cambiar vehículo» en la solicitud (tabla de servicios y novedad), solo antes de Recogido y con
+  motivo. Sigue el mismo conductor, puesto en la ronda y cobro; la novedad queda resuelta. El que no salió
+  queda por asignar en la misma solicitud o ya no va. Tabla «Vehículos cambiados» con quién, cuándo y por qué.
+- Hecho: aviso al celular del conductor. Si marcó Recogido sin señal y sin ver el cambio, se aplica y sale
+  una alerta para confirmar cuál montó. El buscador también encuentra la solicitud por el que no salió.
+- Decidido: el regreso cambia con su ida. Si el vehículo ya está en la solicitud, no se cambia: dice en qué
+  servicio está para asignar ese. Si está activo en otra solicitud, advierte y deja seguir.
+- Límite: el que queda pendiente puede salir de una vez en la alerta «Servicio sin asignar», porque el
+  tiempo cuenta desde que se registró la solicitud.
+- Cómo probar: en una solicitud asignada, tocar «Cambiar vehículo», escribir otra placa y dejar pendiente el
+  anterior; ver los dos servicios, «Vehículos cambiados» y el vehículo nuevo en el celular.

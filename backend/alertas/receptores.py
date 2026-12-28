@@ -72,13 +72,20 @@ def _por_revisar(dato) -> str:
 
 
 def alertar_por_evento_guardado(
-    sender, evento, montados=(), sin_finalizar=(), identificacion_por_revisar=(), **kwargs
+    sender,
+    evento,
+    montados=(),
+    sin_finalizar=(),
+    identificacion_por_revisar=(),
+    cambio_sin_ver=None,
+    **kwargs,
 ):
     """Un evento en conflicto abre "conflicto de sincronización"; un Recogido aplicado con la grúa
     llena abre "capacidad excedida"; un En camino aplicado cuando el conductor ya tenía tantos
     servicios iniciados sin finalizar como puestos abre "servicio iniciado sin finalizar el
     anterior"; un Recogido aplicado cuya placa o VIN digitados no quedaron en el vehículo abre
-    "placa o VIN digitado por revisar". Todas apuntan al evento."""
+    "placa o VIN digitado por revisar"; un Recogido de quien no había visto que la oficina cambió el
+    vehículo abre "Recogido sin ver el cambio de vehículo". Todas apuntan al evento."""
     if evento.resultado == ResultadoEvento.CONFLICTO:
         motivo = DETALLE.get(evento.motivo_conflicto, "No encajó con el estado del servicio.")
         abrir_alerta(
@@ -96,6 +103,14 @@ def alertar_por_evento_guardado(
             f"{'; además, '.join(map(_por_revisar, identificacion_por_revisar))}. Revise el "
             f"vehículo ({evento.servicio.vehiculo}) y corrija su placa o su VIN en el admin si "
             "hace falta.",
+        )
+    if cambio_sin_ver is not None:
+        abrir_alerta(
+            TipoAlerta.CAMBIO_SIN_VER,
+            evento,
+            f"{_toque(evento)} sin haber visto el cambio de vehículo: su celular todavía mostraba "
+            f"{cambio_sin_ver.anterior}.{_digitado(evento)} Llámelo y confirme cuál montó. Si fue "
+            "el anterior, corrija el vehículo del servicio en el admin.",
         )
     if evento.capacidad_excedida:
         grua = evento.servicio.grua

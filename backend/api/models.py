@@ -164,6 +164,7 @@ class IntentosIngreso(models.Model):
 OPCIONES_TIPO_AVISO = [
     (TipoAviso.ASIGNADO.value, "Servicio asignado"),
     (TipoAviso.RETIRADO.value, "Servicio retirado (reasignado a otro conductor)"),
+    (TipoAviso.CAMBIADO.value, "Cambio de vehículo"),
 ]
 
 

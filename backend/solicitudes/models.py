@@ -772,6 +772,98 @@ class EventoEstado(models.Model):
         raise EventoInmutable(MENSAJE_EVENTO_INMUTABLE)
 
 
+# --- Cambio de vehículo ------------------------------------------------------------------------
+
+
+class CambioInmutable(Exception):
+    """Un cambio de vehículo no se modifica ni se borra."""
+
+
+MENSAJE_CAMBIO_INMUTABLE = (
+    "Los cambios de vehículo son de solo agregar: no se modifican ni se borran."
+)
+
+
+class CambioVehiculoQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise CambioInmutable(MENSAJE_CAMBIO_INMUTABLE)
+
+    update.alters_data = True
+
+    def delete(self):
+        raise CambioInmutable(MENSAJE_CAMBIO_INMUTABLE)
+
+    delete.alters_data = True
+    delete.queryset_only = True
+
+
+class CambioVehiculo(models.Model):
+    """El vehículo de un servicio se cambió por otro antes de recogerlo: cuál era, cuál quedó, quién
+    lo cambió, cuándo y por qué. Lo crea `solicitudes/cambio_vehiculo.py`. Solo se agrega."""
+
+    servicio = models.ForeignKey(
+        Servicio,
+        verbose_name="servicio",
+        on_delete=models.PROTECT,
+        related_name="cambios_de_vehiculo",
+    )
+    anterior = models.ForeignKey(
+        Vehiculo, verbose_name="vehículo anterior", on_delete=models.PROTECT, related_name="+"
+    )
+    nuevo = models.ForeignKey(
+        Vehiculo, verbose_name="vehículo nuevo", on_delete=models.PROTECT, related_name="+"
+    )
+    referencia_anterior = models.CharField("referencia anterior", max_length=60, blank=True)
+    servicio_pendiente = models.OneToOneField(
+        Servicio,
+        verbose_name="servicio del que no salió",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="El servicio por asignar que quedó para el vehículo anterior. Vacío si ya no va.",
+    )
+    motivo = models.TextField("motivo")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="usuario del panel",
+        on_delete=models.PROTECT,
+        related_name="cambios_de_vehiculo",
+    )
+    creado_en = models.DateTimeField("cambiado", auto_now_add=True)
+
+    objects = CambioVehiculoQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "cambio de vehículo"
+        verbose_name_plural = "cambios de vehículo"
+        ordering = ("creado_en", "pk")
+        constraints = (
+            models.CheckConstraint(
+                condition=~Q(anterior=models.F("nuevo")),
+                name="cambio_vehiculo_por_otro",
+                violation_error_message="El vehículo nuevo es el mismo que ya tenía.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(motivo=""),
+                name="cambio_vehiculo_con_motivo",
+                violation_error_message="Escriba por qué se cambia el vehículo.",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.anterior} → {self.nuevo} · servicio {self.servicio_id}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise CambioInmutable(MENSAJE_CAMBIO_INMUTABLE)
+        kwargs["force_insert"] = True
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise CambioInmutable(MENSAJE_CAMBIO_INMUTABLE)
+
+
 # --- Evidencia ---------------------------------------------------------------------------------
 
 

@@ -41,6 +41,7 @@ from nucleo.ingreso import PinInvalido, validar_pin_nuevo
 from nucleo.tipos import TipoServicio
 from solicitudes import operaciones
 from solicitudes.models import (
+    CambioVehiculo,
     EstadoRegistro,
     EventoEstado,
     Evidencia,
@@ -365,6 +366,7 @@ class _Demo:
     servicios: models.QuerySet
     eventos: models.QuerySet
     evidencias: models.QuerySet
+    cambios: models.QuerySet
     lineas: models.QuerySet
     historial: models.QuerySet
     relaciones: models.QuerySet
@@ -387,6 +389,7 @@ class _Demo:
             servicios=servicios,
             eventos=EventoEstado.objects.filter(servicio__in=servicios),
             evidencias=Evidencia.objects.filter(servicio__in=servicios),
+            cambios=CambioVehiculo.objects.filter(servicio__in=servicios),
             lineas=lineas,
             historial=HistorialCobro.objects.filter(linea__in=lineas),
             relaciones=RelacionCobro.objects.filter(pagador__in=clientes),
@@ -459,6 +462,7 @@ def borrar() -> Resumen:
             demo.lineas.delete()
             demo.evidencias.delete()
             _borrar_de_solo_agregar(demo.eventos)
+            _borrar_de_solo_agregar(demo.cambios)
             demo.servicios.filter(regreso_de__isnull=False).delete()  # el regreso antes que su ida
             demo.servicios.delete()
             contactos = list(Contacto.objects.filter(

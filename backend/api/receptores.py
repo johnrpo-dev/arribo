@@ -22,3 +22,15 @@ def encolar_avisos_push(sender, servicio, conductor_anterior=None, **kwargs):
             "No se pudieron encolar los avisos push del servicio %s; la asignación sigue.",
             servicio.pk,
         )
+
+
+def encolar_aviso_de_cambio(sender, servicio, **kwargs):
+    try:
+        with transaction.atomic():
+            notificaciones.encolar_aviso_de_cambio(servicio)
+    except Exception:  # noqa: BLE001
+        registro.exception(
+            "No se pudo encolar el aviso push del cambio de vehículo del servicio %s; el cambio "
+            "sigue.",
+            servicio.pk,
+        )
