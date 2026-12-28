@@ -526,5 +526,5 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   Recogido y con motivo; elige si el que no salió queda pendiente o ya no va.
 - **2026-12-27. ¿El conductor también puede cambiarlo desde la app?** Asumido: no; reporta la novedad y
   lo cambia la oficina. Si en la beta esperan mucho, se agrega.
-- **2026-12-27. ¿El vencimiento de la licencia es obligatorio para crear un conductor?** Asumido: no; si
-  falta, el conductor se crea y la licencia sale como «Falta», que avisa pero no bloquea.
+- **2026-12-27. ¿El vencimiento de la licencia es obligatorio para crear un conductor?** Resuelta
+  por el dueño el mismo día: sí. Aplica a todo tipo de documento activo de conductor.
