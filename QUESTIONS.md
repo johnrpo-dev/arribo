@@ -521,8 +521,7 @@ Formato: fecha, tarea, pregunta, qué se asumió mientras tanto (si se asumió a
   teléfono de esa llamada o, si no se escribió, el primero guardado. Quien recibe no se supone.
 
 - **2026-12-27. ¿Qué se hace si el vehículo pedido no está alistado y el concesionario entrega otro?**
-  Hoy una solicitud abierta no se edita: toca cancelar el servicio y crear otra solicitud. Propuesto
-  al dueño, sin construir: «Cambiar vehículo» en el servicio, antes de Recogido, con motivo, que
-  conserva conductor, ronda y cobro, deja en el historial el anterior y pregunta si el que no estaba
-  listo queda pendiente en la misma solicitud. Falta que confirme quién lo cambia (oficina, conductor
-  o los dos) y qué pasa con el que no salió.
+  Resuelta por el dueño el mismo día: la oficina cambia el vehículo en el mismo servicio, antes de
+  Recogido y con motivo; elige si el que no salió queda pendiente o ya no va.
+- **2026-12-27. ¿El conductor también puede cambiarlo desde la app?** Asumido: no; reporta la novedad y
+  lo cambia la oficina. Si en la beta esperan mucho, se agrega.

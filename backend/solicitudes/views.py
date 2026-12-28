@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from clientes.models import cliente_con_documento
 from configuracion.models import MomentoPlacaVin, configuracion_vigente
 from configuracion.operaciones import puede_ver_valores
+from nucleo.cambio_vehiculo import CambioDeVehiculoNoPermitido, puede_cambiar_vehiculo
 from nucleo.cobro import formato_pesos
 from nucleo.estados import (
     REASIGNABLE_DESDE,
@@ -33,11 +34,14 @@ from panel.roles import tiene_rol
 from panel.secciones import SECCIONES
 
 from . import consultas, fotos, operaciones
+from .cambio_vehiculo import advertencias
+from .cambio_vehiculo import cambiar_vehiculo as cambiar_en_operaciones
 from .disponibilidad import disponibilidad_de_conductores
 from .formularios import (
     CAMPOS_BUSQUEDA,
     CLIENTE_NUEVO,
     FormularioAsignacion,
+    FormularioCambioVehiculo,
     FormularioCancelacion,
     FormularioNoConcretada,
     FormularioSolicitud,
@@ -48,7 +52,14 @@ from .formularios import (
     inicial_de,
     inicial_vehiculos,
 )
-from .models import VALORES_EN_RONDA, EstadoRegistro, Evidencia, Servicio, Solicitud
+from .models import (
+    VALORES_EN_RONDA,
+    CambioVehiculo,
+    EstadoRegistro,
+    Evidencia,
+    Servicio,
+    Solicitud,
+)
 from .operaciones import SolicitudNoAsignable
 from .registro import (
     DocumentoEnConflicto,
@@ -255,8 +266,13 @@ def detalle(request, pk, formulario_cierre=None, formulario_cancelacion=None):
         "fotos": fotos_de_la_solicitud,
         "hay_fotos": any(g.fotos or g.sin_foto for g in fotos_de_la_solicitud),
         "ve_cobros": ve_cobros,
+        "cambios_de_vehiculo": CambioVehiculo.objects.filter(
+            servicio__solicitud=solicitud
+        ).select_related("anterior", "nuevo", "actor"),
     }
     if solicitud.estado_registro == EstadoRegistro.ABIERTA:
+        for servicio in servicios:
+            servicio.puede_cambiar_vehiculo = _puede_cambiar_vehiculo(servicio)
         contexto.update(_contexto_asignacion(servicios))
         contexto["novedades"] = _novedades(servicios)
         cancelables = _cancelables(servicios)
@@ -265,6 +281,12 @@ def detalle(request, pk, formulario_cierre=None, formulario_cancelacion=None):
                 servicios=cancelables
             )
     return render(request, "solicitudes/detalle.html", contexto)
+
+
+def _puede_cambiar_vehiculo(servicio) -> bool:
+    return puede_cambiar_vehiculo(
+        servicio.como_nucleo(), es_regreso=servicio.regreso_de_id is not None
+    )
 
 
 def _novedades(servicios) -> list[dict]:
@@ -447,6 +469,82 @@ def resolver_novedad(request, pk, servicio_pk):
         texto = RESOLUCIONES_CON_BOTON[resolucion]
         messages.success(request, texto.format(servicio.pk, servicio.conductor))
     return redirect("detalle_solicitud", pk=pk)
+
+
+def cambiar_vehiculo(request, pk, servicio_pk):
+    """El vehículo pedido no estaba listo: sale otro en el mismo servicio. Las reglas son de
+    `cambio_vehiculo.cambiar_vehiculo`; lo que conviene revisar se advierte una vez."""
+    servicio = get_object_or_404(
+        Servicio.objects.select_related("vehiculo", "conductor", "solicitud"),
+        pk=servicio_pk,
+        solicitud_id=pk,
+    )
+    solicitud = servicio.solicitud
+    if solicitud.estado_registro != EstadoRegistro.ABIERTA or not _puede_cambiar_vehiculo(servicio):
+        messages.error(
+            request,
+            f"El vehículo del servicio N.º {servicio.pk} ya no se puede cambiar: solo se cambia "
+            "antes de Recogido y, si tiene regreso, desde la ida.",
+        )
+        return redirect("detalle_solicitud", pk=pk)
+    duplicados = []
+    if request.method == "POST":
+        formulario = FormularioCambioVehiculo(request.POST)
+        if formulario.is_valid():
+            datos = formulario.datos()
+            duplicados = advertencias(servicio, datos)
+            if not duplicados or request.POST.get(CAMPO_CONFIRMACION) == _firma(duplicados):
+                duplicados = []
+                cambio = _cambiar_vehiculo(request, formulario, servicio, datos)
+                if cambio is not None:
+                    return redirect("detalle_solicitud", pk=pk)
+    else:
+        formulario = FormularioCambioVehiculo(
+            initial={
+                "vehiculo_visto": servicio.vehiculo_id,
+                "referencia_externa": servicio.referencia_externa,
+            }
+        )
+    contexto = {
+        "solicitud": solicitud,
+        "servicio": servicio,
+        "formulario": formulario,
+        "duplicados": duplicados,
+        "firma_duplicados": _firma(duplicados),
+        "tiene_regreso": Servicio.objects.filter(regreso_de=servicio)
+        .exclude(estado__in=[estado.value for estado in TERMINALES])
+        .exists(),
+    }
+    return render(request, "solicitudes/cambiar_vehiculo.html", contexto)
+
+
+def _cambiar_vehiculo(request, formulario, servicio, datos):
+    """Guarda el cambio y avisa; si no se puede, deja el porqué en el formulario y devuelve None."""
+    try:
+        cambio = cambiar_en_operaciones(
+            servicio,
+            datos,
+            actor=request.user,
+            motivo=formulario.cleaned_data["motivo"],
+            anterior=formulario.cleaned_data["anterior"],
+            vehiculo_visto=formulario.cleaned_data["vehiculo_visto"],
+        )
+    except IdentificacionIncompleta as error:
+        formulario.add_error("placa", str(error))
+        return None
+    except CambioDeVehiculoNoPermitido as error:
+        formulario.add_error(None, f"No se cambió: {error}")
+        return None
+    except IntegrityError:
+        formulario.add_error(
+            None, "No se cambió: otra persona registró el mismo dato al tiempo. Intente de nuevo."
+        )
+        return None
+    texto = f"Servicio N.º {servicio.pk}: ahora lleva {cambio.nuevo} en vez de {cambio.anterior}."
+    if cambio.servicio_pendiente_id:
+        texto += f" {cambio.anterior} quedó por asignar en el servicio N.º {cambio.servicio_pendiente_id}."
+    messages.success(request, texto)
+    return cambio
 
 
 @require_POST

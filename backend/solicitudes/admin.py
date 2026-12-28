@@ -9,7 +9,7 @@ from clientes.admin import SinBorrarInline
 from flota.admin import SinBorrarAdmin
 from nucleo.identificacion import normalizar_placa, normalizar_vin
 
-from .models import EventoEstado, Evidencia, Servicio, Solicitud, Vehiculo
+from .models import CambioVehiculo, EventoEstado, Evidencia, Servicio, Solicitud, Vehiculo
 
 CAMPOS_OPERATIVOS = ("estado", "estado_previo", "conductor", "grua")
 
@@ -117,6 +117,21 @@ class EventoEstadoInline(SoloLecturaInline):
     ordering = ("hora_sincronizacion",)
 
 
+class CambioVehiculoInline(SoloLecturaInline):
+    model = CambioVehiculo
+    fk_name = "servicio"
+    fields = (
+        "creado_en",
+        "anterior",
+        "nuevo",
+        "referencia_anterior",
+        "motivo",
+        "servicio_pendiente",
+        "actor",
+    )
+    readonly_fields = fields
+
+
 @admin.register(Servicio)
 class ServicioAdmin(SinBorrarAdmin):
     list_display = ("__str__", "solicitud", "estado", "conductor", "grua", "orden_ronda")
@@ -129,7 +144,7 @@ class ServicioAdmin(SinBorrarAdmin):
     )
     autocomplete_fields = ("solicitud", "vehiculo", "regreso_de")
     readonly_fields = CAMPOS_OPERATIVOS
-    inlines = (EventoEstadoInline,)
+    inlines = (CambioVehiculoInline, EventoEstadoInline)
 
 
 @admin.register(EventoEstado)

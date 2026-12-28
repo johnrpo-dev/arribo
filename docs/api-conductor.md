@@ -20,6 +20,7 @@ Revisiones (cambios compatibles: no cambian `"version": 1` ni la ruta `/api/v1/`
 | 1.5 | Servicios iniciados | Cada resultado de evento trae `inicio_excedido`: un `en_camino` aplicado aunque el conductor ya tenía tantos servicios iniciados sin finalizar como puestos tiene la grúa (ver "Respuesta" de los eventos). La app bloquea antes ese En camino |
 | 1.6 | Página de descarga | `GET /api/v1/app/` dice qué versión de la app está publicada, para que la instalada avise si hay una más nueva (ver "Versión publicada de la app") |
 | 1.7 | Fotos de galería | `configuracion` trae `minimo_fotos_entrega`: el mínimo de Entregado va aparte del de Recogido y por defecto es 0 (opcionales). Una app anterior lo ignora y sigue pidiendo `minimo_fotos` en los dos |
+| 1.8 | Cambio de vehículo | El vehículo de un servicio puede cambiar antes de Recogido (lo cambia la oficina). Aviso push nuevo: `cambiado`. Una app anterior no necesita nada: refresca la lista como con cualquier aviso |
 
 ## Reglas generales
 
@@ -620,6 +621,7 @@ personal. Es un mensaje con notificación (Android lo muestra aunque la app est�
 |---|---|---|
 | `asignado` | Le asignaron o le reasignaron el servicio | "Nuevo servicio asignado" |
 | `retirado` | Se lo reasignaron a otro conductor | "Servicio reasignado" |
+| `cambiado` | La oficina cambió el vehículo del servicio | "Cambió el vehículo de un servicio" |
 
 `servicio_id` viaja como texto (FCM solo admite textos en `data`). Qué hace la app:
 
@@ -628,3 +630,10 @@ personal. Es un mensaje con notificación (Android lo muestra aunque la app est�
   Si el servicio ya no está (por ejemplo, el aviso era `retirado`), simplemente no aparece.
 - Un aviso puede llegar tarde, repetido o nunca (sin señal, ahorro de batería). La lista del servidor
   es siempre la verdad: el aviso solo hace que la app la pida antes.
+
+### Si el conductor no alcanzó a ver el cambio de vehículo
+
+Al cambiar el vehículo, el servicio vuelve a quedar "sin ver". Si llega un `recogido` antes de que la
+app baje la lista nueva (estaba sin señal), se aplica como siempre, porque ya montó un vehículo, y la
+oficina recibe la alerta "Recogido sin ver el cambio de vehículo" para confirmar cuál. La `placa` o el
+`vin` de ese evento quedan en el evento y en la alerta, no en el vehículo nuevo.

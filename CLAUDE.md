@@ -176,6 +176,9 @@ no reimplementan la regla. Si una regla cambia, se cambia en `nucleo/` con su pr
   de quien pide y de quien paga, la solicitud queda en borrador. Un NIT es un solo cliente, aunque
   tenga varias sedes.
 - Nada se borra: se cancela con motivo. Historial de cambios por registro.
+- Si el vehículo pedido no está listo, la oficina lo cambia en el mismo servicio, con motivo y solo antes
+  de Recogido (`nucleo/cambio_vehiculo.py`); el que no salió queda pendiente o ya no va. El regreso
+  cambia con su ida.
 - Placa, VIN o número de bodega, al menos uno; desvare exige placa. VIN: 17 caracteres alfanuméricos sin
   I, O, Q; sin dígito verificador. El número de bodega no es único y lo escribe la oficina.
 - Documento vencido: bloquea asignaciones nuevas; no interrumpe un servicio en curso.

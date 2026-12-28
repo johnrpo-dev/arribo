@@ -74,6 +74,7 @@ from .disponibilidad import motivos_de_bloqueo
 from .models import (
     ETIQUETAS_ESTADO,
     VALORES_EN_RONDA,
+    CambioVehiculo,
     EstadoRegistro,
     EventoEstado,
     Evidencia,
@@ -477,6 +478,7 @@ def _aplicar_evento(evento: EventoDelConductor) -> Aplicacion:
             resultado, motivo = decision.resultado, decision.motivo
             capacidad_excedida, montados, por_revisar = False, [], []
             inicio_excedido, sin_finalizar = False, []
+            cambio_sin_ver = None
             if resultado == Resultado.APLICADO and evento.destino == Estado.EN_CAMINO:
                 try:
                     _verificar_inicio(servicio)
@@ -491,6 +493,7 @@ def _aplicar_evento(evento: EventoDelConductor) -> Aplicacion:
                 except IdentificacionIncompleta:
                     resultado, motivo = Resultado.CONFLICTO, Motivo.IDENTIFICACION_INCOMPLETA
                 else:
+                    cambio_sin_ver = _cambio_sin_ver(servicio)
                     try:
                         _verificar_capacidad(servicio)
                     except CapacidadExcedida as excedida:
@@ -519,7 +522,9 @@ def _aplicar_evento(evento: EventoDelConductor) -> Aplicacion:
             )
             if resultado == Resultado.APLICADO:
                 _cambiar(servicio, decision.servicio)
-                if evento.destino == Estado.RECOGIDO:
+                # Lo que digitó quien no vio el cambio es del vehículo anterior: no se le pone al
+                # nuevo (queda en el evento y en la alerta).
+                if evento.destino == Estado.RECOGIDO and cambio_sin_ver is None:
                     por_revisar = _completar_vehiculo(servicio, evento)
             _enlazar_evidencias_en_espera(guardado)
             evento_del_conductor_guardado.send(
@@ -528,6 +533,7 @@ def _aplicar_evento(evento: EventoDelConductor) -> Aplicacion:
                 montados=montados,
                 sin_finalizar=sin_finalizar,
                 identificacion_por_revisar=por_revisar,
+                cambio_sin_ver=cambio_sin_ver,
             )
     except IntegrityError:
         # Otra petición guardó el mismo id mientras esta trabajaba: esta transacción ya se
@@ -553,6 +559,14 @@ def _ida_entregada(servicio: Servicio) -> bool:
     return Servicio.objects.filter(
         pk=servicio.regreso_de_id, estado=Estado.ENTREGADO.value
     ).exists()
+
+
+def _cambio_sin_ver(servicio: Servicio) -> CambioVehiculo | None:
+    """El último cambio de vehículo del servicio, si su conductor no lo había visto al marcar
+    Recogido (sin señal, su celular mostraba el anterior): puede haber montado el que no era."""
+    if servicio.visto_por_conductor_en is not None:
+        return None
+    return servicio.cambios_de_vehiculo.select_related("anterior", "nuevo").last()
 
 
 def _repetido(evento: EventoDelConductor) -> Aplicacion:

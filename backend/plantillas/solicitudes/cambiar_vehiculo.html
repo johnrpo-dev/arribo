@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar vehículo{% endblock %}
+{% block contenido %}
+<p class="migas"><a href="{% url 'detalle_solicitud' solicitud.pk %}">← Solicitud {{ solicitud.pk }}</a></p>
+<div class="cabecera-pagina">
+  <div class="cabecera-titulo">
+    <h1 class="titulo-pagina">Cambiar vehículo</h1>
+    <span class="estado estado--{{ servicio.estado }} estado--grande">{{ servicio.get_estado_display }}</span>
+  </div>
+</div>
+
+<form method="post" class="formulario formulario--secciones" novalidate>
+  {% csrf_token %}
+  {{ formulario.vehiculo_visto }}
+  {% if formulario.errors %}
+  {% for error in formulario.non_field_errors %}<p class="aviso aviso--error" role="alert">{{ error }}</p>{% empty %}<p class="aviso aviso--error" role="alert">No se cambió: revise los campos marcados.</p>{% endfor %}
+  {% endif %}
+  {% if duplicados %}
+  <div class="aviso aviso--advertencia" role="alert">
+    <p><strong>Revise antes de guardar.</strong> {% for d in duplicados %}{{ d.identificacion }} ya tiene un servicio activo en {% if d.solicitud_id == solicitud.pk %}esta misma solicitud{% else %}la <a href="{% url 'detalle_solicitud' d.solicitud_id %}">solicitud {{ d.solicitud_id }}</a>{% endif %} ({{ d.estado }}){% if not forloop.last %}; {% else %}.{% endif %}{% endfor %}</p>
+    <p>Si está bien así, pulse de nuevo Cambiar vehículo.</p>
+  </div>
+  <input type="hidden" name="duplicados_confirmados" value="{{ firma_duplicados }}">
+  {% endif %}
+
+  <section class="seccion-campos" aria-labelledby="t-anterior">
+    <div>
+      <h2 class="titulo-seccion" id="t-anterior">El que no sale</h2>
+      <p class="ayuda">Queda en el historial de la solicitud.</p>
+    </div>
+    <div class="formulario">
+      <p>{% include "parciales/vehiculo.html" with vehiculo=servicio.vehiculo %} <span class="texto-secundario">N.º {{ servicio.pk }}{% if servicio.conductor %} · {{ servicio.conductor }}{% endif %}</span></p>
+      {% include "parciales/campo.html" with campo=formulario.motivo %}
+      <fieldset class="grupo-opciones{% if formulario.anterior.errors %} campo--error{% endif %}">
+        <legend>{{ formulario.anterior.label }}</legend>
+        {% for opcion in formulario.anterior %}
+        <label class="opcion">{{ opcion.tag }} {{ opcion.choice_label }}</label>
+        {% endfor %}
+        {% for error in formulario.anterior.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="seccion-campos" aria-labelledby="t-nuevo">
+    <div>
+      <h2 class="titulo-seccion" id="t-nuevo">El que sale</h2>
+      <p class="ayuda">Con la placa, el VIN o el número de bodega basta.{% if solicitud.tipo == "desvare" %} En un desvare, la placa.{% endif %}</p>
+    </div>
+    <div class="formulario">
+      <div class="fila-campos">
+        {% include "parciales/campo.html" with campo=formulario.placa clase="campo--placa" %}
+        {% include "parciales/campo.html" with campo=formulario.vin %}
+        {% include "parciales/campo.html" with campo=formulario.numero_bodega %}
+      </div>
+      <div class="fila-campos">
+        {% include "parciales/campo.html" with campo=formulario.marca %}
+        {% include "parciales/campo.html" with campo=formulario.linea %}
+        {% include "parciales/campo.html" with campo=formulario.color %}
+      </div>
+      {% include "parciales/campo.html" with campo=formulario.referencia_externa %}
+    </div>
+  </section>
+
+  <div class="barra-guardar">
+    <button type="submit" class="boton boton--principal">Cambiar vehículo</button>
+    <a class="boton" href="{% url 'detalle_solicitud' solicitud.pk %}">Volver sin cambiar</a>
+    <p class="ayuda">El servicio sigue con el mismo conductor y el mismo cobro.{% if servicio.conductor %} A {{ servicio.conductor }} le llega un aviso al celular.{% endif %}{% if servicio.estado == "novedad" %} La novedad queda resuelta.{% endif %}{% if tiene_regreso %} Su regreso también cambia de vehículo.{% endif %}</p>
+  </div>
+</form>
+{% endblock %}

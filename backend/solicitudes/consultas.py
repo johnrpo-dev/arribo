@@ -174,6 +174,12 @@ def buscar(solicitudes, texto: str):
         de_servicios |= Q(vehiculo__vin__contains=alfanumerico)
         de_servicios |= Q(vehiculo__numero_bodega__contains=normalizar_numero_bodega(texto))
         de_servicios |= Q(grua__placa__contains=alfanumerico)
+        # También el vehículo que no salió: el cliente pregunta por el que pidió.
+        de_servicios |= Q(cambios_de_vehiculo__anterior__placa__contains=alfanumerico)
+        de_servicios |= Q(cambios_de_vehiculo__anterior__vin__contains=alfanumerico)
+        de_servicios |= Q(
+            cambios_de_vehiculo__anterior__numero_bodega__contains=normalizar_numero_bodega(texto)
+        )
     elif alfanumerico:
         de_servicios |= Q(vehiculo__placa=alfanumerico) | Q(grua__placa=alfanumerico)
         de_servicios |= Q(vehiculo__numero_bodega=normalizar_numero_bodega(texto))

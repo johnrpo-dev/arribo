@@ -5,6 +5,8 @@
 - `FormularioVehiculos`: una fila por vehículo (cada vehículo es un servicio); se agregan filas
   con HTMX y, al completar un borrador, una fila de un servicio ya guardado se puede quitar.
 - `FormularioNoConcretada`: motivo y detalle para cerrar una solicitud que no se concretó.
+- `FormularioCambioVehiculo`: el vehículo que sale en lugar del pedido, el motivo y qué pasa con el
+  que no salió.
 - `FormularioAsignacion`: el conductor (con su disponibilidad) para asignar o reasignar un servicio.
 
 Lo que guarda es `solicitudes/registro.py`.
@@ -22,6 +24,7 @@ from clientes.models import (
     clientes_con_telefono,
     clientes_sin_documento,
 )
+from nucleo.cambio_vehiculo import VehiculoAnterior
 from nucleo.identificacion import (
     DocumentoInvalido,
     NumeroBodegaInvalido,
@@ -609,6 +612,39 @@ class FormularioCancelacion(forms.Form):
         self.fields["servicio"].choices = (
             opciones if len(opciones) == 1 else [("", "Elija el servicio"), *opciones]
         )
+
+
+class FormularioCambioVehiculo(FormularioVehiculo):
+    """El vehículo que sale en lugar del que no estaba listo."""
+
+    servicio = None  # la fila de un borrador; aquí el servicio va en la ruta
+    quitar = None
+
+    vehiculo_visto = forms.IntegerField(widget=forms.HiddenInput)
+    motivo = forms.CharField(
+        label="Motivo",
+        max_length=500,
+        error_messages={"required": "Escriba por qué se cambia el vehículo."},
+        widget=forms.Textarea(
+            attrs={"rows": 2, "placeholder": "Por ejemplo: no estaba alistado"}
+        ),
+    )
+    anterior = forms.ChoiceField(
+        label="¿Qué pasa con él?",
+        choices=[
+            (VehiculoAnterior.QUEDA_PENDIENTE.value, "Queda pendiente para otro viaje"),
+            (VehiculoAnterior.YA_NO_VA.value, "Ya no va"),
+        ],
+        error_messages={"required": "Elija si queda pendiente o ya no va."},
+        widget=forms.RadioSelect,
+    )
+
+    def clean(self):
+        datos = super().clean()
+        campos = ("placa", "vin", "numero_bodega")
+        if not any(datos.get(c) or c in self.errors for c in campos):
+            self.add_error("placa", "Escriba la placa, el VIN o el número de bodega del que sale.")
+        return datos
 
 
 class SelectConDeshabilitadas(forms.Select):
