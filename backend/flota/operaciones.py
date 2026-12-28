@@ -21,6 +21,7 @@ from django.utils import timezone
 
 from api.ingreso import revocar_tokens
 from api.models import TokenDispositivo
+from documentos.operaciones import DocumentoInvalido, registrar_documento
 from nucleo.estados import TERMINALES
 from nucleo.personal import (
     nombre_de_usuario_de_conductor,
@@ -162,9 +163,13 @@ def _abrir_asignacion(conductor, grua, ahora) -> AsignacionConductorGrua:
 
 
 @transaction.atomic
-def crear_conductor(*, nombre: str, celular: str, pin: str, grua=None) -> Conductor:
+def crear_conductor(
+    *, nombre: str, celular: str, pin: str, grua=None, vencimientos=None, por=None
+) -> Conductor:
     """Ficha del conductor, su usuario para la app (grupo conductor, sin contraseña) y, si se eligió
-    grúa, la asignación desde ahora. Todo o nada. `pin` ya validado; si no, PinInvalido."""
+    grúa, la asignación desde ahora. Todo o nada. `pin` ya validado; si no, PinInvalido.
+    `vencimientos`: {tipo de documento: fecha} de los documentos que ya trae (la licencia), que
+    quedan registrados por `por`."""
     conductor = Conductor(nombre=nombre.strip(), celular=celular)
     conductor.fijar_pin(pin)
     try:
@@ -175,6 +180,11 @@ def crear_conductor(*, nombre: str, celular: str, pin: str, grua=None) -> Conduc
     conductor.save()
     if grua is not None:
         _abrir_asignacion(conductor, grua, timezone.now())
+    for tipo, vence in (vencimientos or {}).items():
+        try:
+            registrar_documento(tipo=tipo, sujeto=conductor, por=por, vence=vence)
+        except DocumentoInvalido as error:
+            raise OperacionInvalida(str(error)) from error
     return conductor
 
 
