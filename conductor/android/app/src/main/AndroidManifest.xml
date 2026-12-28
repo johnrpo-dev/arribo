@@ -12,7 +12,7 @@
          permite HTTP en claro solo hacia 127.0.0.1 y localhost, para el backend por adb reverse. -->
     <application
         android:label="Arribo"
-        android:name="${applicationName}"
+        android:name=".ArriboApplication"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:fullBackupContent="false"
@@ -45,6 +45,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Los avisos push suenan con el tono de Arribo: el canal lo crea ArriboApplication. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="servicios" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -2197,3 +2197,13 @@ Ninguno todavía.
   tiempo cuenta desde que se registró la solicitud.
 - Cómo probar: en una solicitud asignada, tocar «Cambiar vehículo», escribir otra placa y dejar pendiente el
   anterior; ver los dos servicios, «Vehículos cambiados» y el vehículo nuevo en el celular.
+
+### Tono propio para los avisos (27 de diciembre de 2026) · Pedido por el dueño
+- Hecho: los avisos del conductor suenan con un tono de Arribo (tres campanadas que suben, dos veces; 2 s) y
+  no con el sonido general del celular. El tono lo genera `conductor/crear-tono.py`: no es de un tercero.
+- Hecho: canal «Servicios», que crea la app al arrancar y Firebase usa por defecto. El servidor no cambia.
+- Decidido: importancia alta, así que el aviso también se despliega encima de la pantalla.
+- Límites: respeta el silencio y el «No molestar» del celular. Con Arribo abierto a la vista no suena: la
+  lista se actualiza sola, como antes. Hay que instalar la versión nueva en cada celular.
+- Para cambiar el tono: el archivo y también el id del canal (Android no deja cambiar el sonido de uno creado).
+- Cómo probar: con la app cerrada, asignar un servicio desde el panel y oír el aviso.
