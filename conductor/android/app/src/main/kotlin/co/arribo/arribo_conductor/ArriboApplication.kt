@@ -14,7 +14,8 @@ import android.net.Uri
  *
  * El canal lo usa Firebase por defecto (`default_notification_channel_id` en el manifiesto).
  * Android no deja cambiarle el sonido a un canal ya creado: para cambiar el tono, además del
- * archivo, se cambia el id aquí y en el manifiesto. El conductor puede ajustarlo en los Ajustes.
+ * archivo, se cambia el id aquí y en el manifiesto, y el anterior pasa a CANALES_ANTERIORES.
+ * El conductor puede ajustarlo en los Ajustes.
  */
 class ArriboApplication : Application() {
     override fun onCreate() {
@@ -32,7 +33,9 @@ class ArriboApplication : Application() {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build(),
         )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+        val avisos = getSystemService(NotificationManager::class.java)
+        avisos.createNotificationChannel(canal)
+        CANALES_ANTERIORES.forEach(avisos::deleteNotificationChannel)
     }
 
     /** Por nombre y no por número: el número de un recurso cambia entre versiones de la app. */
@@ -42,6 +45,9 @@ class ArriboApplication : Application() {
     }
 
     companion object {
-        const val CANAL_DE_SERVICIOS = "servicios"
+        const val CANAL_DE_SERVICIOS = "servicios_2"
+
+        /** Los de tonos anteriores: se quitan para que no salgan repetidos en los Ajustes. */
+        val CANALES_ANTERIORES = listOf("servicios")
     }
 }

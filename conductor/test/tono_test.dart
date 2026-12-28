@@ -19,13 +19,15 @@ void main() {
     ).firstMatch(manifiesto)!.group(1);
     expect(delManifiesto, canal);
     expect(manifiesto, contains('android:name=".ArriboApplication"'));
+    final anteriores = RegExp(r'CANALES_ANTERIORES = listOf\((.*)\)').firstMatch(aplicacion)!;
+    expect(anteriores.group(1), isNot(contains('"$canal"')), reason: 'se borraría el vigente');
   });
 
-  test('el tono del canal existe y es corto', () {
+  test('el tono del canal existe y no pasa de cinco segundos', () {
     final nombre = RegExp(r'R\.raw\.(\w+)').firstMatch(aplicacion)!.group(1);
     final tono = File('$_principal/res/raw/$nombre.wav').readAsBytesSync();
     expect(String.fromCharCodes(tono.take(4)), 'RIFF');
     // 16 bits, un canal, 44.100 muestras por segundo.
-    expect(tono.length / (44100 * 2), inInclusiveRange(1, 3));
+    expect(tono.length / (44100 * 2), inInclusiveRange(1, 5));
   });
 }
